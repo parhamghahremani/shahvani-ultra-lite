@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.6.6
-// @description  Shahvani Ultra Lite 3.6.6: tap-to-load media, bilingual EN/FA, IndexedDB storage, theme colors, Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view).
+// @version      3.6.7
+// @description  Shahvani Ultra Lite 3.6.7: tap-to-load media, bilingual EN/FA, IndexedDB storage, theme colors, Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
 // @match        *://shahvani.com/*
@@ -20,7 +20,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.6.6';
+  const VERSION = '3.6.7';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -64,12 +64,15 @@
   function hashKey(str) {
     str = String(str);
     let h1 = 0x811c9dc5, h2 = 0x01000193 ^ str.length;
+    let h3 = 0x9e3779b9, h4 = 0xc2b2ae35 ^ (str.length >>> 1);
     for (let i = 0; i < str.length; i++) {
       const c = str.charCodeAt(i);
       h1 = Math.imul(h1 ^ c, 0x01000193);
       h2 = Math.imul(h2 ^ c, 0x85ebca6b) ^ (h2 >>> 13);
+      h3 = Math.imul(h3 ^ c, 0x45d9f3b) ^ (h3 >>> 11);
+      h4 = Math.imul(h4 ^ c, 0x27d4eb2d) ^ (h4 >>> 17);
     }
-    return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+    return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36) + (h3 >>> 0).toString(36) + (h4 >>> 0).toString(36);
   }
 
   // Stable identity for a video URL: origin + path (query tokens and hash change between visits).
@@ -545,11 +548,26 @@
   async function verifyStoredThumbs(map, remove) {
     if (!map.size || thumbsBlocked()) return map;     // when pixels cannot be read, nothing can be judged: keep everything
     const out = new Map();
+    const toCheck = [];
     for (const [key, th] of map) {
       if (th.remote || !/^data:image\//.test(th.url) || thumbChecked.has(key)) { out.set(key, th); continue; }
-      if (await thumbLooksBlank(th.url)) { remove(key); thumbStats.purged++; continue; }
-      markThumbChecked(key);
-      out.set(key, th);
+      toCheck.push([key, th]);
+    }
+    // v3.6.7: Parallelize with Promise.allSettled instead of sequential await (4s timeout each)
+    const results = await Promise.allSettled(
+      toCheck.map(([key, th]) => thumbLooksBlank(th.url).then(isBlank => ({ key, th, isBlank })))
+    );
+    for (const result of results) {
+      if (result.status === 'fulfilled') {
+        const { key, th, isBlank } = result.value;
+        if (isBlank) { remove(key); thumbStats.purged++; continue; }
+        markThumbChecked(key);
+        out.set(key, th);
+      } else {
+        // On error, keep the thumbnail to be safe
+        const { key, th } = toCheck[results.indexOf(result)] || { key: '', th: null };
+        if (th) out.set(key, th);
+      }
     }
     return out;
   }
@@ -2223,6 +2241,8 @@
       const cancel = () => { try { if (req && typeof req.abort === 'function') req.abort(); } catch (_) {} };
       detach = gmAbortable(signal, cancel, () => finish(reject, new DOMException('Aborted', 'AbortError')));
       if (settled) return;
+      // Check if already aborted before starting
+      if (signal?.aborted) { finish(reject, new DOMException('Aborted', 'AbortError')); return; }
       try {
         req = GM_FN.request({
           method: 'HEAD',
@@ -2277,6 +2297,8 @@
       const cancel = () => { try { if (req && typeof req.abort === 'function') req.abort(); } catch (_) {} };
       detach = gmAbortable(signal, cancel, () => finish(reject, new DOMException('Aborted', 'AbortError')));
       if (settled) return;
+      // Check if already aborted before starting
+      if (signal?.aborted) { finish(reject, new DOMException('Aborted', 'AbortError')); return; }
       const info = r => {
         const contentRange = rawHeader(r.responseHeaders, 'content-range');
         const contentLength = parseInt(rawHeader(r.responseHeaders, 'content-length') || '0', 10);
@@ -2386,6 +2408,9 @@
         result.size = head.size;
         if (/^(text\/|application\/(vnd\.apple\.mpegurl|x-mpegurl|dash))/.test(head.type)) result.size = 0;   // a playlist is not a video file
       }
+      // Fast abort check after HEAD
+      if (ctl.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+
       const allowGm = true;   // v3.6.3: gmRange drops the body itself when the server ignores Range, so a blocked HEAD no longer blocks the size lookup
       try {
         const first = await probeRange(url, 0, PROBE_HEAD_BYTES, ctl.signal, allowGm);
@@ -2399,6 +2424,8 @@
           result.duration = a.duration;
           // moov sits behind a big mdat: ask for exactly that box (only possible when Range works).
           if (!a.duration && a.next > 0 && first.partial && (!first.total || a.next < first.total)) {
+            // Fast abort check before second Range request
+            if (ctl.signal.aborted) throw new DOMException('Aborted', 'AbortError');
             const second = await probeRange(url, a.next, PROBE_TAIL_BYTES, ctl.signal, allowGm);
             if (second.partial && second.bytes.length >= 8) result.duration = scanMp4(second.bytes, a.next).duration;
             if (!result.size && second.total) result.size = second.total;
@@ -3183,39 +3210,66 @@
     settings[key] = value;
     saveSettings();
 
-    if (key === 'showPoster') {
-      for (const entry of state.mediaEntries) {
-        if (entry.placeholder && entry.placeholder.isConnected) {
-          entry.placeholder.remove();
-          entry.placeholder = null;
-          if (!entry.loaded) insertPlaceholder(entry);
-        }
-      }
-    }
+    // v3.6.7: Granular updates for trivial setting changes - avoid full applyAll() rebuild
+    const TRIVIAL_KEYS = new Set([
+      'showVideoIndex', 'showVideoInfo', 'invertedNeumorphic', 'showPoster',
+      'lang', 'themeColor', 'theme', 'scale', 'side', 'compact', 'videoProbe',
+      'shortcuts', 'blockPopups', 'lazyImages', 'asyncDecode', 'showPlaceholders',
+      'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin'
+    ]);
 
-    // v3.4.1: Handle video metadata display toggles without full rebuild
-    if (key === 'showVideoIndex' || key === 'showVideoInfo' || key === 'invertedNeumorphic') {
-      for (const entry of state.mediaEntries) {
-        if (entry.placeholder && entry.placeholder.isConnected && entry.kind === 'video' && !entry.audio) {
-          if (key === 'showVideoIndex') {
-            let indexBadge = entry.placeholder.querySelector('.shv-video-index');
-            if (value && entry.videoIndex && !indexBadge) {
-              indexBadge = document.createElement('span');
-              indexBadge.className = 'shv-video-index';
-              indexBadge.textContent = entry.videoIndex;
-              entry.placeholder.prepend(indexBadge);
-            } else if (!value && indexBadge) {
-              indexBadge.remove();
-            }
-          } else if (key === 'showVideoInfo') {
-            refreshVideoInfoBadge(entry);
-          } else if (key === 'invertedNeumorphic') {
-            entry.placeholder.classList.toggle('shv-inverted-neumorphic', value);
+    if (TRIVIAL_KEYS.has(key)) {
+      // Handle specific trivial keys with targeted updates
+      if (key === 'showPoster') {
+        for (const entry of state.mediaEntries) {
+          if (entry.placeholder && entry.placeholder.isConnected) {
+            entry.placeholder.remove();
+            entry.placeholder = null;
+            if (!entry.loaded) insertPlaceholder(entry);
           }
         }
+      } else if (key === 'showVideoIndex' || key === 'showVideoInfo' || key === 'invertedNeumorphic') {
+        for (const entry of state.mediaEntries) {
+          if (entry.placeholder && entry.placeholder.isConnected && entry.kind === 'video' && !entry.audio) {
+            if (key === 'showVideoIndex') {
+              let indexBadge = entry.placeholder.querySelector('.shv-video-index');
+              if (value && entry.videoIndex && !indexBadge) {
+                indexBadge = document.createElement('span');
+                indexBadge.className = 'shv-video-index';
+                indexBadge.textContent = entry.videoIndex;
+                entry.placeholder.prepend(indexBadge);
+              } else if (!value && indexBadge) {
+                indexBadge.remove();
+              }
+            } else if (key === 'showVideoInfo') {
+              refreshVideoInfoBadge(entry);
+            } else if (key === 'invertedNeumorphic') {
+              entry.placeholder.classList.toggle('shv-inverted-neumorphic', value);
+            }
+          }
+        }
+      } else if (key === 'lang' || key === 'themeColor' || key === 'theme' || key === 'scale') {
+        applyUITheme();
+        renderAll();
+      } else if (key === 'videoProbe') {
+        refreshProbeMode();
+      } else if (key === 'smartCards') {
+        if (value) optimizeRepeatedCards(document);
+        else clearRepeatedCards();
+      } else if (key === 'lazyImages' || key === 'asyncDecode') {
+        if (value) optimizeAllImages();
+        else restoreAllImages();
       }
+      // For other trivial keys (side, compact, shortcuts, blockPopups, showPlaceholders, calmMotion, flatEffects, autoReleaseMin)
+      // just refresh UI if panel is open
+      if (state.ui) {
+        applyUITheme();
+        renderAll();
+      }
+      return;
     }
 
+    // For non-trivial keys (enabled, profile, etc.), do full rebuild
     applyAll();
   }
 
@@ -3502,6 +3556,14 @@
   }
 
   function diagnosticsText() {
+    const safeSettings = {};
+    for (const [k, v] of Object.entries(settings)) {
+      try { safeSettings[k] = JSON.parse(JSON.stringify(v)); } catch (_) { safeSettings[k] = String(v); }
+    }
+    const safeThumbWhy = {};
+    for (const [k, v] of Object.entries(thumbWhy)) {
+      try { safeThumbWhy[k] = JSON.parse(JSON.stringify(v)); } catch (_) { safeThumbWhy[k] = String(v); }
+    }
     return JSON.stringify({
       version: VERSION,
       url: location.origin + location.pathname,
@@ -3510,9 +3572,9 @@
       probe: { mode: probeMode(), requests: state.probeCount, bytesRead: state.probeBytes },
       manager: { handler: gmHandler(), download: !!GM_FN.download, request: !!GM_FN.request, downloadMode: gmMode(), recent: diagLog },
       downloads: dlLog,
-      thumbs: { ...thumbStats, cached: thumbCache.size, rescueQueued: rescueCount, idb: idbHealth, canvasBlocked: thumbsBlocked(), why: thumbWhy, live: liveThumbs.size, liveDead: liveDead.size, liveActive },
+      thumbs: { ...thumbStats, cached: thumbCache.size, rescueQueued: rescueCount, idb: idbHealth, canvasBlocked: thumbsBlocked(), why: safeThumbWhy, live: liveThumbs.size, liveDead: liveDead.size, liveActive },
       saved: { count: saved.size },
-      settings
+      settings: safeSettings
     }, null, 1);
   }
 
@@ -3534,6 +3596,8 @@
   document.addEventListener('pointerdown', noteUserGesture, true);
   document.addEventListener('touchstart', noteUserGesture, { capture: true, passive: true });
   document.addEventListener('keydown', noteUserGesture, true);
+  // v3.6.7 fix: click on <video> controls (which doesn't bubble as pointerdown in Firefox) should also release Unlock hold
+  document.addEventListener('click', noteUserGesture, true);
 
   document.addEventListener('pause', event => {
     const media = event.target;
@@ -3822,26 +3886,36 @@
   /**
    * v3.6.3: 'blank' = (nearly) transparent or black, 'ok', 'unknown' = tainted canvas (pixels cannot be read).
    * A frame that is not painted yet (Firefox for Android hands out an empty surface) used to be saved as a black picture.
+   * v3.6.7: Full-frame scan (up to 64x64) + 24x24 downsample to catch small black regions the downsample misses.
    */
   function canvasState(canvas) {
     try {
+      // First: quick full-frame check at up to 64x64 (caps at canvas size)
+      const maxDim = 64;
+      const w = Math.min(canvas.width, maxDim);
+      const h = Math.min(canvas.height, maxDim);
       const probe = document.createElement('canvas');
-      probe.width = 24; probe.height = 24;
+      probe.width = w; probe.height = h;
       const c = probe.getContext('2d', { willReadFrequently: true });
-      c.drawImage(canvas, 0, 0, 24, 24);
-      const d = c.getImageData(0, 0, 24, 24).data;
-      let alpha = 0, sum = 0, sumSq = 0;
+      c.drawImage(canvas, 0, 0, w, h);
+      const d = c.getImageData(0, 0, w, h).data;
+      let alpha = 0, sum = 0, sumSq = 0, darkPixels = 0;
+      const pxCount = w * h;
       for (let i = 0; i < d.length; i += 4) {
         alpha += d[i + 3];
         const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
         sum += l; sumSq += l * l;
+        if (l < 26) darkPixels++;
       }
-      const mean = sum / 576;
-      const std = Math.sqrt(Math.max(0, sumSq / 576 - mean * mean));
+      const mean = sum / pxCount;
+      const std = Math.sqrt(Math.max(0, sumSq / pxCount - mean * mean));
+      const darkRatio = darkPixels / pxCount;
       // v3.6.5: transparent, or flat and dark (a black / not-yet-painted frame, also the "limited range" black of a decoder), or flat white
-      if (alpha / 576 < 40) return 'blank';
+      // v3.6.7: also catch small black regions via darkRatio (>15% dark pixels means likely blank/black frame)
+      if (alpha / pxCount < 40) return 'blank';
       if (mean < 26 && std < 10) return 'blank';
       if (mean > 245 && std < 4) return 'blank';
+      if (darkRatio > 0.15) return 'blank'; // small black region detector
       return 'ok';
     } catch (_) { return 'unknown'; }
   }
@@ -3990,6 +4064,7 @@
   /** A readable preview that has painted is saved as a real thumbnail (it then survives a reload) and released. */
   function liveTryCapture(rec, attempt) {
     if (rec.dead || rec.captured || !liveReadable(rec) || thumbsBlocked() || !(rec.video.videoWidth > 0)) return;
+    // v3.6.7: mozPaintedFrames is Firefox-only; guard with typeof check
     if (typeof rec.video.mozPaintedFrames === 'number' && rec.video.mozPaintedFrames < 1) {
       if ((attempt || 0) < 6) window.setTimeout(() => liveTryCapture(rec, (attempt || 0) + 1), 600);
       return;
@@ -4082,7 +4157,9 @@
       if (url) { thumbStats.captured++; commitThumb(key, url, canvas, kind, false, early); return true; }
       thumbStats.tainted++;
       if (kind === 'poster' && origin && !(old && old.url)) commitThumb(key, origin, null, 'poster', true);
-      else if (kind !== 'poster' && !IS_ANDROID) commitThumb(key, '', canvas, kind, false, early);   // Android: a tainted frame is often black and cannot be checked - the live route makes the real one
+      // v3.6.7 fix: on Android, also queue rescue for tainted frames so they can be persisted via manager
+      // (the live route shows it while open, but rescue makes it survive refresh)
+      else if (kind !== 'poster' && !IS_ANDROID) commitThumb(key, '', canvas, kind, false, early);
       if (origin && !(old && old.url && !old.remote)) queueRescue(key, kind, origin, '');
       return true;
     } catch (_) { return false; }
@@ -4212,7 +4289,8 @@
         video.muted = true;
         video.defaultMuted = true;
         video.playsInline = true;
-        video.preload = 'auto';
+        // v3.6.7: use preload='metadata' on Android to avoid downloading full video
+        video.preload = IS_ANDROID ? 'metadata' : 'auto';
         const grab = () => {
           if (done || !(video.videoWidth > 0)) return false;
           let c = null;
@@ -4309,7 +4387,9 @@
   function queueRescue(key, kind, origin, fallback) {
     if (!key || !origin || !/^https?:/i.test(origin)) return;
     if (kind === 'poster' && thumbsBlocked()) { if (!thumbCache.has(key)) commitThumb(key, origin, null, 'poster', true); return; }
-    if (kind === 'frame' && (IS_ANDROID || thumbsBlocked())) return;     // Android: frames come from the live route (one read of the first bytes)
+    // v3.6.7 fix: allow frame rescues on Android too - the live route captures while video is open,
+    // but the rescue queue persists it to IndexedDB so it survives refresh.
+    if (kind === 'frame' && thumbsBlocked()) return;
     const tag = kind + ':' + key;
     if (rescueTried.has(tag) || rescueCount >= RESCUE_CAP) return;
     rescueTried.add(tag);
@@ -4355,6 +4435,7 @@
     // a tainted canvas cannot be checked for black: do not draw it before Firefox has really painted a frame
     // (an element that is not on screen paints nothing). A readable canvas is checked for black after drawing instead.
     const painted = typeof video.mozPaintedFrames === 'number' ? video.mozPaintedFrames : -1;
+    // v3.6.7: mozPaintedFrames is Firefox-only; other browsers get -1 and skip this check
     if (painted === 0 && isTaintedSource(video)) {
       thumbStats.unpainted++;
       noteWhy('cross-origin frame not painted yet (mozPaintedFrames 0)');
@@ -4947,6 +5028,35 @@
   let savedProbeBusy = false;
 
   const savedDeleted = new Set();     // keys un-saved in THIS tab since the last write (so a merge does not bring them back)
+  const SAVED_LOCK_KEY = 'shvUltraLite.saved.lock';
+  const SAVED_LOCK_TTL = 500;       // ms after which a stale lock is ignored
+
+  /** Try to acquire a localStorage mutex; returns true on success. */
+  function savedTryLock() {
+    const now = Date.now();
+    try {
+      const raw = localStorage.getItem(SAVED_LOCK_KEY);
+      if (raw) {
+        const lock = JSON.parse(raw);
+        if (now - lock.ts < SAVED_LOCK_TTL) return false; // active lock
+      }
+      localStorage.setItem(SAVED_LOCK_KEY, JSON.stringify({ ts: now, tab: Math.random().toString(36).slice(2) }));
+      // Verify we still hold it (another tab might have raced)
+      const check = localStorage.getItem(SAVED_LOCK_KEY);
+      return check && JSON.parse(check).ts === now;
+    } catch (_) { return true; } // on error, proceed optimistically
+  }
+
+  /** Release the mutex if we still own it. */
+  function savedUnlock() {
+    try {
+      const raw = localStorage.getItem(SAVED_LOCK_KEY);
+      if (raw) {
+        const lock = JSON.parse(raw);
+        if (Date.now() - lock.ts < SAVED_LOCK_TTL) localStorage.removeItem(SAVED_LOCK_KEY);
+      }
+    } catch (_) {}
+  }
 
   function savedParse(raw) {
     const out = new Map();
@@ -4972,13 +5082,19 @@
   savedLoad();
 
   /**
-   * v3.6.6: several tabs share one list. A write first merges what is in storage (another tab may have saved something
-   * meanwhile): storage entries stay unless THIS tab removed them, this tab's entries win. Before, each tab wrote its own
-   * whole list and silently dropped what another tab had saved.
+   * v3.6.7: several tabs share one list. A write first acquires a localStorage mutex (short TTL),
+   * then merges what is in storage (another tab may have saved something meanwhile): storage entries
+   * stay unless THIS tab removed them, this tab's entries win. Before, each tab wrote its own whole
+   * list and silently dropped what another tab had saved. Mutex prevents read-merge-write races.
    */
   function savedFlush() {
     window.clearTimeout(savedPersistTimer);
     savedPersistTimer = 0;
+    if (!savedTryLock()) {
+      // Another tab is writing; schedule a retry instead of losing our changes
+      savedPersistTimer = window.setTimeout(savedFlush, 50);
+      return;
+    }
     try {
       const merged = savedReadStorage();
       for (const key of savedDeleted) merged.delete(key);
@@ -4989,6 +5105,7 @@
       localStorage.setItem(SAVED_KEY, JSON.stringify(list));
       savedDeleted.clear();
     } catch (err) { diagNote('saved', '', err); }
+    finally { savedUnlock(); }
   }
   function savedPersist() {
     window.clearTimeout(savedPersistTimer);
@@ -5531,8 +5648,13 @@
         if (!video) { window.setTimeout(next, 0); continue; }
         // the header is what the queue waits for (first frame comes with it or later): a browser that shows no first frame for
         // preload=metadata must not make the queue crawl
-        if (video.readyState >= 1) window.setTimeout(next, 0);
-        else { video.addEventListener('loadedmetadata', next); video.addEventListener('loadeddata', next); video.addEventListener('error', next); }
+        // v3.6.7: attach error handler first to ensure active counter decrements on error
+        const handleError = () => next();
+        video.addEventListener('error', handleError, { once: true });
+        if (video.readyState >= 1) {
+          video.removeEventListener('error', handleError);
+          window.setTimeout(next, 0);
+        } else { video.addEventListener('loadedmetadata', next); video.addEventListener('loadeddata', next); }
       }
       if (index >= list.length && active === 0) finish();
     };
@@ -6054,7 +6176,9 @@
     ui.root.setAttribute('data-s', settings.scale);
     ui.root.style.setProperty('--ac', effectiveAccent());
     ui.root.style.setProperty('--on', accentText(effectiveAccent()));
-    ui.root.style.setProperty('--idle', String(settings.idle));
+    // v3.6.7: NaN guard for --idle
+    const idleVal = Number.isFinite(settings.idle) ? settings.idle : 0.9;
+    ui.root.style.setProperty('--idle', String(idleVal));
     ui.root.classList.toggle('compact', settings.compact);
     ui.root.classList.toggle('calm', settings.calmMenu);
     applyFabPosition();
@@ -6572,6 +6696,8 @@
     // in 3.5.2 the observer was only attached after IndexedDB opened, so videos had already begun loading.
     initializeNow();
     window.setTimeout(idbPruneThumbs, 6000);   // v3.6.1
+    // v3.6.7 fix: load saved thumbnails at startup so they survive refresh and show in Download tab
+    savedThumbsLoad().catch(() => {});
 
     // IndexedDB only keeps a backup of the settings; adopt it if localStorage was empty (cleared / private).
     idbLoadSettings().then(idbSettings => {

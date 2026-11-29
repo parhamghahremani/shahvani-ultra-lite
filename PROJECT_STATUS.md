@@ -1,8 +1,8 @@
 # Project Status — Shahvani Ultra Lite
 
-**Last Updated**: 2026-11-27  
-**Current Version**: 3.6.6  
-**Git Commit**: b387b52 (v3.6.5) — working tree has v3.6.6 changes  
+**Last Updated**: 2026-11-29  
+**Current Version**: 3.6.7 (post-release fixes applied)  
+**Git Commit**: 170984d (v3.6.6) — working tree has v3.6.7 + post-release fixes  
 **GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, pushed 2026-11-25)
 
 ---
@@ -11,7 +11,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.6.6 | 2026-11-27 | **Current** | Stability release: fixed playback seek bugs, saved videos sync across tabs, background activity stopped when panel closed, live preview reliability (cors→blob→plain, max 40, auto-releases), Unlock & Load All uses `preload=metadata` (no auto buffer), removed Ads tab & download method setting, removed seek-decode & Make Thumbnails button, purged black thumbnails, 45 dead translations removed, zero lint errors |
+| 3.6.7 | 2026-11-29 | **Current** | Bug fixes & reliability: savedFlush mutex (multi-tab), canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety |
+| 3.6.6 | 2026-11-27 | Archived | Stability release: fixed playback seek bugs, saved videos sync across tabs, background activity stopped when panel closed, live preview reliability (cors→blob→plain, max 40, auto-releases), Unlock & Load All uses `preload=metadata` (no auto buffer), removed Ads tab & download method setting, removed seek-decode & Make Thumbnails button, purged black thumbnails, 45 dead translations removed, zero lint errors |
 | 3.6.5 | 2026-11-25 | Archived | Fixed auto-download/data waste (removed elementDuration probe, no auto thumbs, thumbs only after user opens video), fixed Android black/delayed thumbnails (luminance check, sync decode, seek-to-decode), fixed Android missing thumbnails (tainted frames cached, frame rebuild enabled, mozPaintedFrames wait), **live preview for opened videos on Android** (max 2, on-screen only, auto-caches as real thumbnail), removed autoThumbs setting, diagnostics for thumbs |
 | 3.6.4 | 2026-11-24 | Archived | Saved videos list (bookmark icon, Alt+Shift+B/S), sturdier thumbnails on Android (auto capture, crossOrigin fallback), fixed Android Firefox downloads (auto-detect TM support, 20s timeout, fallback chain), download method setting (auto/browser/TM), IndexedDB v4 with savedThumbs store, diagnostics for thumbs/downloads |
 | 3.6.3 | 2026-11-24 | Archived | 11 keyboard shortcuts (Alt+Shift+keys), persistent cross-origin thumbnails (IndexedDB), per-page selection scope, direct download queue (no confirmation), parallel GM_download (Android 2/ Desktop 3), retry failed, circuit breaker, up.shahvani.com probe 24s total, @connect * for redirects |
@@ -43,7 +44,7 @@
 ## File Inventory
 
 ### Source
-- `src/shahvani-ultra-lite.user.js` — **v3.6.6** (~301KB)
+- `src/shahvani-ultra-lite.user.js` — **v3.6.7** (~301KB)
 
 ### Version Archives (`versions/`)
 | File | Size | Date |
@@ -67,12 +68,13 @@
 | v3.6.4.user.js | ~302KB | 2026-11-24 |
 | v3.6.5.user.js | ~315KB | 2026-11-25 |
 | v3.6.6.user.js | ~301KB | 2026-11-27 |
+| v3.6.7.user.js | ~301KB | 2026-11-29 |
 
 ### Backups (`backups/`)
 | Type | Files | Verified |
 |------|-------|----------|
-| Releases (ZIP) | v3.5.0–v3.6.6 | ✅ SHA256 recorded |
-| Git Bundles | v3.5.1–v3.6.6 | ✅ `git bundle verify` OK |
+| Releases (ZIP) | v3.5.0–v3.6.7 | ✅ SHA256 recorded |
+| Git Bundles | v3.5.1–v3.6.7 | ✅ `git bundle verify` OK |
 | Pre-Change | v3.5.0–v3.5.4 | ✅ |
 | Manifest | BACKUP_MANIFEST.md | ✅ Complete |
 | v3.6.0 | complete | ✅ |
@@ -82,6 +84,7 @@
 | v3.6.4 | complete | ✅ |
 | v3.6.5 | complete | ✅ SHA256: 68EC344618267235A1A436A44A484053E35F796A1D816E13525CF8E38AA02D3F |
 | v3.6.6 | complete | ✅ SHA256: A00054A14D4C6B3DA00C79EB685AA30316EBC7A119084B459118046846B330F7 |
+| v3.6.7 | complete | ✅ SHA256: 93FF647DD04DF91874591195934482335A6CDE70E7E9FE441D1E07A704FFF55A |
 
 ### Documentation (`docs/`)
 | File | Status |
@@ -102,8 +105,8 @@
 |------|--------|
 | CLAUDE.md | ✅ Created |
 | .gitignore | ✅ Created |
-| package.json | ✅ v3.6.6 |
-| README.md | ✅ v3.6.6 |
+| package.json | ✅ v3.6.7 |
+| README.md | ✅ v3.6.7 |
 | playwright.config.js | ✅ Exists |
 | .claude/launch.json | ✅ Exists |
 

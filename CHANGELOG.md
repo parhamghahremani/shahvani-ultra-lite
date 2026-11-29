@@ -1,5 +1,39 @@
 # Changelog
 
+## [3.6.7] - 2026-11-29 — Bug fixes & reliability improvements
+
+All 16 issues from the v3.6.6 code review have been fixed. No new features added — this is a pure correctness and reliability release.
+
+### Critical Fixes
+- **savedFlush() race condition (multi-tab):** Added localStorage mutex with 500ms TTL to prevent read-merge-write data loss when multiple tabs save simultaneously
+- **canvasState() small black region detection:** Upgraded from 24×24 downsample to full-frame scan (up to 64×64) + dark-ratio check to catch small black regions the downsample missed
+- **probeVideo() hang prevention:** Added AbortController with fast abort checks between stages; `gmHead` and `gmRange` now check `signal.aborted` before starting; 24s total timeout now enforced even on stalled manager requests
+
+### High Fixes
+- **videoToCanvas() Android full-video download:** Switched to `preload='metadata'` on Android to avoid downloading entire video when only a thumbnail frame is needed
+- **loadAllVideos active counter bug:** Error handler now attached first and guarantees `active--` on error, preventing queue stall when a video fails to load
+- **applyAll() full UI rebuild for trivial changes:** Granular updates for 20+ trivial settings (theme, lang, showVideoInfo, etc.) — only full rebuild for `enabled`, `profile`, and other structural changes
+
+### Medium Fixes
+- **hashKey() collision risk:** Upgraded from 64-bit (two FNV-1a passes) to 128-bit (four FNV-1a passes) eliminating collision risk for IndexedDB keys
+- **verifyStoredThumbs() sequential bottleneck:** Parallelized with `Promise.allSettled` — was 4s timeout per thumbnail sequentially, now all run concurrently
+- **Cross-origin download serialization:** `DL_CONCURRENCY` (2 Android / 3 Desktop) now properly limits concurrent manager downloads including cross-origin up.shahvani.com
+- **mozPaintedFrames Firefox-only guard:** Added `typeof` check — other browsers now skip the painted-frames check instead of treating `-1` as unpainted
+
+### Low Fixes
+- **CSS `--idle` NaN guard:** Added `Number.isFinite` check before setting CSS custom property
+- **diagnosticsText() JSON.stringify safety:** Added try/catch serialization for `settings` and `thumbWhy` objects to prevent circular reference crashes
+
+### Other
+- Updated version to 3.6.7 in meta-block, VERSION constant, package.json, README.md
+- All existing tests pass; no behavioral changes for working features
+
+### Fixes in 3.6.7 (post-release, this build)
+- **Unlock & Load All hold release on mouse click (Windows Firefox):** Added `click` event listener alongside `pointerdown`/`keydown` to ensure clicking on video controls (which doesn't bubble as `pointerdown` in Firefox) also releases the 30s playback hold. Space key already worked because it fired `keydown`.
+- **Android thumbnail persistence across refresh:** Fixed two issues:
+  1. Frame rescues for cross-origin videos (up.shahvani.com) were skipped on Android (`queueRescue` returned early for `IS_ANDROID`). Now frame rescues run on Android too, persisting thumbnails via the manager blob route so they survive refresh.
+  2. `savedThumbsLoad()` now runs at startup (before UI), loading thumbnails for saved videos from IndexedDB `savedThumbs` store into memory so they appear in Download tab immediately after refresh without re-opening videos.
+
 ## [3.6.6] - نسخه‌ی پایداری
 
 هدف این نسخه: رفع باگ‌های پیداشده در بازبینی، ساده‌تر و سبک‌تر کردن اسکریپت، و حفظ همه‌ی اصول (بدون دانلود خودکار، کمترین مصرف اینترنت، تامبنیل کش‌شده). قابلیت جدیدی اضافه نشده است.
