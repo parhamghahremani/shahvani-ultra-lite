@@ -3698,10 +3698,18 @@
     return !!(entry && entry.loaded && entry.holdUntil > Date.now());
   }
 
-  /** The hold ends for good at the first tap / key on the page after the unlock (or after LOAD_ALL_HOLD_MS). */
+  /** The hold ends for good at the first tap / key on the page after the unlock (or after LOAD_ALL_HOLD_MS).
+   * v3.6.7 fix: also check navigator.userActivation.isActive so clicking native video controls (which fires play()
+   * in the same event before our capture listener updates lastPageGesture) releases the hold immediately. */
   function holdBlocksPlay(el) {
     const entry = el instanceof HTMLMediaElement ? videoStates.get(el) : null;
-    return !!(entry && entry.loaded && entry.holdUntil > Date.now() && !(state.lastPageGesture > entry.unlockedAt));
+    if (!entry || !entry.loaded || entry.holdUntil <= Date.now()) return false;
+    // User gesture after unlock releases hold
+    if (state.lastPageGesture > entry.unlockedAt) return false;
+    // Native video controls fire play() in same click event before capture listener updates lastPageGesture.
+    // navigator.userActivation.isActive is true during that interaction window.
+    if (navigator.userActivation?.isActive) return false;
+    return true;
   }
 
   /** True while a media element must not touch the network (locked, or an unseen video). */
@@ -4149,7 +4157,18 @@
     }
     try {
       const canvas = scaledCanvas(source, sw, sh);
-      if (canvasState(canvas) === 'blank') { thumbStats.blank++; return false; }
+      const cState = canvasState(canvas);
+      if (cState === 'blank') {
+        // v3.6.7 fix: on Android, hardware-decoded frames often appear blank on canvas even when video is playing.
+        // Don't reject immediately - queue for rescue (blob route) which fetches readable bytes via GM.
+        if (IS_ANDROID && kind === 'frame') {
+          thumbStats.blank++;
+          if (origin && !(old && old.url && !old.remote)) queueRescue(key, kind, origin, '');
+          return true; // "we'll handle it via rescue"
+        }
+        thumbStats.blank++;
+        return false;
+      }
       let url = '';
       try { url = canvas.toDataURL('image/jpeg', THUMB_JPEG_QUALITY); } catch (_) { url = ''; }
       if (url && !/^data:image\//.test(url)) url = '';
@@ -4351,8 +4370,16 @@
       if (!canvas && !isCrossOrigin(job.origin)) { try { canvas = await blobImageToCanvas(await fetchBlobSimple(job.origin)); } catch (e) { why.push('fetch: ' + errCode(e)); } }
       if (!canvas && GM_FN.request && !gmHostBlocked(job.origin)) { try { canvas = await blobImageToCanvas(await gmGetBlob(job.origin, 0)); } catch (e) { why.push('manager: ' + errCode(e)); } }
     } else {
-      if (GM_FN.request && !gmHostBlocked(job.origin)) {
+      // v3.6.7 fix: three-stage fallback for frame rescue (matching live preview: cors -> blob -> plain)
+      // 1. CORS video (crossOrigin=anonymous) - works when host allows it
+      try { canvas = await videoToCanvas(job.origin, { cors: true, timeout: 10000 }); } catch (e) { why.push('cors: ' + errCode(e)); }
+      // 2. GM blob video - works cross-origin via Tampermonkey
+      if (!canvas && GM_FN.request && !gmHostBlocked(job.origin)) {
         try { canvas = await blobVideoToCanvas(await gmGetBlob(job.origin, THUMB_VIDEO_BYTES), job.origin); } catch (e) { why.push('manager: ' + errCode(e)); }
+      }
+      // 3. Plain video (no CORS) - last resort, canvas will be tainted but live preview can still show it
+      if (!canvas) {
+        try { canvas = await videoToCanvas(job.origin, { cors: false, timeout: 10000 }); } catch (e) { why.push('plain: ' + errCode(e)); }
       }
     }
     if (canvas && canvasState(canvas) !== 'blank') {
@@ -4387,9 +4414,10 @@
   function queueRescue(key, kind, origin, fallback) {
     if (!key || !origin || !/^https?:/i.test(origin)) return;
     if (kind === 'poster' && thumbsBlocked()) { if (!thumbCache.has(key)) commitThumb(key, origin, null, 'poster', true); return; }
-    // v3.6.7 fix: allow frame rescues on Android too - the live route captures while video is open,
-    // but the rescue queue persists it to IndexedDB so it survives refresh.
-    if (kind === 'frame' && thumbsBlocked()) return;
+    // v3.6.7 fix: allow frame rescues on Android even when thumbsBlocked() - the GM blob route
+    // can fetch readable bytes cross-origin and persist to savedThumbs (IndexedDB), surviving refresh.
+    // Only block poster rescues when thumbsBlocked (poster is shown by address).
+    // The old check `if (kind === 'frame' && thumbsBlocked()) return;` incorrectly prevented Android frame rescues.
     const tag = kind + ':' + key;
     if (rescueTried.has(tag) || rescueCount >= RESCUE_CAP) return;
     rescueTried.add(tag);

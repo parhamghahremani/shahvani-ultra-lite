@@ -33,6 +33,8 @@ All 16 issues from the v3.6.6 code review have been fixed. No new features added
 - **Android thumbnail persistence across refresh:** Fixed two issues:
   1. Frame rescues for cross-origin videos (up.shahvani.com) were skipped on Android (`queueRescue` returned early for `IS_ANDROID`). Now frame rescues run on Android too, persisting thumbnails via the manager blob route so they survive refresh.
   2. `savedThumbsLoad()` now runs at startup (before UI), loading thumbnails for saved videos from IndexedDB `savedThumbs` store into memory so they appear in Download tab immediately after refresh without re-opening videos.
+- **Issue 1: Unlock Hold (Windows Firefox)** — `holdBlocksPlay()` now checks `navigator.userActivation.isActive` so native video controls release hold immediately when clicked (fixes play/pause stopping playback).
+- **Issue 2: Android Thumbnails** — `queueRescue()` unblocked for frames on Android (removed early return for `thumbsBlocked()`); `rescueJob()` uses 3-stage cors→blob→plain fallback matching live preview, ensuring cross-origin thumbnails persist to `savedThumbs` (IndexedDB) and survive refresh.
 
 ## [3.6.6] - نسخه‌ی پایداری
 

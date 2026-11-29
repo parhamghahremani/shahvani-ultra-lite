@@ -2,7 +2,7 @@
 
 **Project Root**: `D:\Desktop\project\scripts\shahvani-ultra-lite`  
 **GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public)  
-**Current Version**: 3.6.6  
+**Current Version**: 3.6.7  
 **Primary Language**: Persian (communication) / English (code, docs, metadata)
 
 ---
@@ -98,6 +98,7 @@ shahvani-ultra-lite/
 - **v3.6.4**: `IDB_VERSION = 4` (savedThumbs store), `GM_DOWNLOAD_TIMEOUT_MS = 20000`, `ANDROID_LINK_GAP_MS = 2000`
 - **v3.6.5**: Removed `elementDuration` probe stage, removed `autoThumbs` setting, **live preview for opened videos on Android** (max 2, on-screen only, auto-caches as real thumbnail), thumbnails only after user opens video, sync decode for thumbnails, seek-to-decode for Android metadata-only videos
 - **v3.6.6**: Removed `MAX_BLOCKED_LOG_ENTRIES`, `elementDuration` (fully), `linkFallback`, `dlBusy`, `DOWNLOAD_CONFIRM_OVER`, `MAX_SAFE_INT`, `MAX_ID_LENGTH`, `blockedRequests` IndexedDB store; live preview always-on (no toggle), 3-stage cors→blob→plain, `LIVE_MAX_ACTIVE=2`, `LIVE_MAX_KEPT=40`, `THUMB_VIDEO_BYTES=1.5MB`, seek-decode removed, Load All uses `preload=metadata` (no auto buffer), Ads tab and download method setting removed, 45 dead translations removed
+- **v3.6.7**: Bug fixes & reliability: `holdBlocksPlay` uses `navigator.userActivation.isActive` (Issue 1: Unlock hold on native video controls), `queueRescue` unblocked for Android frames, `rescueJob` 3-stage cors→blob→plain fallback matching live preview (Issue 2: Android thumbnail persistence), `canvasState` blank detection improved for Android hardware-decoded frames
 
 ### IndexedDB Schema (`IDB_VERSION = 4`)
 - `settings` — key: `main`

@@ -2,7 +2,7 @@
 
 **Last Updated**: 2026-11-29  
 **Current Version**: 3.6.7 (post-release fixes applied)  
-**Git Commit**: 170984d (v3.6.6) — working tree has v3.6.7 + post-release fixes  
+**Git Commit**: 1aabd00 (v3.6.7) — working tree has v3.6.7 + post-release fixes  
 **GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, pushed 2026-11-25)
 
 ---
@@ -11,7 +11,7 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.6.7 | 2026-11-29 | **Current** | Bug fixes & reliability: savedFlush mutex (multi-tab), canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety |
+| 3.6.7 | 2026-11-29 | **Current** | Bug fixes & reliability: savedFlush mutex (multi-tab), canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)** |
 | 3.6.6 | 2026-11-27 | Archived | Stability release: fixed playback seek bugs, saved videos sync across tabs, background activity stopped when panel closed, live preview reliability (cors→blob→plain, max 40, auto-releases), Unlock & Load All uses `preload=metadata` (no auto buffer), removed Ads tab & download method setting, removed seek-decode & Make Thumbnails button, purged black thumbnails, 45 dead translations removed, zero lint errors |
 | 3.6.5 | 2026-11-25 | Archived | Fixed auto-download/data waste (removed elementDuration probe, no auto thumbs, thumbs only after user opens video), fixed Android black/delayed thumbnails (luminance check, sync decode, seek-to-decode), fixed Android missing thumbnails (tainted frames cached, frame rebuild enabled, mozPaintedFrames wait), **live preview for opened videos on Android** (max 2, on-screen only, auto-caches as real thumbnail), removed autoThumbs setting, diagnostics for thumbs |
 | 3.6.4 | 2026-11-24 | Archived | Saved videos list (bookmark icon, Alt+Shift+B/S), sturdier thumbnails on Android (auto capture, crossOrigin fallback), fixed Android Firefox downloads (auto-detect TM support, 20s timeout, fallback chain), download method setting (auto/browser/TM), IndexedDB v4 with savedThumbs store, diagnostics for thumbs/downloads |
@@ -84,7 +84,7 @@
 | v3.6.4 | complete | ✅ |
 | v3.6.5 | complete | ✅ SHA256: 68EC344618267235A1A436A44A484053E35F796A1D816E13525CF8E38AA02D3F |
 | v3.6.6 | complete | ✅ SHA256: A00054A14D4C6B3DA00C79EB685AA30316EBC7A119084B459118046846B330F7 |
-| v3.6.7 | complete | ✅ SHA256: 93FF647DD04DF91874591195934482335A6CDE70E7E9FE441D1E07A704FFF55A |
+| v3.6.7 | complete | ✅ SHA256: DEC664D1DD8A35EC9CE51098DA4D22757BD20E0127AFAF84B5C65D20201558CE |
 
 ### Documentation (`docs/`)
 | File | Status |
@@ -131,8 +131,8 @@ Changes not staged for commit:
 	new file:   versions/v3.6.6.user.js
 ```
 
-**Last commit**: `b387b52` — "v3.6.5: Fixed auto-download/data waste, Android thumbnails (luminance/sync/seek), live preview for opened videos on Android (max 2, auto-caches), removed autoThumbs/elementDuration, thumbs only after user opens video"
-**Tag**: `v3.6.5` (points to b387b52, force updated)
+**Last commit**: `1aabd00` — "v3.6.7: Bug fixes & reliability — savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)**"
+**Tag**: `v3.6.7` (points to 1aabd00)
 
 ---
 
@@ -140,9 +140,9 @@ Changes not staged for commit:
 
 | Test | Status | Notes |
 |------|--------|-------|
-| Syntax check (`node --check`) | ✅ Pass | v3.6.6 |
+| Syntax check (`node --check`) | ✅ Pass | v3.6.7 |
 | Build (`node build.js`) | ✅ Pass | versions/ + dist/ created |
-| Manual test (Firefox + TM) | ⏳ Pending | v3.6.6 features to verify |
+| Manual test (Firefox + TM) | ⏳ Pending | v3.6.7 fixes to verify (Issue 1: Unlock hold, Issue 2: Android thumbnails) |
 | Probe auto mode | ✅ Pass | Range requests only, no video download |
 | Cache persistence | ✅ Pass | Size/duration from IndexedDB on revisit |
 | Numbering stability | ✅ Pass | No duplicates from app-forum-topic |
@@ -185,19 +185,23 @@ Changes not staged for commit:
 15. **Thumbnails for up.shahvani.com** — Only created after user opens video
 16. **Live preview on real Android/TM** — Not verified on real device; relies on cors→blob→plain fallback chain
 
+**Fixed in v3.6.7 (post-release):**
+- **Issue 1: Unlock Hold** — `holdBlocksPlay` now checks `navigator.userActivation.isActive` so native video controls release hold immediately
+- **Issue 2: Android Thumbnails** — `queueRescue` unblocked for frames on Android; `rescueJob` uses 3-stage cors→blob→plain fallback matching live preview
+
 ---
 
 ## Next Steps
 
 1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check)
-2. ✅ Run `node build.js` (create dist/ and versions/v3.6.6.user.js)
-3. ✅ Create release ZIP backup in `backups/releases/v3.6.6.user.js.zip` with SHA256
-4. ✅ Create git bundle in `backups/git-bundles/v3.6.6.bundle` and verify
+2. ✅ Run `node build.js` (create dist/ and versions/v3.6.7.user.js)
+3. ✅ Create release ZIP backup in `backups/releases/v3.6.7.user.js.zip` with SHA256 (DEC664D1DD8A35EC9CE51098DA4D22757BD20E0127AFAF84B5C65D20201558CE)
+4. ✅ Create git bundle in `backups/git-bundles/v3.6.7.bundle` and verify
 5. ✅ Update `BACKUP_MANIFEST.md` and `PROJECT_STATUS.md`
-6. ✅ `git add . && git commit -m "v3.6.6: Stability release — fixed seek bugs, saved videos sync, no background activity, live preview cors/blob/plain, Load All preload=metadata, removed Ads tab/download method/seek-decode, purged black thumbs, 45 dead translations, zero lint" && git tag v3.6.6`
-7. ⏳ Manual test on shahvani.com (Firefox + Tampermonkey)
+6. ✅ `git add . && git commit -m "v3.6.7: Bug fixes & reliability — savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)**" && git tag v3.6.7`
+7. ⏳ Manual test on shahvani.com (Firefox + Tampermonkey) — verify Issue 1 (Unlock hold) and Issue 2 (Android thumbnails) are fixed
 8. ⏳ Push to GitHub (awaiting manual test + approval)
 
 ---
 
-**v3.6.5 UPDATED** — All local steps complete. Awaiting manual test on Firefox + Tampermonkey, then GitHub push with approval.
+**v3.6.7 POST-RELEASE FIXES** — All local steps complete (syntax check ✅, build ✅, backups ✅). Awaiting manual test on Firefox + Tampermonkey for the two reported issues, then GitHub push with approval.
