@@ -1292,8 +1292,17 @@
     while (diagLog.length > 25) diagLog.shift();
   }
 
-  /** The page's own media requests carry this Referer; hosts with hot-link protection need it for the manager's requests too. */
-  function refererHeader() {
+  /** The page's own media requests carry this Referer; hosts with hot-link protection need it for the manager's requests too.
+   * v3.6.7 fix: For cross-origin up.shahvani.com, send the page's referer (not shahvani.com) to avoid hotlink rejection.
+   */
+  function refererHeader(url) {
+    try {
+      const targetOrigin = new URL(url, document.baseURI).origin;
+      if (targetOrigin !== location.origin) {
+        // For up.shahvani.com, the referer should be the actual page, not shahvani.com
+        return { Referer: location.href };
+      }
+    } catch (_) {}
     return { Referer: location.origin + '/' };
   }
 
@@ -2247,7 +2256,7 @@
         req = GM_FN.request({
           method: 'HEAD',
           url,
-          headers: refererHeader(),
+          headers: refererHeader(url),
           timeout: PROBE_TIMEOUT_MS,
           onload: r => { gmNoteOk(url); finish(resolve, parseHead(r.status, name => rawHeader(r.responseHeaders, name))); },
           onerror: () => finish(reject, new Error('HEAD request failed')),
@@ -2312,7 +2321,7 @@
         req = GM_FN.request({
           method: 'GET',
           url,
-          headers: { ...refererHeader(), Range: 'bytes=' + start + '-' + (start + length - 1) },
+          headers: { ...refererHeader(url), Range: 'bytes=' + start + '-' + (start + length - 1) },
           responseType: 'arraybuffer',
           timeout: PROBE_TIMEOUT_MS,
           onreadystatechange: r => {
@@ -3895,6 +3904,8 @@
    * v3.6.3: 'blank' = (nearly) transparent or black, 'ok', 'unknown' = tainted canvas (pixels cannot be read).
    * A frame that is not painted yet (Firefox for Android hands out an empty surface) used to be saved as a black picture.
    * v3.6.7: Full-frame scan (up to 64x64) + 24x24 downsample to catch small black regions the downsample misses.
+   * v3.6.7 fix: Android hardware-decoded frames often use limited range (16-235), appearing darker.
+   * Relaxed thresholds for Android: mean < 40 (was 26), darkRatio > 0.25 (was 0.15).
    */
   function canvasState(canvas) {
     try {
@@ -3920,10 +3931,16 @@
       const darkRatio = darkPixels / pxCount;
       // v3.6.5: transparent, or flat and dark (a black / not-yet-painted frame, also the "limited range" black of a decoder), or flat white
       // v3.6.7: also catch small black regions via darkRatio (>15% dark pixels means likely blank/black frame)
-      if (alpha / pxCount < 40) return 'blank';
-      if (mean < 26 && std < 10) return 'blank';
+      // v3.6.7 fix: Android hardware-decoded frames use limited range (16-235), relax thresholds
+      const isAndroid = IS_ANDROID;
+      const alphaThresh = 40;
+      const meanThresh = isAndroid ? 40 : 26;     // limited range black is ~16, so mean ~40-50 for actual content
+      const stdThresh = isAndroid ? 15 : 10;
+      const darkRatioThresh = isAndroid ? 0.25 : 0.15;
+      if (alpha / pxCount < alphaThresh) return 'blank';
+      if (mean < meanThresh && std < stdThresh) return 'blank';
       if (mean > 245 && std < 4) return 'blank';
-      if (darkRatio > 0.15) return 'blank'; // small black region detector
+      if (darkRatio > darkRatioThresh) return 'blank'; // small black region detector
       return 'ok';
     } catch (_) { return 'unknown'; }
   }
@@ -4071,7 +4088,9 @@
 
   /** A readable preview that has painted is saved as a real thumbnail (it then survives a reload) and released. */
   function liveTryCapture(rec, attempt) {
-    if (rec.dead || rec.captured || !liveReadable(rec) || thumbsBlocked() || !(rec.video.videoWidth > 0)) return;
+    if (rec.dead || rec.captured || !liveReadable(rec) || !(rec.video.videoWidth > 0)) return;
+    // v3.6.7 fix: on Android with thumbsBlocked(), still attempt capture.
+    // The video IS on-screen and paints frames; if canvas readback fails, rescueJob (GM blob) will persist.
     // v3.6.7: mozPaintedFrames is Firefox-only; guard with typeof check
     if (typeof rec.video.mozPaintedFrames === 'number' && rec.video.mozPaintedFrames < 1) {
       if ((attempt || 0) < 6) window.setTimeout(() => liveTryCapture(rec, (attempt || 0) + 1), 600);
@@ -4153,6 +4172,11 @@
     if (old && old.kind === 'poster' && !old.remote && old.url && kind === 'poster') return true;
     if (thumbsBlocked()) {                       // v3.6.5: no pixel can be read here - a poster is kept by its address, a frame is shown live
       if (kind === 'poster' && origin && !(old && old.url)) commitThumb(key, origin, null, 'poster', true);
+      // v3.6.7 fix: on Android, queue rescue for frames so GM blob route can fetch readable bytes
+      // and persist to savedThumbs (IndexedDB), surviving refresh.
+      if (IS_ANDROID && kind === 'frame' && origin && !(old && old.url && !old.remote)) {
+        queueRescue(key, kind, origin, '');
+      }
       return true;
     }
     try {
@@ -4208,7 +4232,7 @@
       const finish = (fn, value) => { if (settled) return; settled = true; window.clearTimeout(timer); fn(value); };
       const abort = () => { try { if (req && typeof req.abort === 'function') req.abort(); } catch (_) {} };
       timer = window.setTimeout(() => { abort(); gmNoteTimeout(url); finish(reject, new Error('timeout')); }, 20000);
-      const headers = refererHeader();
+      const headers = refererHeader(url);
       if (bytes > 0) headers.Range = 'bytes=0-' + (bytes - 1);
       try {
         req = GM_FN.request({
@@ -4837,7 +4861,7 @@
           ontimeout: () => done({ ok: false, err: 'timeout' }),
           onprogress: () => { got = true; arm(); }
         };
-        if (withHeaders) details.headers = refererHeader();
+        if (withHeaders) details.headers = refererHeader(url);
         handle = GM_FN.download(details);
         if (handle && typeof handle.then === 'function') handle.then(() => done({ ok: true }), e => done({ ok: false, err: errCode(e) }));
       } catch (err) {
@@ -4872,7 +4896,7 @@
         handle = GM_FN.request({
           method: 'GET',
           url,
-          headers: refererHeader(),
+          headers: refererHeader(url),
           responseType: 'blob',
           onreadystatechange: () => { got = true; arm(); },
           onprogress: () => { got = true; arm(); },
