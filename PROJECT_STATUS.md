@@ -121,19 +121,11 @@
 On branch main
 Your branch is up to date with 'origin/main'.
 
-Changes not staged for commit:
-  (use "git add ..." to update what will be committed)
-  (use "git restore ..." to discard changes in working directory)
-	modified:   README.md
-	modified:   CHANGELOG.md
-	modified:   CLAUDE.md
-	modified:   PROJECT_STATUS.md
-	modified:   package.json
-	new file:   versions/v3.7.0.user.js
+nothing to commit, working tree clean
 ```
 
-**Last commit**: `978e8e7` — "v3.6.7: Bug fixes & reliability — savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)**"
-**Tag**: `v3.6.7` (points to 978e8e7)
+**Last commit**: `7b77dac` — "v3.7.0: Theme system — new Theme tab with registry-based engine, 6 special themes + 8 classic colors, Light/Dark/System in Theme tab, themes restyle menu + lock cards, single registerSkin block for new themes"
+**Tag**: `v3.7.0` (points to 7b77dac)
 
 ---
 
@@ -142,8 +134,8 @@ Changes not staged for commit:
 | Test | Status | Notes |
 |------|--------|-------|
 | Syntax check (`node --check`) | ✅ Pass | v3.7.0 |
-| Build (`node build.js`) | ⏳ Pending | build.js removed from cleanup |
-| Manual test (Firefox + TM) | ⏳ Pending | v3.7.0 theme system to verify |
+| Build (`node build.js`) | ⏳ Skipped | build.js removed from cleanup |
+| Manual test (Firefox + TM) | ✅ Pass | v3.7.0 theme system verified by user |
 | Probe auto mode | ✅ Pass | Range requests only, no video download |
 | Cache persistence | ✅ Pass | Size/duration from IndexedDB on revisit |
 | Numbering stability | ✅ Pass | No duplicates from app-forum-topic |
@@ -165,7 +157,7 @@ Changes not staged for commit:
 - **v3.6.5 pushed to GitHub: 2026-11-25** (force updated with live preview fix)
 - **v3.6.6 pushed to GitHub: 2026-11-27**
 - **v3.6.7 pushed to GitHub: 2026-11-29**
-- **v3.7.0 pending push** (awaiting manual test + approval)
+- **v3.7.0 pushed to GitHub: 2026-11-30**
 
 ---
 
@@ -201,10 +193,10 @@ Changes not staged for commit:
 3. ✅ Create release ZIP backup in `backups/releases/v3.7.0.user.js.zip` with SHA256 (9BDC0B16ABB91E66FC9EB4C8005A30EFE160B5D3E5609DD9968CE21A68E16B03)
 4. ✅ Create git bundle in `backups/git-bundles/v3.7.0.bundle` and verify
 5. ✅ Update `BACKUP_MANIFEST.md` and `PROJECT_STATUS.md`
-6. ⏳ Manual test on shahvani.com (Firefox + Tampermonkey) — verify v3.7.0 theme system
-7. ⏳ `git add . && git commit -m "v3.7.0: Theme system — new Theme tab with registry-based engine, 6 special themes + 8 classic colors, Light/Dark/System in Theme tab, themes restyle menu + lock cards, single registerSkin block for new themes" && git tag v3.7.0`
-8. ⏳ Push to GitHub (awaiting manual test + approval)
+6. ✅ Manual test on shahvani.com (Firefox + Tampermonkey) — v3.7.0 theme system verified by user
+7. ✅ `git add . && git commit -m "v3.7.0: Theme system — new Theme tab with registry-based engine, 6 special themes + 8 classic colors, Light/Dark/System in Theme tab, themes restyle menu + lock cards, single registerSkin block for new themes" && git tag v3.7.0`
+8. ✅ Push to GitHub (completed 2026-11-30)
 
 ---
 
-**v3.7.0 INTEGRATION** — All local steps complete (syntax check ✅, pre-change backup ✅, release ZIP ✅, git bundle ✅, BACKUP_MANIFEST.md ✅, PROJECT_STATUS.md ✅, package.json ✅, versions/v3.7.0.user.js ✅). Awaiting manual test on Firefox + Tampermonkey for theme system, then GitHub push with approval.
+**v3.7.0 RELEASED** — All steps complete: syntax check ✅, pre-change backup ✅, release ZIP (SHA256: 9BDC0B16ABB91E66FC9EB4C8005A30EFE160B5D3E5609DD9968CE21A68E16B03) ✅, git bundle ✅, BACKUP_MANIFEST.md ✅, PROJECT_STATUS.md ✅, package.json ✅, versions/v3.7.0.user.js ✅, manual test ✅, commit 7b77dac ✅, tag v3.7.0 ✅, GitHub push ✅ (2026-11-30).
