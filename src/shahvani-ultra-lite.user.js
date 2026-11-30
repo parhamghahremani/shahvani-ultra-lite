@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.6.7
-// @description  Shahvani Ultra Lite 3.6.7: tap-to-load media, bilingual EN/FA, IndexedDB storage, theme colors, Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
+// @version      3.7.0
+// @description  Shahvani Ultra Lite 3.7.0: tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
 // @match        *://shahvani.com/*
@@ -20,7 +20,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.6.7';
+  const VERSION = '3.7.0';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -115,7 +115,7 @@
 
     lang: 'en',
     theme: 'system',
-    themeColor: 'default',   // v3.6.0: replaces accent + themePreset (one source for every UI color)
+    skin: 'classic',   // v3.7.0: theme id from the skin registry (replaces themeColor; old values are migrated)
     scale: 'm',
     compact: false,
     calmMenu: false,
@@ -149,36 +149,345 @@
     videoProbe: ['off', 'cache', 'auto']
   };
 
-  // v3.6.0: Theme Color = accent + optional surface tint (dark / light). null tint = stock colors.
-  const THEME_COLORS = {
-    default:    { name: { en: 'Teal',       fa: 'سبزآبی' },   accent: '#00d4aa', darkBg: null,      lightBg: null },
-    midnight:   { name: { en: 'Midnight',   fa: 'نیمه‌شب' },  accent: '#818cf8', darkBg: '#0f172a', lightBg: '#e0e7ff' },
-    forest:     { name: { en: 'Forest',     fa: 'جنگل' },     accent: '#34d399', darkBg: '#064e3b', lightBg: '#d1fae5' },
-    sunset:     { name: { en: 'Sunset',     fa: 'غروب' },     accent: '#fbbf24', darkBg: '#7c2d12', lightBg: '#fef3c7' },
-    monochrome: { name: { en: 'Monochrome', fa: 'تک‌رنگ' },   accent: '#9ca3af', darkBg: '#111827', lightBg: '#f3f4f6' },
-    ocean:      { name: { en: 'Ocean',      fa: 'اقیانوس' },  accent: '#22d3ee', darkBg: '#083344', lightBg: '#cffafe' },
-    coral:      { name: { en: 'Coral',      fa: 'مرجانی' },   accent: '#f87171', darkBg: '#450a0a', lightBg: '#fee2e2' },
-    rose:       { name: { en: 'Rose',       fa: 'رز' },       accent: '#f472b6', darkBg: '#500724', lightBg: '#fce7f3' }
+  /* ======================================================================
+   * 2b. SKIN REGISTRY (v3.7.0) - the whole theme system lives in this section.
+   *
+   * HOW TO ADD A THEME: copy one registerSkin({...}) block below and edit it. Nothing else changes:
+   * the Theme tab box, its preview, the settings check and the lock-card colors on the site are all
+   * generated from the registry.
+   *
+   *   id       unique key kept in settings (a-z, 0-9, '-')
+   *   group    'special' (big themes) | 'classic' (colored variants of the stock look)
+   *   name     { en, fa }
+   *   modes    ['dark'] | ['light'] | ['dark', 'light']   (a one-mode theme locks the Light/Dark switch)
+   *   accent   main color (floating button, site cards, preview); accent2 = optional 2nd color for gradients
+   *   tokens   menu variables --bg --bg2 --fg --mut --bd --card --on (flat = all modes, or { dark: {}, light: {} }).
+   *            --ac / --ac2 / --on come from accent / accent2 automatically. Every variable is optional.
+   *   page     optional per-mode colors of the lock cards on the site: { dark: { '--shv-bg': '#...' } } (see PAGE_VARS)
+   *   tint     optional { dark, light } surface tint of the site cards (the classic colors use this)
+   *   css      optional extra menu CSS in flat form. Selectors are scoped to this theme automatically:
+   *            '.tab{...}' = inside this theme's menu, '&{...}' = the menu root, '&.calm .sheet{...}' = root + modifier,
+   *            @media / @keyframes work. No comments inside, no nesting.
+   *   pv       optional extra CSS for the small preview square (.pv .pvl .pvbar .pvsw .pvtab .pvcard)
+   * ==================================================================== */
+
+  const SKINS = {};
+
+  const PAGE_VARS = ['--shv-bg', '--shv-surface', '--shv-surface-2', '--shv-surface-3', '--shv-text', '--shv-muted', '--shv-border',
+    '--shv-accent', '--shv-accent-text', '--shv-shadow-dark', '--shv-shadow-light'];
+
+  const MENU_BASE = {
+    dark: { '--bg': '#1e1e2e', '--bg2': '#252536', '--fg': '#e8e8f0', '--mut': '#9aa0b0', '--bd': 'rgba(148,163,184,.22)', '--card': 'rgba(255,255,255,.05)' },
+    light: { '--bg': '#f0f2f5', '--bg2': '#f8f9fc', '--fg': '#1a1d24', '--mut': '#6b7280', '--bd': 'rgba(19,24,41,.16)', '--card': 'rgba(19,24,41,.05)' }
   };
-  ENUMS.themeColor = Object.keys(THEME_COLORS);
+
+  const PAGE_BASE = {
+    dark: { '--shv-bg': '#1e1e2e', '--shv-surface': '#252536', '--shv-surface-2': '#2d2d44', '--shv-surface-3': '#353550', '--shv-text': '#e8e8f0',
+      '--shv-muted': '#9aa0b0', '--shv-border': '#3d3d5c', '--shv-accent': '#00d4aa', '--shv-accent-text': '#0a1a18',
+      '--shv-shadow-dark': '#14141e', '--shv-shadow-light': '#2c2c44' },
+    light: { '--shv-bg': '#f0f2f5', '--shv-surface': '#f8f9fc', '--shv-surface-2': '#eef1f5', '--shv-surface-3': '#e4e8ee', '--shv-text': '#1a1d24',
+      '--shv-muted': '#6b7280', '--shv-border': '#d1d5db', '--shv-accent': '#00a88a', '--shv-accent-text': '#ffffff',
+      '--shv-shadow-dark': '#c8ccd4', '--shv-shadow-light': '#ffffff' }
+  };
+
+  /** Validates and stores a theme. Returns the theme, or null when it is malformed (it is then simply not offered). */
+  function registerSkin(def) {
+    if (!def || typeof def.id !== 'string' || !/^[a-z0-9-]+$/.test(def.id) || !/^#[0-9a-f]{6}$/i.test(def.accent || '')) return null;
+    def.group = def.group === 'classic' ? 'classic' : 'special';
+    const modes = Array.isArray(def.modes) ? def.modes.filter(m => m === 'dark' || m === 'light') : [];
+    def.modes = modes.length ? modes : ['dark', 'light'];
+    def.name = def.name || { en: def.id, fa: def.id };
+    SKINS[def.id] = def;
+    return def;
+  }
+
+  function currentSkin() { return SKINS[settings.skin] || SKINS.classic; }
+  function skinMode(sk, wanted) { return sk.modes.includes(wanted) ? wanted : sk.modes[0]; }
+  function modeTokens(sk, mode) { const tk = sk.tokens || {}; return (tk.dark || tk.light) ? (tk[mode] || {}) : tk; }
+
+  /** Menu variables of a theme in one mode (used by the preview squares). */
+  function skinTokens(sk, mode) {
+    return Object.assign({}, MENU_BASE[mode], { '--ac': sk.accent, '--ac2': sk.accent2 || sk.accent, '--on': accentText(sk.accent) }, modeTokens(sk, mode));
+  }
+
+  /** --shv-* variables for the lock cards on the site: stock set of the mode, then the tint, then the theme's own values. */
+  function pageVars(sk, mode) {
+    const isLight = mode === 'light';
+    const v = Object.assign({}, PAGE_BASE[isLight ? 'light' : 'dark']);
+    const presetBg = sk.tint ? (isLight ? sk.tint.light : sk.tint.dark) : null;
+    if (presetBg) {
+      const mix = (pct, other) => 'color-mix(in srgb, ' + presetBg + ' ' + pct + '%, ' + other + ')';
+      v['--shv-bg'] = presetBg;
+      v['--shv-surface'] = mix(isLight ? 65 : 88, '#fff');
+      v['--shv-border'] = mix(isLight ? 80 : 72, isLight ? '#000' : '#fff');
+      v['--shv-shadow-dark'] = mix(isLight ? 78 : 55, '#000');
+      v['--shv-shadow-light'] = mix(isLight ? 50 : 82, '#fff');
+    }
+    if (sk.page && sk.page[mode]) for (const key of PAGE_VARS) if (sk.page[mode][key]) v[key] = sk.page[mode][key];
+    v['--shv-accent'] = sk.accent;
+    return v;
+  }
+
+  /** Prefixes every rule of a flat stylesheet with `scope` ('&' = the scope itself). Recurses into @media / @supports. */
+  function scopeCss(css, scope) {
+    css = String(css).replace(/\/\*[\s\S]*?\*\//g, '');
+    let out = '';
+    let i = 0;
+    const n = css.length;
+    while (i < n) {
+      const open = css.indexOf('{', i);
+      if (open < 0) break;
+      const prelude = css.slice(i, open).trim();
+      let depth = 1;
+      let j = open + 1;
+      while (j < n && depth) { const c = css[j]; if (c === '{') depth++; else if (c === '}') depth--; j++; }
+      const body = css.slice(open + 1, j - 1);
+      if (prelude[0] === '@') {
+        out += prelude + '{' + (/^@(media|supports)/i.test(prelude) ? scopeCss(body, scope) : body) + '}';
+      } else {
+        const sels = [];
+        let cur = '';
+        let d = 0;
+        for (const c of prelude) {
+          if (c === '(' || c === '[') d++; else if (c === ')' || c === ']') d--;
+          if (c === ',' && !d) { sels.push(cur); cur = ''; } else cur += c;
+        }
+        sels.push(cur);
+        out += sels.map(s => { s = s.trim(); return s[0] === '&' ? scope + s.slice(1) : scope + ' ' + s; }).join(',') + '{' + body + '}';
+      }
+      i = j;
+    }
+    return out;
+  }
+
+  /** The complete CSS of one theme: variables per mode + its own rules, all scoped to `.root[data-skin="id"]`. */
+  function skinCss(sk) {
+    let raw = '';
+    for (const mode of sk.modes) {
+      const tk = Object.assign({ '--ac': sk.accent, '--ac2': sk.accent2 || sk.accent, '--on': accentText(sk.accent) }, modeTokens(sk, mode));
+      raw += '&[data-theme="' + mode + '"]{' + Object.keys(tk).map(k => k + ':' + tk[k]).join(';') + '}';
+    }
+    return scopeCss(raw + (sk.css || ''), '.root[data-skin="' + sk.id + '"]');
+  }
+
+  /** CSS of every preview square (small, always loaded). */
+  function skinPreviewCss() {
+    return Object.keys(SKINS).map(id => SKINS[id].pv ? scopeCss(SKINS[id].pv, '.tbox[data-skin="' + id + '"]') : '').join('');
+  }
+
+  /* ---- special themes ---- */
+
+  registerSkin({
+    id: 'aurora', group: 'special', name: { en: 'Aurora Glass', fa: 'شفق شیشه‌ای' }, modes: ['dark'],
+    accent: '#a78bfa', accent2: '#22d3ee',
+    tokens: { '--on': '#0a0c1f', '--bg': '#0f1226', '--bg2': '#171a3a', '--fg': '#f1f2ff', '--mut': '#adb3dd', '--bd': 'rgba(255,255,255,.17)', '--card': 'rgba(255,255,255,.08)' },
+    page: { dark: { '--shv-bg': '#0f1226', '--shv-surface': '#1a1d44', '--shv-surface-2': '#22265a', '--shv-surface-3': '#2b3070', '--shv-text': '#f1f2ff', '--shv-muted': '#adb3dd', '--shv-border': '#3a3f78', '--shv-accent-text': '#0a0c1f', '--shv-shadow-dark': '#0a0c1f', '--shv-shadow-light': '#2a2f66' } },
+    css: `
+      .sheet{background:radial-gradient(60% 34% at 12% 0,rgba(124,58,237,.55),transparent),radial-gradient(50% 30% at 100% 28%,rgba(6,182,212,.38),transparent),radial-gradient(60% 40% at 30% 100%,rgba(236,72,153,.32),transparent),rgba(16,18,46,.6);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-color:rgba(255,255,255,.24);box-shadow:0 -14px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+      .fab{background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 8px 26px rgba(124,58,237,.55),0 0 0 3px rgba(255,255,255,.18)}
+      .logo,.tab[aria-selected="true"],.btn.p,.seg button[aria-pressed="true"],.sw[data-on="1"],.cb[data-on="1"]{background:linear-gradient(135deg,var(--ac),var(--ac2));color:var(--on);border-color:transparent}
+      .master{background:linear-gradient(135deg,rgba(167,139,250,.38),rgba(34,211,238,.2))}
+      .st b{background:linear-gradient(135deg,#c4b5fd,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+      .dlbar{background:rgba(20,22,56,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+      .toast{background:rgba(20,22,56,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:rgba(255,255,255,.28)}
+      &.calm .sheet{background:#171a3a}
+      &.calm .dlbar{background:#1b1e48}
+      &.calm .toast{background:#171a3a}`,
+    pv: `.pv{background:radial-gradient(70% 50% at 10% 0,rgba(124,58,237,.75),transparent),radial-gradient(60% 50% at 100% 60%,rgba(6,182,212,.55),transparent),#12143a}
+      .pvl,.pvtab.on,.pvsw{background:linear-gradient(135deg,var(--ac),var(--ac2))}`
+  });
+
+  registerSkin({
+    id: 'terminal', group: 'special', name: { en: 'Neon Terminal', fa: 'ترمینال نئون' }, modes: ['dark'],
+    accent: '#39ff14', accent2: '#39ff14',
+    tokens: { '--on': '#021a02', '--bg': '#030703', '--bg2': '#091409', '--fg': '#b6ffa8', '--mut': '#58a853', '--bd': '#1d4d1d', '--card': 'rgba(57,255,20,.06)' },
+    page: { dark: { '--shv-bg': '#030703', '--shv-surface': '#0a140a', '--shv-surface-2': '#0f1d0f', '--shv-surface-3': '#142814', '--shv-text': '#b6ffa8', '--shv-muted': '#58a853', '--shv-border': '#1d4d1d', '--shv-accent-text': '#021a02', '--shv-shadow-dark': '#010301', '--shv-shadow-light': '#0f220f' } },
+    css: `
+      &{font-family:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace}
+      .sheet,.fab,.logo,.x,.tab,.master,.st,details.sec,.btn,.seg,.seg button,.cb,.sw,.dlbar,.dlbox,.dlrow,.dlth,.dlchip,.ib,details.dlnote,.toast,textarea,.kbrow kbd{border-radius:2px}
+      .sheet{border-color:var(--ac);box-shadow:0 0 0 3px #010301,0 0 0 4px var(--bd),0 0 36px rgba(57,255,20,.22)}
+      .sheet::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px)}
+      .fab{background:#021a02;color:var(--ac);border:1px solid var(--ac);box-shadow:0 0 18px rgba(57,255,20,.45)}
+      .ttl{letter-spacing:1px}
+      .ttl small::after{content:"\\258C";margin-inline-start:6px;color:var(--ac);animation:shv-blink 1s steps(2) infinite}
+      .logo{background:transparent;color:var(--ac);border:1px solid var(--ac);text-shadow:0 0 10px var(--ac)}
+      .tab{background:transparent;border:1px solid var(--bd)}
+      .tab::before{content:"[ "}
+      .tab::after{content:" ]"}
+      .tab[aria-selected="true"]{background:var(--ac);color:var(--on);box-shadow:0 0 14px rgba(57,255,20,.5)}
+      details.sec>summary::before{content:">";color:var(--ac)}
+      .st b{color:var(--ac);text-shadow:0 0 12px var(--ac)}
+      .sw{background:transparent;border:1px solid var(--mut)}
+      .sw::after{background:var(--mut);box-shadow:none;border-radius:1px}
+      .sw[data-on="1"]{border-color:var(--ac);background:rgba(57,255,20,.15)}
+      .sw[data-on="1"]::after{background:var(--ac)}
+      .btn.p,.seg button[aria-pressed="true"]{box-shadow:0 0 12px rgba(57,255,20,.4)}
+      .toast{background:#030703;color:var(--ac);border-color:var(--ac)}
+      @keyframes shv-blink{50%{opacity:0}}
+      &.calm .sheet::after{display:none}
+      &.calm .ttl small::after{animation:none}`,
+    pv: `.pv{border-color:var(--ac);--pr:2px}
+      .pvl,.pvtab,.pvcard,.pvsw{border-radius:1px}
+      .pv::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}`
+  });
+
+  registerSkin({
+    id: 'brutal', group: 'special', name: { en: 'Neo-Brutal Pop', fa: 'بروتالیست رنگی' }, modes: ['light'],
+    accent: '#ffd400', accent2: '#ff6b6b',
+    tokens: { '--on': '#111111', '--bg': '#fff6dc', '--bg2': '#fff6dc', '--fg': '#111111', '--mut': '#4a4a4a', '--bd': '#111111', '--card': '#ffffff' },
+    page: { light: { '--shv-bg': '#fff6dc', '--shv-surface': '#ffffff', '--shv-surface-2': '#fff6dc', '--shv-surface-3': '#ffe9a8', '--shv-text': '#111111', '--shv-muted': '#4a4a4a', '--shv-border': '#111111', '--shv-accent-text': '#111111', '--shv-shadow-dark': '#111111', '--shv-shadow-light': '#ffffff' } },
+    css: `
+      &{font-weight:700}
+      .sheet{background:var(--bg);border:3px solid #111;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:6px 6px 0 #111}
+      @media (min-width:700px){.sheet{border-bottom:3px solid #111;border-radius:16px}}
+      .ttl{font-weight:900}
+      .fab{background:var(--ac2);color:#111;border:3px solid #111;box-shadow:0 0 0 2px #fff,4px 4px 0 2px #111}
+      .fab:active{transform:translate(3px,3px);box-shadow:0 0 0 2px #fff,1px 1px 0 2px #111}
+      .logo{background:var(--ac2);color:#111;border:3px solid #111;border-radius:10px;box-shadow:3px 3px 0 #111}
+      .x,.tab,.btn,.seg,.ib,.dlchip,.kbrow kbd{background:#fff;color:#111;border:2.5px solid #111;border-radius:10px;box-shadow:3px 3px 0 #111}
+      .dlchip,.kbrow kbd{box-shadow:none;border-width:2px}
+      .dlchip{white-space:nowrap;padding:0 6px;border-radius:999px;font-weight:700}
+      .ib{box-shadow:2px 2px 0 #111}
+      .tab[aria-selected="true"]{background:var(--ac);color:#111;transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+      .master,.st,details.sec,.dlbar,.dlbox,details.dlnote{background:#fff;border:2.5px solid #111;border-radius:12px;box-shadow:4px 4px 0 #111}
+      .master{background:#a7f3d0}
+      .st:nth-child(2){background:#fbcfe8}
+      .btn.p{background:var(--ac)}
+      .btn.d,.dlerr{color:#c2255c}
+      .btn:active,.ib:active{transform:translate(3px,3px);box-shadow:none}
+      .seg button{color:#111}
+      .seg button[aria-pressed="true"]{background:#111;color:var(--ac)}
+      .cb{border:2.5px solid #111;border-radius:6px;background:#fff}
+      .cb[data-on="1"]{background:#111;color:var(--ac)}
+      .sw{background:#fff;border:3px solid #111}
+      .sw::after{background:#111;box-shadow:none;top:1px;inset-inline-start:1px}
+      .sw[data-on="1"]{background:var(--ac)}
+      .sw[data-on="1"]::after{inset-inline-start:25px}
+      .row{border-top:2px dashed #111}
+      .foot{border-top:3px solid #111;color:#111}
+      .dlrow{border-top:2px dashed #111}
+      .dlth{border:2px solid #111;background:#c4b5fd}
+      .dlq,.ib.on{color:#111}
+      .toast{background:#111;color:var(--ac);border:2px solid #111}
+      textarea{background:#fff;color:#111;border:2.5px solid #111;border-radius:10px}`,
+    pv: `.pv{border:2px solid #111;box-shadow:2px 2px 0 #111;--pr:6px}
+      .pvcard,.pvtab{border:1.5px solid #111}`
+  });
+
+  registerSkin({
+    id: 'tile', group: 'special', name: { en: 'Lapis & Gold', fa: 'کاشی لاجورد و زر' }, modes: ['dark'],
+    accent: '#e9b949', accent2: '#40e0d0',
+    tokens: { '--on': '#0a2744', '--bg': '#0a2744', '--bg2': '#12406b', '--fg': '#fbf3dc', '--mut': '#a8cde0', '--bd': 'rgba(233,185,73,.4)', '--card': 'rgba(64,224,208,.1)' },
+    page: { dark: { '--shv-bg': '#0a2744', '--shv-surface': '#12406b', '--shv-surface-2': '#0f3558', '--shv-surface-3': '#164a7a', '--shv-text': '#fbf3dc', '--shv-muted': '#a8cde0', '--shv-border': '#8f7a3b', '--shv-accent-text': '#0a2744', '--shv-shadow-dark': '#061a30', '--shv-shadow-light': '#1a4f82' } },
+    css: `
+      &{font-family:"Noto Naskh Arabic",Vazirmatn,Tahoma,serif}
+      .sheet{background:radial-gradient(circle at 0 0,transparent 0 10px,rgba(64,224,208,.2) 10px 11px,transparent 11px) 0 0/34px 34px,radial-gradient(circle at 100% 100%,transparent 0 10px,rgba(233,185,73,.16) 10px 11px,transparent 11px) 0 0/34px 34px,linear-gradient(180deg,var(--bg2),var(--bg));border:2px solid var(--ac);border-bottom:0;border-radius:46px 46px 0 0;box-shadow:0 -14px 50px rgba(0,0,0,.55)}
+      @media (min-width:700px){.sheet{border-bottom:2px solid var(--ac);border-radius:46px 46px 22px 22px}}
+      .sheet::before{content:"";position:absolute;inset:7px 7px 0;border:1px solid rgba(233,185,73,.5);border-bottom:0;border-radius:40px 40px 0 0;pointer-events:none;z-index:5}
+      .head{padding-top:24px}
+      .fab{background:linear-gradient(135deg,var(--ac2),var(--ac));color:var(--on);border:2px solid #f3cf6f}
+      .logo{width:44px;height:44px;border-radius:0;background:linear-gradient(135deg,var(--ac2),var(--ac));clip-path:polygon(50% 0,61% 20%,85% 15%,80% 39%,100% 50%,80% 61%,85% 85%,61% 80%,50% 100%,39% 80%,15% 85%,20% 61%,0 50%,20% 39%,15% 15%,39% 20%)}
+      .tab{background:transparent;border:1px solid var(--bd);color:#cfe6f0}
+      .tab[aria-selected="true"],.btn.p{background:linear-gradient(#f3cf6f,#d19a2a);color:#0a2744;border-color:#f3cf6f}
+      details.sec>summary::before{content:"\\2726";color:var(--ac2)}
+      .st b{color:#f3cf6f}
+      .master{background:linear-gradient(135deg,rgba(64,224,208,.28),rgba(233,185,73,.15));border-color:rgba(233,185,73,.55)}
+      .cb[data-on="1"],.sw[data-on="1"],.seg button[aria-pressed="true"]{background:var(--ac2);border-color:var(--ac2);color:#0a2744}
+      .st,details.sec,.dlbar,.dlrow,.dlbox{border-color:rgba(233,185,73,.45)}
+      .dlbar{background:rgba(10,39,68,.92)}
+      .toast{background:#0a2744;color:#fbf3dc;border-color:var(--ac)}`,
+    pv: `.pv{--pr:20px 20px 6px 6px;border-color:var(--ac)}
+      .pvl{border-radius:0;clip-path:polygon(50% 0,61% 20%,85% 15%,80% 39%,100% 50%,80% 61%,85% 85%,61% 80%,50% 100%,39% 80%,15% 85%,20% 61%,0 50%,20% 39%,15% 15%,39% 20%)}`
+  });
+
+  registerSkin({
+    id: 'synth', group: 'special', name: { en: 'Synthwave', fa: 'سینت‌ویو غروب' }, modes: ['dark'],
+    accent: '#ff3cac', accent2: '#ff9a3c',
+    tokens: { '--on': '#1b0036', '--bg': '#150030', '--bg2': '#2a0a55', '--fg': '#fff0fb', '--mut': '#cba2ee', '--bd': 'rgba(255,60,172,.38)', '--card': 'rgba(124,58,237,.16)' },
+    page: { dark: { '--shv-bg': '#150030', '--shv-surface': '#2a0a55', '--shv-surface-2': '#240848', '--shv-surface-3': '#34106a', '--shv-text': '#fff0fb', '--shv-muted': '#cba2ee', '--shv-border': '#7a2a8a', '--shv-accent-text': '#1b0036', '--shv-shadow-dark': '#0b0020', '--shv-shadow-light': '#3d1280' } },
+    css: `
+      .sheet{background:linear-gradient(180deg,rgba(255,60,172,.16),transparent 22%),linear-gradient(180deg,var(--bg2),var(--bg));border-color:var(--ac);box-shadow:0 0 0 1px var(--ac),0 0 28px rgba(255,60,172,.55),0 0 90px rgba(124,58,237,.5)}
+      .fab{background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 0 22px rgba(255,60,172,.8),0 0 0 3px rgba(255,255,255,.14)}
+      .logo{border-radius:50%;background:linear-gradient(#ffe14d,var(--ac));-webkit-mask:linear-gradient(#000 0 52%,transparent 52% 58%,#000 58% 70%,transparent 70% 76%,#000 76%);mask:linear-gradient(#000 0 52%,transparent 52% 58%,#000 58% 70%,transparent 70% 76%,#000 76%)}
+      .ttl{font-weight:900;background:linear-gradient(90deg,#ffe14d,var(--ac),#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+      .tab[aria-selected="true"],.btn.p,.seg button[aria-pressed="true"]{background:linear-gradient(90deg,var(--ac),var(--ac2));color:var(--on);box-shadow:0 0 16px rgba(255,60,172,.6)}
+      .sw[data-on="1"],.cb[data-on="1"]{background:var(--ac);border-color:var(--ac);box-shadow:0 0 14px var(--ac)}
+      .st b{color:#ffe14d;text-shadow:0 0 14px var(--ac)}
+      .master{background:linear-gradient(135deg,rgba(255,60,172,.35),rgba(124,58,237,.3))}
+      .toast{background:#150030;color:#ffe14d;border-color:var(--ac);box-shadow:0 0 18px rgba(255,60,172,.5)}
+      &.calm .logo{-webkit-mask:none;mask:none}
+      &.calm .sheet{box-shadow:0 0 0 1px var(--ac)}`,
+    pv: `.pv{border-color:var(--ac);box-shadow:0 0 10px rgba(255,60,172,.7)}
+      .pvtab.on,.pvsw{background:linear-gradient(90deg,var(--ac),var(--ac2))}`
+  });
+
+  registerSkin({
+    id: 'clay', group: 'special', name: { en: 'Candy Clay', fa: 'خمیر نرم' }, modes: ['light'],
+    accent: '#6f77f0', accent2: '#565ee6',
+    tokens: { '--on': '#ffffff', '--bg': '#e9ecff', '--bg2': '#f4f5ff', '--fg': '#2b2f55', '--mut': '#6a6f9c', '--bd': 'transparent', '--card': '#eceeff' },
+    page: { light: { '--shv-bg': '#e9ecff', '--shv-surface': '#f4f5ff', '--shv-surface-2': '#eceeff', '--shv-surface-3': '#e0e4ff', '--shv-text': '#2b2f55', '--shv-muted': '#6a6f9c', '--shv-border': '#d3d7f3', '--shv-accent-text': '#ffffff', '--shv-shadow-dark': '#c3c8ee', '--shv-shadow-light': '#ffffff' } },
+    css: `
+      .sheet{background:#f1f2ff;border:0;border-radius:36px 36px 0 0;box-shadow:0 -10px 34px rgba(110,118,190,.35)}
+      @media (min-width:700px){.sheet{border-radius:36px}}
+      .fab{background:linear-gradient(145deg,var(--ac),var(--ac2));box-shadow:6px 6px 14px rgba(86,94,230,.4),-4px -4px 10px rgba(255,255,255,.7),inset 2px 2px 4px rgba(255,255,255,.4)}
+      .logo,.x,.tab,.st,details.sec,.master,.btn,.dlbar,.dlbox,.seg,.ib,details.dlnote,.dlchip{border:0;box-shadow:5px 5px 12px rgba(120,128,200,.28),-4px -4px 10px rgba(255,255,255,.95),inset -2px -2px 5px rgba(120,128,200,.1),inset 2px 2px 5px rgba(255,255,255,.9)}
+      .logo,.x,.st,details.sec,.master,.btn,.dlbar,.dlbox,.seg,details.dlnote{border-radius:22px}
+      .dlrow{border:0;border-top:1px solid rgba(120,128,200,.18);box-shadow:none;background:transparent}
+      .dlth{border:0;background:#e3e6fb;box-shadow:inset 2px 2px 5px rgba(120,128,200,.3),inset -2px -2px 5px #fff}
+      .tab,.dlchip{border-radius:999px}
+      .ib{border-radius:14px}
+      .logo,.tab[aria-selected="true"],.btn.p,.seg button[aria-pressed="true"],.sw[data-on="1"],.cb[data-on="1"]{background:linear-gradient(145deg,var(--ac),var(--ac2));color:#fff}
+      .master{background:linear-gradient(145deg,#ffe3ef,#e0e6ff)}
+      .st:nth-child(1) b{color:#d81b60}
+      .st:nth-child(2) b{color:#00897b}
+      .sw{background:#dfe2fb;box-shadow:inset 3px 3px 7px rgba(120,128,200,.35),inset -3px -3px 7px #fff}
+      .cb{border:0;background:#e3e6fb;border-radius:9px;box-shadow:inset 2px 2px 5px rgba(120,128,200,.35),inset -2px -2px 5px #fff}
+      .row,.foot{border-top-color:rgba(120,128,200,.18)}
+      .dlbar{background:#f1f2ff}
+      .btn.d,.dlerr{color:#c2255c}
+      .toast{background:#2b2f55;color:#fff;border-color:transparent}`,
+    pv: `.pv{border:0;--pr:18px;box-shadow:3px 3px 7px rgba(120,128,200,.35),-2px -2px 6px #fff}
+      .pvcard{border:0;box-shadow:inset 1px 1px 3px rgba(120,128,200,.3),inset -1px -1px 3px #fff}
+      .pvl,.pvtab.on,.pvsw{background:linear-gradient(145deg,var(--ac),var(--ac2))}`
+  });
+
+  /* ---- classic colors: the stock look with another accent (+ optional surface tint for the site cards). Token-only themes. ---- */
+  // id, EN, FA, accent, dark tint, light tint
+  [
+    ['classic', 'Classic', 'کلاسیک', '#00d4aa', null, null],
+    ['midnight', 'Midnight', 'نیمه‌شب', '#818cf8', '#0f172a', '#e0e7ff'],
+    ['forest', 'Forest', 'جنگل', '#34d399', '#064e3b', '#d1fae5'],
+    ['sunset', 'Sunset', 'غروب', '#fbbf24', '#7c2d12', '#fef3c7'],
+    ['monochrome', 'Monochrome', 'تک‌رنگ', '#9ca3af', '#111827', '#f3f4f6'],
+    ['ocean', 'Ocean', 'اقیانوس', '#22d3ee', '#083344', '#cffafe'],
+    ['coral', 'Coral', 'مرجانی', '#f87171', '#450a0a', '#fee2e2'],
+    ['rose', 'Rose', 'رز', '#f472b6', '#500724', '#fce7f3']
+  ].forEach(([id, en, fa, accent, dark, light]) => registerSkin({
+    id, group: 'classic', name: { en, fa }, accent, tint: dark ? { dark, light } : null
+  }));
+
+  ENUMS.skin = Object.keys(SKINS);
 
   /**
-   * v3.6.0: map the settings of 3.5.x (accent + themePreset) onto a Theme Color, keeping what the user saw:
-   * a non-custom preset always won over the saved accent; otherwise the nearest swatch to the saved accent.
+   * v3.5.x / v3.6.x -> v3.7.0: the old Theme Color (or accent + preset) becomes a classic-colors theme.
+   * The old 'default' color is now 'classic'; every other color kept its id.
    */
   function migrateThemeColor(input) {
-    const p = typeof input.themePreset === 'string' ? input.themePreset : '';
-    if (p && p !== 'custom' && THEME_COLORS[p]) return p;
+    const asSkin = id => (id === 'default' ? 'classic' : id);
+    const isClassic = id => !!(SKINS[id] && SKINS[id].group === 'classic');
+    const p = typeof input.themePreset === 'string' ? asSkin(input.themePreset) : '';
+    if (p && p !== 'custom' && isClassic(p)) return p;
     const hex = typeof input.accent === 'string' && /^#[0-9a-f]{6}$/i.test(input.accent) ? input.accent.toLowerCase() : '';
-    if (!hex) return 'default';
+    if (!hex) return 'classic';
     const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
     const a = rgb(hex);
-    let best = 'default';
+    let best = 'classic';
     let bestDist = Infinity;
-    for (const [key, c] of Object.entries(THEME_COLORS)) {
-      const b = rgb(c.accent);
+    for (const sk of Object.values(SKINS)) {
+      if (sk.group !== 'classic') continue;
+      const b = rgb(sk.accent);
       const d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
-      if (d < bestDist) { best = key; bestDist = d; }
+      if (d < bestDist) { best = sk.id; bestDist = d; }
     }
     return best;
   }
@@ -209,9 +518,12 @@
         out[key] = val;
       }
     }
-    // v3.6.0: settings saved by 3.5.x carry accent / themePreset instead of themeColor
-    if (!ENUMS.themeColor.includes(input.themeColor) && ('accent' in input || 'themePreset' in input)) {
-      out.themeColor = migrateThemeColor(input);
+    // v3.7.0: settings saved by 3.6.x carry themeColor, those of 3.5.x accent / themePreset: both become a theme id
+    if (!ENUMS.skin.includes(input.skin)) {
+      let id = null;
+      if (typeof input.themeColor === 'string') id = input.themeColor === 'default' ? 'classic' : input.themeColor;
+      else if ('accent' in input || 'themePreset' in input) id = migrateThemeColor(input);
+      if (id && SKINS[id]) out.skin = id;
     }
     return out;
   }
@@ -692,6 +1004,7 @@
       tabFrames: 'Frames',
       tabPage: 'Page',
       tabLook: 'Look',
+      tabTheme: 'Theme',
       tabData: 'Data',
 
       // Overview sections
@@ -847,9 +1160,16 @@
       pauseAll: 'Pause All',
       releaseBtn: 'Release',
       releaseConfirm: 'Confirm release? Videos: {v}, Frames: {f}',
-      // v3.6.0: Download tab, Unlock & Load All, Theme Color
+      // v3.6.0: Download tab, Unlock & Load All
       tabDownload: 'Download',
-      secThemeColor: 'Theme Color',
+      // v3.7.0: Theme tab
+      secSkinMode: 'Light / Dark',
+      secSkinSpecial: 'Special themes',
+      secSkinClassic: 'Classic colors',
+      skinOnlyDark: 'This theme only has a dark version.',
+      skinOnlyLight: 'This theme only has a light version.',
+      skinNote: 'Tap a square to apply it at once. A theme also colors the lock cards on the site.',
+      skinReset: 'Back to Classic',
       dlSelectedCount: 'Selected: {n} of {m}',
       dlTotals: 'Total: {dur} · {size}',
       dlTotalsUnknown: ' (+{u} incomplete)',
@@ -946,6 +1266,7 @@
       tabFrames: 'فریم‌ها',
       tabPage: 'صفحه',
       tabLook: 'ظاهر',
+      tabTheme: 'تم',
       tabData: 'داده',
 
       // Overview
@@ -1100,9 +1421,16 @@
       pauseAll: 'مکث همه',
       releaseBtn: 'آزادسازی',
       releaseConfirm: 'آیا مطمئنید؟ ویدیو: {v}، فریم: {f}',
-      // v3.6.0: Download tab, Unlock & Load All, Theme Color
+      // v3.6.0: Download tab, Unlock & Load All
       tabDownload: 'دانلود',
-      secThemeColor: 'رنگ تم',
+      // v3.7.0: Theme tab
+      secSkinMode: 'روشن / تیره',
+      secSkinSpecial: 'تم‌های ویژه',
+      secSkinClassic: 'کلاسیک رنگی',
+      skinOnlyDark: 'این تم فقط نسخهٔ تیره دارد.',
+      skinOnlyLight: 'این تم فقط نسخهٔ روشن دارد.',
+      skinNote: 'روی هر مربع بزن تا فوراً اعمال شود. تم، رنگ کارت‌های قفل روی سایت را هم تغییر می‌دهد.',
+      skinReset: 'بازگشت به کلاسیک',
       dlSelectedCount: 'انتخاب‌شده: {n} از {m}',
       dlTotals: 'جمع: {dur} · {size}',
       dlTotalsUnknown: ' (+{u} ناقص)',
@@ -3222,7 +3550,7 @@
     // v3.6.7: Granular updates for trivial setting changes - avoid full applyAll() rebuild
     const TRIVIAL_KEYS = new Set([
       'showVideoIndex', 'showVideoInfo', 'invertedNeumorphic', 'showPoster',
-      'lang', 'themeColor', 'theme', 'scale', 'side', 'compact', 'videoProbe',
+      'lang', 'skin', 'theme', 'scale', 'side', 'compact', 'videoProbe',
       'shortcuts', 'blockPopups', 'lazyImages', 'asyncDecode', 'showPlaceholders',
       'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin'
     ]);
@@ -3257,7 +3585,8 @@
             }
           }
         }
-      } else if (key === 'lang' || key === 'themeColor' || key === 'theme' || key === 'scale') {
+      } else if (key === 'lang' || key === 'skin' || key === 'theme' || key === 'scale') {
+        if (key === 'skin') updateDynamicStyle();
         applyUITheme();
         renderAll();
       } else if (key === 'videoProbe') {
@@ -6010,7 +6339,7 @@
     .ttl { flex: 1; min-width: 0; font-weight: 800; font-size: 1.1em; }
     .ttl small { display: block; font-weight: 500; font-size: .78em; color: var(--mut); }
     .x { all: unset; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: var(--card); font-size: 15px; flex: none; }
-    .x:focus-visible, .tab:focus-visible, .btn:focus-visible, .seg button:focus-visible, .dot:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+    .x:focus-visible, .tab:focus-visible, .btn:focus-visible, .seg button:focus-visible, .tbox:focus-visible .tsq { outline: 2px solid var(--ac); outline-offset: 2px; }
 
     .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px; scrollbar-width: none; touch-action: pan-x; }
     .tabs::-webkit-scrollbar { display: none; }
@@ -6079,10 +6408,30 @@
     textarea { width: 100%; min-height: 96px; resize: vertical; border-radius: 12px; border: 1px solid var(--bd); background: var(--card);
       color: var(--fg); padding: 10px; font: 12px/1.4 ui-monospace, Menlo, monospace; direction: ltr; }
     input[type="range"] { width: 100%; accent-color: var(--ac); }
-    .dots { display: flex; gap: 10px; flex-wrap: wrap; }
-    .dot { all: unset; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; box-shadow: 0 0 0 1px var(--bd); }
-    .dot[aria-pressed="true"] { border-color: var(--fg); }
     .note { font-size: .88em; color: var(--mut); padding: 2px 4px; }
+
+    /* v3.7.0: Theme tab (squares + their small previews; every theme only has to supply colors) */
+    .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 14px 12px; padding: 12px 10px 10px; }
+    .tgrid.sm { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 12px 10px; }
+    .tbox { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: center; font-size: .8em; font-weight: 650; color: var(--mut); min-width: 0; }
+    .tbox[aria-pressed="true"] { color: var(--fg); }
+    .tsq { position: relative; display: block; aspect-ratio: 1; border-radius: 16px; outline: 2px solid transparent; outline-offset: 3px; transition: outline-color .15s, transform .15s; }
+    .tbox:active .tsq { transform: scale(.95); }
+    .tbox[aria-pressed="true"] .tsq { outline-color: var(--fg); }
+    .tck { position: absolute; z-index: 6; top: 5px; inset-inline-end: 5px; width: 20px; height: 20px; border-radius: 50%; background: var(--ac); color: var(--on);
+      display: grid; place-items: center; font-size: 12px; font-weight: 900; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+    .tnm { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pv { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 5px; padding: 8px; overflow: hidden;
+      background: linear-gradient(180deg, var(--bg2), var(--bg)); border: 1px solid var(--bd); border-radius: var(--pr, 14px); }
+    .pvr { display: flex; align-items: center; gap: 4px; }
+    .pvl { flex: none; width: 13px; height: 13px; border-radius: 4px; background: var(--ac); }
+    .pvbar { flex: 1; height: 5px; border-radius: 3px; background: var(--fg); opacity: .55; }
+    .pvsw { flex: none; width: 16px; height: 9px; border-radius: 5px; background: var(--ac); }
+    .pvtab { flex: 1; height: 8px; border-radius: 4px; background: var(--card); border: 1px solid var(--bd); }
+    .pvtab.on { background: var(--ac); border-color: transparent; }
+    .pvcard { display: block; flex: 1; min-height: 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--bd); }
+    .tgrid.sm .pv { padding: 6px; gap: 4px; }
+    .col.off { opacity: .45; pointer-events: none; }
 
     /* v3.6.0: Download tab */
     .cb:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
@@ -6148,7 +6497,9 @@
       max-width: 86vw; padding: 10px 18px; border-radius: 999px; background: rgba(14,17,30,.95); color: #fff; font-weight: 600;
       opacity: 0; pointer-events: none; transition: opacity .22s, transform .22s; border: 1px solid rgba(255,255,255,.16); }
     .toast.on { opacity: 1; transform: translate(-50%, 0); }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    /* v3.7.0: "Reduce menu motion" also switches off the heavy effects of the themes (blur, glow animation, scanlines) */
+    .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   `;
 
   let toastTimer = 0;
@@ -6160,9 +6511,12 @@
     toastTimer = window.setTimeout(() => state.ui && state.ui.toast.classList.remove('on'), TOAST_DURATION_MS);
   }
 
+  /** Light or dark: the user's choice (or the system), limited to what the current theme supports. */
   function resolvedTheme() {
-    if (settings.theme === 'dark' || settings.theme === 'light') return settings.theme;
-    try { return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (_) { return 'dark'; }
+    let mode;
+    if (settings.theme === 'dark' || settings.theme === 'light') mode = settings.theme;
+    else { try { mode = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (_) { mode = 'dark'; } }
+    return skinMode(currentSkin(), mode);
   }
 
   function accentText(hex) {
@@ -6170,64 +6524,27 @@
     return (r * 299 + g * 587 + b * 114) / 1000 > 140 ? '#0a1a18' : '#ffffff';
   }
 
-  /** v3.6.0: the accent of the chosen Theme Color (single source for every UI color). */
+  /** v3.7.0: the accent of the chosen theme. */
   function effectiveAccent() {
-    return (THEME_COLORS[settings.themeColor] || THEME_COLORS.default).accent;
+    return currentSkin().accent;
   }
 
+  /** v3.7.0: colors of the lock cards on the site, taken from the theme (see pageVars). */
   function applyPageTheme() {
     const root = document.documentElement;
     if (!root) return;
-    const theme = resolvedTheme();
-    const isLight = theme === 'light';
-    const accent = effectiveAccent();
-
-    if (isLight) {
-      root.style.setProperty('--shv-bg', '#f0f2f5');
-      root.style.setProperty('--shv-surface', '#f8f9fc');
-      root.style.setProperty('--shv-surface-2', '#eef1f5');
-      root.style.setProperty('--shv-surface-3', '#e4e8ee');
-      root.style.setProperty('--shv-text', '#1a1d24');
-      root.style.setProperty('--shv-muted', '#6b7280');
-      root.style.setProperty('--shv-border', '#d1d5db');
-      root.style.setProperty('--shv-accent', '#00a88a');
-      root.style.setProperty('--shv-accent-text', '#ffffff');
-      root.style.setProperty('--shv-shadow-dark', '#c8ccd4');
-      root.style.setProperty('--shv-shadow-light', '#ffffff');
-    } else {
-      root.style.setProperty('--shv-bg', '#1e1e2e');
-      root.style.setProperty('--shv-surface', '#252536');
-      root.style.setProperty('--shv-surface-2', '#2d2d44');
-      root.style.setProperty('--shv-surface-3', '#353550');
-      root.style.setProperty('--shv-text', '#e8e8f0');
-      root.style.setProperty('--shv-muted', '#9aa0b0');
-      root.style.setProperty('--shv-border', '#3d3d5c');
-      root.style.setProperty('--shv-accent', '#00d4aa');
-      root.style.setProperty('--shv-accent-text', '#0a1a18');
-      root.style.setProperty('--shv-shadow-dark', '#14141e');
-      root.style.setProperty('--shv-shadow-light', '#2c2c44');
-    }
-    // v3.6.0: a Theme Color with a tint also tints the placeholder surface (the default one keeps the stock colors)
-    const tint = THEME_COLORS[settings.themeColor];
-    const presetBg = tint ? (isLight ? tint.lightBg : tint.darkBg) : null;
-    if (presetBg) {
-      const mix = (pct, other) => 'color-mix(in srgb, ' + presetBg + ' ' + pct + '%, ' + other + ')';
-      root.style.setProperty('--shv-bg', presetBg);
-      root.style.setProperty('--shv-surface', mix(isLight ? 65 : 88, '#fff'));
-      root.style.setProperty('--shv-border', mix(isLight ? 80 : 72, isLight ? '#000' : '#fff'));
-      root.style.setProperty('--shv-shadow-dark', mix(isLight ? 78 : 55, '#000'));
-      root.style.setProperty('--shv-shadow-light', mix(isLight ? 50 : 82, '#fff'));
-    }
-    root.style.setProperty('--shv-accent', accent);
+    const vars = pageVars(currentSkin(), resolvedTheme());
+    for (const key of Object.keys(vars)) root.style.setProperty(key, vars[key]);
   }
 
   function applyUITheme() {
     const ui = state.ui;
     if (!ui) return;
+    const sk = currentSkin();
     ui.root.setAttribute('data-theme', resolvedTheme());
+    ui.root.setAttribute('data-skin', sk.id);
+    if (ui.skinId !== sk.id) { ui.skinId = sk.id; ui.skinStyle.textContent = skinCss(sk); }
     ui.root.setAttribute('data-s', settings.scale);
-    ui.root.style.setProperty('--ac', effectiveAccent());
-    ui.root.style.setProperty('--on', accentText(effectiveAccent()));
     // v3.6.7: NaN guard for --idle
     const idleVal = Number.isFinite(settings.idle) ? settings.idle : 0.9;
     ui.root.style.setProperty('--idle', String(idleVal));
@@ -6281,7 +6598,7 @@
     for (const [value, text] of options) {
       box.append(h('button', { type: 'button', 'aria-pressed': String(current === value), text, onclick: () => onPick(value) }));
     }
-    return h('div', { class: 'col' }, h('div', { class: 'lbl', text: label }), box);
+    return h('div', { class: 'col' }, label ? h('div', { class: 'lbl', text: label }) : null, box);
   }
 
   /**
@@ -6413,26 +6730,14 @@
     f.append(section(t('secLang'), h('div', { class: 'pad' },
       segment(t('lang'), settings.lang, [['en', 'English'], ['fa', 'فارسی']], v => setOpt('lang', v)))));
 
-    const swatches = h('div', { class: 'dots' });
-    for (const [key, color] of Object.entries(THEME_COLORS)) {
-      const name = color.name[settings.lang] || color.name.en;
-      const dot = h('button', { class: 'dot', type: 'button', 'aria-pressed': String(settings.themeColor === key), 'aria-label': name,
-        title: name, onclick: () => setOpt('themeColor', key) });
-      dot.style.background = color.accent;
-      swatches.append(dot);
-    }
     const range = h('input', { type: 'range', min: '0.3', max: '1', step: '0.05', value: String(settings.idle),
       oninput: event => { settings.idle = Number(event.target.value); applyUITheme(); },
       onchange: () => saveSettings() });
 
     f.append(section(t('secLook'), h('div', { class: 'pad' },
-      segment(t('theme'), settings.theme, [['system', t('tSys')], ['dark', t('tDark')], ['light', t('tLight')]], v => setOpt('theme', v)),
       segment(t('scale'), settings.scale, [['s', t('sS')], ['m', t('sM')], ['l', t('sL')]], v => setOpt('scale', v)),
       segment(t('side'), settings.side, [['left', t('left')], ['right', t('right')]], v => setOpt('side', v)),
       h('div', { class: 'col' }, h('div', { class: 'lbl', text: t('idle') }), range))));
-
-    // v3.6.0: Theme Color (replaces the old Accent Color + Preset controls)
-    f.append(section(t('secThemeColor'), h('div', { class: 'pad' }, swatches)));
 
     // v3.4.0: Video Metadata & Inverted Neumorphic
     f.append(section(t('secVideoMeta'), h('div', { class: 'pad' },
@@ -6503,9 +6808,48 @@
     return f;
   }
 
+  /* ---- v3.7.0: Theme tab ---- */
+
+  function skinBox(sk) {
+    const on = settings.skin === sk.id;
+    const name = sk.name[settings.lang] || sk.name.en;
+    const mode = skinMode(sk, resolvedTheme());
+    const tk = skinTokens(sk, mode);
+    const pv = h('span', { class: 'pv' },
+      h('span', { class: 'pvr' }, h('b', { class: 'pvl' }), h('i', { class: 'pvbar' }), h('u', { class: 'pvsw' })),
+      h('span', { class: 'pvr' }, h('b', { class: 'pvtab on' }), h('b', { class: 'pvtab' }), h('b', { class: 'pvtab' })),
+      h('i', { class: 'pvcard' }), h('i', { class: 'pvcard' }));
+    pv.setAttribute('style', ['--ac', '--ac2', '--bg', '--bg2', '--fg', '--bd', '--card'].map(k => k + ':' + tk[k]).join(';'));
+    return h('button', { class: 'tbox', type: 'button', 'data-skin': sk.id, 'aria-pressed': String(on), 'aria-label': name, title: name,
+      onclick: () => { if (settings.skin !== sk.id) setOpt('skin', sk.id); } },
+      h('span', { class: 'tsq' }, pv, on ? h('span', { class: 'tck', text: '✓' }) : null),
+      h('span', { class: 'tnm', text: name }));
+  }
+
+  function skinGroup(group, titleKey) {
+    const boxes = Object.keys(SKINS).map(id => SKINS[id]).filter(sk => sk.group === group).map(skinBox);
+    if (!boxes.length) return null;
+    return section(t(titleKey), h('div', { class: 'tgrid' + (group === 'classic' ? ' sm' : '') }, ...boxes));
+  }
+
+  function buildTheme() {
+    const f = document.createDocumentFragment();
+    const sk = currentSkin();
+    const single = sk.modes.length === 1;
+    const modeSeg = segment('', settings.theme, [['system', t('tSys')], ['dark', t('tDark')], ['light', t('tLight')]], v => setOpt('theme', v));
+    if (single) modeSeg.classList.add('off');
+    f.append(section(t('secSkinMode'), h('div', { class: 'pad' }, modeSeg,
+      single ? h('div', { class: 'note', text: t(sk.modes[0] === 'dark' ? 'skinOnlyDark' : 'skinOnlyLight') }) : null)));
+    f.append(skinGroup('special', 'secSkinSpecial'));
+    f.append(skinGroup('classic', 'secSkinClassic'));
+    f.append(h('div', { class: 'note', text: t('skinNote') }));
+    f.append(h('button', { class: 'btn', type: 'button', text: t('skinReset'), onclick: () => { if (settings.skin !== 'classic') setOpt('skin', 'classic'); } }));
+    return f;
+  }
+
   const TABS = [
     ['home', 'tabHome', buildHome], ['download', 'tabDownload', buildDownload], ['video', 'tabVideo', buildVideo], ['frames', 'tabFrames', buildFrames],
-    ['page', 'tabPage', buildPage], ['look', 'tabLook', buildLook], ['data', 'tabData', buildData]
+    ['page', 'tabPage', buildPage], ['look', 'tabLook', buildLook], ['theme', 'tabTheme', buildTheme], ['data', 'tabData', buildData]
   ];
 
   function renderAll() {
@@ -6584,6 +6928,9 @@
     const shadow = host.attachShadow({ mode: 'closed' });
     const style = document.createElement('style');
     style.textContent = UI_CSS;
+    const pvStyle = document.createElement('style');
+    pvStyle.textContent = skinPreviewCss();
+    const skinStyle = document.createElement('style');
 
     const root = h('div', { class: 'root' });
     const badge = h('span', { class: 'badge' });
@@ -6604,9 +6951,9 @@
     const toastEl = h('div', { class: 'toast', role: 'status' });
 
     root.append(fab, scrim, sheet, toastEl);
-    shadow.append(style, root);
+    shadow.append(style, pvStyle, skinStyle, root);
 
-    state.ui = { host, root, fab, badge, scrim, sheet, tabs, body, foot, subtitle, close, headSwitch, toast: toastEl };
+    state.ui = { host, root, fab, badge, scrim, sheet, tabs, body, foot, subtitle, close, headSwitch, toast: toastEl, skinStyle, skinId: '' };
 
     let drag = null;
     fab.addEventListener('pointerdown', event => {
@@ -6802,7 +7149,7 @@
     Object.assign(window.__SHV_TEST__, {
       state, settings, T, DEFAULTS, applyAll, setOpt, getUI: () => state.ui, diagnosticsText,
       videoStates, activateVideo, releaseInactiveNow, hashKey, videoKeyUrl, isLockedMedia,
-      selection, downloadRows, linkInfo, copyRecs, downloadRecs, loadAllVideos, THEME_COLORS,
+      selection, downloadRows, linkInfo, copyRecs, downloadRecs, loadAllVideos, SKINS, registerSkin, scopeCss, skinCss, currentSkin, pageVars, resolvedTheme,
       thumbCache, dlInfo, fetchRowInfo, holdBlocksPlay, releaseVideoEntry, lockedVideoEntries, idbGetThumbs, idbGetVideoMetaMany, updatePlaceholderInfo, probeSession, missingInfoRecs, refreshRows, saveVideoCache, GM_FN, fileNameOf, storeThumb, probeVideo, headInfo, runDownloadJob, verifyStoredThumbs, liveThumbs, liveDead, wantLive, thumbsBlocked, captureAny, thumbWhy, dlQ, retryFailed, pruneSelection, canvasState, queueRescue, hydrateRows, saved, savedSel, savedThumbs, saveRec, toggleSaved, unsaveKey, savedList, idbSaveThumb, lsThumbs, lsSavedThumbs, dlLog, thumbStats, openSaved, buildSaved, buildDownload, renderAll, selectionTotals, infoEligible, autoRowInfo, diagLog,
       // Internal test functions
       testSanitize: (input) => sanitize(input, { ...DEFAULTS }),

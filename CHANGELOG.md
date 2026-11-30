@@ -1,5 +1,49 @@
 # Changelog
 
+## [3.7.0] - 2026-11-30 — Theme system
+
+A new **Theme** tab (between *Look* and *Data*) with a registry-based theme engine.
+Settings are migrated automatically; nothing the user configured is lost.
+
+### Added
+- **Theme tab**: square boxes with a small live preview of each theme; tapping a box applies it at once.
+  - **Special themes** (6): Aurora Glass (dark), Neon Terminal (dark), Neo-Brutal Pop (light), Lapis & Gold (dark),
+    Synthwave (dark), Candy Clay (light).
+  - **Classic colors** (8): Classic (teal), Midnight, Forest, Sunset, Monochrome, Ocean, Coral, Rose
+    (the old *Theme Color* choices, now small token-only themes).
+  - A *Back to Classic* button.
+- **Light / Dark / System** selector moved from *Look* to the Theme tab. A theme that has only one version
+  (for example Neon Terminal is dark-only, Candy Clay is light-only) locks the selector and says so.
+- Themes restyle the whole menu: floating button, header, tabs, cards, switches, checkboxes, buttons,
+  Download tab (rows, thumbnails, chips, icon buttons), toast, text areas and shortcut keys.
+- Themes also color the **lock cards on the site** (placeholders), so the page matches the menu.
+- **Reduce menu motion** now also switches off theme effects (blur, glow animation, scanlines, masks).
+
+### Changed
+- Theme engine (`SKIN REGISTRY` section, right after `ENUMS`):
+  - A theme is one `registerSkin({...})` block: id, group, names, modes, accent(+accent2), menu tokens,
+    optional page-card colors, optional extra CSS and optional preview CSS.
+  - Extra CSS is written flat; selectors are scoped to the theme automatically (`scopeCss`), `&` means the menu root.
+    No CSS nesting is used, so it works on older Firefox versions too.
+  - The Theme tab, preview squares, settings validation and page-card colors are generated from the registry:
+    **adding a theme needs no other code change.**
+  - Only the active theme's CSS is injected into the menu (previews use a few tiny shared rules).
+- Settings: `themeColor` is replaced by `skin`. Old values migrate (`default` -> `classic`, other colors keep their id;
+  3.5.x `accent` / `themePreset` map to the nearest classic color). Unknown or removed theme ids fall back to Classic.
+- The *Theme Color* section and its color dots were removed from the Look tab.
+- `__SHV_TEST__` exports: `THEME_COLORS` replaced by `SKINS`, `registerSkin`, `scopeCss`, `skinCss`, `currentSkin`, `pageVars`, `resolvedTheme`.
+
+### Fixed
+- Menu accent was forced with inline styles; it now comes from the theme variables (single source of truth).
+
+### How to add a theme (short)
+1. Copy any `registerSkin({...})` block in the `SKIN REGISTRY` section.
+2. Give it a new `id`, `name`, `modes`, `accent` (and `accent2` for gradients).
+3. Set the `tokens` you want (`--bg --bg2 --fg --mut --bd --card --on`), optionally `page`, `css`, `pv`.
+4. Done: it appears in the Theme tab automatically.
+
+---
+
 ## [3.6.7] - 2026-11-29 — Bug fixes & reliability improvements
 
 All 16 issues from the v3.6.6 code review have been fixed. No new features added — this is a pure correctness and reliability release.

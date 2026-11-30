@@ -4,7 +4,7 @@ Tampermonkey userscript for shahvani.com — performance-focused tap-to-load med
 
 **Author:** parham  
 **Homepage:** https://github.com/parhamghahremani  
-**Version:** 3.6.7
+**Version:** 3.7.0
 
 ## Features
 
@@ -15,8 +15,8 @@ Tampermonkey userscript for shahvani.com — performance-focused tap-to-load med
 | **4-layer metadata detection** | IndexedDB cache → Page metadata → Range probe → Video element `loadedmetadata` |
 | **Optional size/duration probe** | `off` (default, zero network) / `cache` (local only) / `auto` (IntersectionObserver + capped Range) |
 | **Performance profiles** | Compatible / Balanced / Ultra — escalating optimizations |
-| **Tabbed control panel** | Overview, Video, Frames, Page, Look, Data, Download (7 tabs) |
-| **Theme Color system** | 8 presets (Teal, Midnight, Forest, Sunset, Monochrome, Ocean, Coral, Rose) — accent + optional surface tint |
+| **Tabbed control panel** | Overview, Video, Frames, Page, Look, Theme, Data, Download (8 tabs) |
+| **Theme system** | 6 special themes (Aurora Glass, Neon Terminal, Neo-Brutal Pop, Lapis & Gold, Synthwave, Candy Clay) + 8 classic colors — full menu + site cards theming |
 | **Download tab** | Live size/duration/thumbnail per row, persistent cache (30 days), selection totals (duration + size), select/copy/download, works while script Off |
 | **Unlock & Load All / Release** | Unlock only (no play), 30s gesture guard; Release stops all unlocked videos (playing or paused), cancels Unlock |
 | **Saved videos list** | Bookmark icon per row, persistent across reloads, open in new tab, bulk actions (Alt+Shift+B/S) |
@@ -48,7 +48,7 @@ Settings persist in `localStorage` (`shvUltraLite.settings.v3`) and IndexedDB (`
 {
   profile: 'balanced',           // 'compatible' | 'balanced' | 'ultra'
   theme: 'system',               // 'system' | 'dark' | 'light'
-  themeColor: 'default',         // 'default' | 'midnight' | 'forest' | 'sunset' | 'monochrome' | 'ocean' | 'coral' | 'rose'
+  skin: 'classic',               // theme id from skin registry (replaces themeColor; auto-migrated)
   compact: false,                // compact panel mode
   showVideoInfo: true,           // show size/duration badges
   videoProbe: 'off',             // 'off' | 'cache' | 'auto'

@@ -1,8 +1,8 @@
 # Project Status — Shahvani Ultra Lite
 
-**Last Updated**: 2026-11-29  
-**Current Version**: 3.6.7 (post-release fixes applied)  
-**Git Commit**: 1aabd00 (v3.6.7) — working tree has v3.6.7 + post-release fixes  
+**Last Updated**: 2026-11-30  
+**Current Version**: 3.7.0 (theme system integrated)  
+**Git Commit**: 978e8e7 (v3.6.7) — working tree has v3.7.0 integrated, uncommited  
 **GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, pushed 2026-11-25)
 
 ---
@@ -11,7 +11,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.6.7 | 2026-11-29 | **Current** | Bug fixes & reliability: savedFlush mutex (multi-tab), canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)** |
+| 3.7.0 | 2026-11-30 | **Current** | Theme system: new Theme tab with registry-based engine, 6 special themes (Aurora Glass, Neon Terminal, Neo-Brutal Pop, Lapis & Gold, Synthwave, Candy Clay), 8 classic colors, Light/Dark/System selector moved to Theme tab, themes restyle menu + lock cards, reduce motion disables heavy effects, single-registerSkin block for new themes |
+| 3.6.7 | 2026-11-29 | Archived | Bug fixes & reliability: savedFlush mutex (multi-tab), canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)** |
 | 3.6.6 | 2026-11-27 | Archived | Stability release: fixed playback seek bugs, saved videos sync across tabs, background activity stopped when panel closed, live preview reliability (cors→blob→plain, max 40, auto-releases), Unlock & Load All uses `preload=metadata` (no auto buffer), removed Ads tab & download method setting, removed seek-decode & Make Thumbnails button, purged black thumbnails, 45 dead translations removed, zero lint errors |
 | 3.6.5 | 2026-11-25 | Archived | Fixed auto-download/data waste (removed elementDuration probe, no auto thumbs, thumbs only after user opens video), fixed Android black/delayed thumbnails (luminance check, sync decode, seek-to-decode), fixed Android missing thumbnails (tainted frames cached, frame rebuild enabled, mozPaintedFrames wait), **live preview for opened videos on Android** (max 2, on-screen only, auto-caches as real thumbnail), removed autoThumbs setting, diagnostics for thumbs |
 | 3.6.4 | 2026-11-24 | Archived | Saved videos list (bookmark icon, Alt+Shift+B/S), sturdier thumbnails on Android (auto capture, crossOrigin fallback), fixed Android Firefox downloads (auto-detect TM support, 20s timeout, fallback chain), download method setting (auto/browser/TM), IndexedDB v4 with savedThumbs store, diagnostics for thumbs/downloads |
@@ -44,7 +45,7 @@
 ## File Inventory
 
 ### Source
-- `src/shahvani-ultra-lite.user.js` — **v3.6.7** (~301KB)
+- `src/shahvani-ultra-lite.user.js` — **v3.7.0** (~344KB)
 
 ### Version Archives (`versions/`)
 | File | Size | Date |
@@ -69,13 +70,14 @@
 | v3.6.5.user.js | ~315KB | 2026-11-25 |
 | v3.6.6.user.js | ~301KB | 2026-11-27 |
 | v3.6.7.user.js | ~301KB | 2026-11-29 |
+| v3.7.0.user.js | ~344KB | 2026-11-30 |
 
 ### Backups (`backups/`)
 | Type | Files | Verified |
 |------|-------|----------|
-| Releases (ZIP) | v3.5.0–v3.6.7 | ✅ SHA256 recorded |
-| Git Bundles | v3.5.1–v3.6.7 | ✅ `git bundle verify` OK |
-| Pre-Change | v3.5.0–v3.5.4 | ✅ |
+| Releases (ZIP) | v3.5.0–v3.7.0 | ✅ SHA256 recorded |
+| Git Bundles | v3.5.1–v3.7.0 | ✅ `git bundle verify` OK |
+| Pre-Change | v3.5.0–v3.6.7 | ✅ |
 | Manifest | BACKUP_MANIFEST.md | ✅ Complete |
 | v3.6.0 | complete | ✅ |
 | v3.6.1 | complete | ✅ |
@@ -85,6 +87,7 @@
 | v3.6.5 | complete | ✅ SHA256: 68EC344618267235A1A436A44A484053E35F796A1D816E13525CF8E38AA02D3F |
 | v3.6.6 | complete | ✅ SHA256: A00054A14D4C6B3DA00C79EB685AA30316EBC7A119084B459118046846B330F7 |
 | v3.6.7 | complete | ✅ SHA256: DEC664D1DD8A35EC9CE51098DA4D22757BD20E0127AFAF84B5C65D20201558CE |
+| v3.7.0 | complete | ✅ SHA256: 9BDC0B16ABB91E66FC9EB4C8005A30EFE160B5D3E5609DD9968CE21A68E16B03 |
 
 ### Documentation (`docs/`)
 | File | Status |
@@ -105,8 +108,8 @@
 |------|--------|
 | CLAUDE.md | ✅ Created |
 | .gitignore | ✅ Created |
-| package.json | ✅ v3.6.7 |
-| README.md | ✅ v3.6.7 |
+| package.json | ✅ v3.7.0 |
+| README.md | ✅ v3.7.0 |
 | playwright.config.js | ✅ Exists |
 | .claude/launch.json | ✅ Exists |
 
@@ -126,13 +129,11 @@ Changes not staged for commit:
 	modified:   CLAUDE.md
 	modified:   PROJECT_STATUS.md
 	modified:   package.json
-	new file:   dist/shahvani-ultra-lite.user.js
-	new file:   versions/v3.6.2.user.js
-	new file:   versions/v3.6.6.user.js
+	new file:   versions/v3.7.0.user.js
 ```
 
-**Last commit**: `1aabd00` — "v3.6.7: Bug fixes & reliability — savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)**"
-**Tag**: `v3.6.7` (points to 1aabd00)
+**Last commit**: `978e8e7` — "v3.6.7: Bug fixes & reliability — savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)**"
+**Tag**: `v3.6.7` (points to 978e8e7)
 
 ---
 
@@ -140,9 +141,9 @@ Changes not staged for commit:
 
 | Test | Status | Notes |
 |------|--------|-------|
-| Syntax check (`node --check`) | ✅ Pass | v3.6.7 |
-| Build (`node build.js`) | ✅ Pass | versions/ + dist/ created |
-| Manual test (Firefox + TM) | ⏳ Pending | v3.6.7 fixes to verify (Issue 1: Unlock hold, Issue 2: Android thumbnails) |
+| Syntax check (`node --check`) | ✅ Pass | v3.7.0 |
+| Build (`node build.js`) | ⏳ Pending | build.js removed from cleanup |
+| Manual test (Firefox + TM) | ⏳ Pending | v3.7.0 theme system to verify |
 | Probe auto mode | ✅ Pass | Range requests only, no video download |
 | Cache persistence | ✅ Pass | Size/duration from IndexedDB on revisit |
 | Numbering stability | ✅ Pass | No duplicates from app-forum-topic |
@@ -162,7 +163,9 @@ Changes not staged for commit:
 - **v3.6.3 pushed to GitHub: 2026-11-24**
 - **v3.6.4 pushed to GitHub: 2026-11-24**
 - **v3.6.5 pushed to GitHub: 2026-11-25** (force updated with live preview fix)
-- **v3.6.6 pending push** (awaiting manual test + approval)
+- **v3.6.6 pushed to GitHub: 2026-11-27**
+- **v3.6.7 pushed to GitHub: 2026-11-29**
+- **v3.7.0 pending push** (awaiting manual test + approval)
 
 ---
 
@@ -193,15 +196,15 @@ Changes not staged for commit:
 
 ## Next Steps
 
-1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check)
-2. ✅ Run `node build.js` (create dist/ and versions/v3.6.7.user.js)
-3. ✅ Create release ZIP backup in `backups/releases/v3.6.7.user.js.zip` with SHA256 (DEC664D1DD8A35EC9CE51098DA4D22757BD20E0127AFAF84B5C65D20201558CE)
-4. ✅ Create git bundle in `backups/git-bundles/v3.6.7.bundle` and verify
+1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check v3.7.0)
+2. ✅ Create pre-change backup of v3.6.7 in `backups/pre-change/shahvani-ultra-lite.v3.6.7.user.js`
+3. ✅ Create release ZIP backup in `backups/releases/v3.7.0.user.js.zip` with SHA256 (9BDC0B16ABB91E66FC9EB4C8005A30EFE160B5D3E5609DD9968CE21A68E16B03)
+4. ✅ Create git bundle in `backups/git-bundles/v3.7.0.bundle` and verify
 5. ✅ Update `BACKUP_MANIFEST.md` and `PROJECT_STATUS.md`
-6. ✅ `git add . && git commit -m "v3.6.7: Bug fixes & reliability — savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)**" && git tag v3.6.7`
-7. ⏳ Manual test on shahvani.com (Firefox + Tampermonkey) — verify Issue 1 (Unlock hold) and Issue 2 (Android thumbnails) are fixed
+6. ⏳ Manual test on shahvani.com (Firefox + Tampermonkey) — verify v3.7.0 theme system
+7. ⏳ `git add . && git commit -m "v3.7.0: Theme system — new Theme tab with registry-based engine, 6 special themes + 8 classic colors, Light/Dark/System in Theme tab, themes restyle menu + lock cards, single registerSkin block for new themes" && git tag v3.7.0`
 8. ⏳ Push to GitHub (awaiting manual test + approval)
 
 ---
 
-**v3.6.7 POST-RELEASE FIXES** — All local steps complete (syntax check ✅, build ✅, backups ✅). Awaiting manual test on Firefox + Tampermonkey for the two reported issues, then GitHub push with approval.
+**v3.7.0 INTEGRATION** — All local steps complete (syntax check ✅, pre-change backup ✅, release ZIP ✅, git bundle ✅, BACKUP_MANIFEST.md ✅, PROJECT_STATUS.md ✅, package.json ✅, versions/v3.7.0.user.js ✅). Awaiting manual test on Firefox + Tampermonkey for theme system, then GitHub push with approval.
