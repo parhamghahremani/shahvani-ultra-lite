@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.7.0
-// @description  Shahvani Ultra Lite 3.7.0: tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
+// @version      3.7.1
+// @description  Shahvani Ultra Lite 3.7.1: tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
 // @match        *://shahvani.com/*
@@ -20,7 +20,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.7.0';
+  const VERSION = '3.7.1';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -119,6 +119,7 @@
     scale: 'm',
     compact: false,
     calmMenu: false,
+    themedScroll: true,   // v3.7.1: draw the menu's own themed scrollbar (off = the browser's scrollbar)
     side: 'left',
     fabY: 1,   // v3.5.5: vertical position of the button: 0 = top ... 1 = bottom (default: bottom corner)
     idle: 0.9,
@@ -168,7 +169,9 @@
    *   css      optional extra menu CSS in flat form. Selectors are scoped to this theme automatically:
    *            '.tab{...}' = inside this theme's menu, '&{...}' = the menu root, '&.calm .sheet{...}' = root + modifier,
    *            @media / @keyframes work. No comments inside, no nesting.
-   *   pv       optional extra CSS for the small preview square (.pv .pvl .pvbar .pvsw .pvtab .pvcard)
+   *   pv       optional extra CSS for the small preview square (.pv .pvl .pvbar .pvsw .pvtab .pvcard .pvsb)
+   *   sb       optional CSS of the menu scrollbar (v3.7.1): style .vsb-rail (track) and .vsb-thumb (handle), e.g.
+   *            '.vsb-rail,.vsb-thumb{width:8px}' - without it a theme gets a round thumb in its accent gradient
    * ==================================================================== */
 
   const SKINS = {};
@@ -267,7 +270,7 @@
       const tk = Object.assign({ '--ac': sk.accent, '--ac2': sk.accent2 || sk.accent, '--on': accentText(sk.accent) }, modeTokens(sk, mode));
       raw += '&[data-theme="' + mode + '"]{' + Object.keys(tk).map(k => k + ':' + tk[k]).join(';') + '}';
     }
-    return scopeCss(raw + (sk.css || ''), '.root[data-skin="' + sk.id + '"]');
+    return scopeCss(raw + (sk.css || '') + (sk.sb || ''), '.root[data-skin="' + sk.id + '"]');
   }
 
   /** CSS of every preview square (small, always loaded). */
@@ -293,8 +296,14 @@
       &.calm .sheet{background:#171a3a}
       &.calm .dlbar{background:#1b1e48}
       &.calm .toast{background:#171a3a}`,
+    sb: `
+      .vsb-rail,.vsb-thumb{width:8px;inset-inline-end:3px}
+      .vsb-rail{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+      .vsb-thumb{background:linear-gradient(180deg,var(--ac),var(--ac2));box-shadow:0 0 12px rgba(124,58,237,.7),inset 0 1px 0 rgba(255,255,255,.5)}
+      &.calm .vsb-thumb{box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}`,
     pv: `.pv{background:radial-gradient(70% 50% at 10% 0,rgba(124,58,237,.75),transparent),radial-gradient(60% 50% at 100% 60%,rgba(6,182,212,.55),transparent),#12143a}
-      .pvl,.pvtab.on,.pvsw{background:linear-gradient(135deg,var(--ac),var(--ac2))}`
+      .pvl,.pvtab.on,.pvsw{background:linear-gradient(135deg,var(--ac),var(--ac2))}
+      .pvsb{background:linear-gradient(180deg,var(--ac),var(--ac2));box-shadow:0 0 5px rgba(124,58,237,.8)}`
   });
 
   registerSkin({
@@ -326,9 +335,15 @@
       @keyframes shv-blink{50%{opacity:0}}
       &.calm .sheet::after{display:none}
       &.calm .ttl small::after{animation:none}`,
+    sb: `
+      .vsb-rail,.vsb-thumb{width:10px;border-radius:0;inset-inline-end:2px}
+      .vsb-rail{background:repeating-linear-gradient(180deg,var(--bd) 0 2px,transparent 2px 6px);border-inline:1px solid var(--bd)}
+      .vsb-thumb{background:repeating-linear-gradient(180deg,var(--ac) 0 6px,transparent 6px 8px);box-shadow:0 0 8px rgba(57,255,20,.6)}
+      &.calm .vsb-thumb{box-shadow:none}`,
     pv: `.pv{border-color:var(--ac);--pr:2px}
       .pvl,.pvtab,.pvcard,.pvsw{border-radius:1px}
-      .pv::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}`
+      .pv::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px)}
+      .pvsb{border-radius:0;background:repeating-linear-gradient(180deg,var(--ac) 0 3px,transparent 3px 4px)}`
   });
 
   registerSkin({
@@ -370,8 +385,13 @@
       .dlq,.ib.on{color:#111}
       .toast{background:#111;color:var(--ac);border:2px solid #111}
       textarea{background:#fff;color:#111;border:2.5px solid #111;border-radius:10px}`,
+    sb: `
+      .vsb-rail,.vsb-thumb{width:12px;border-radius:5px;inset-inline-end:2px;border:2.5px solid #111}
+      .vsb-rail{background:#fff}
+      .vsb-thumb{background:var(--ac);box-shadow:2px 2px 0 #111}`,
     pv: `.pv{border:2px solid #111;box-shadow:2px 2px 0 #111;--pr:6px}
-      .pvcard,.pvtab{border:1.5px solid #111}`
+      .pvcard,.pvtab{border:1.5px solid #111}
+      .pvsb{border:1px solid #111;width:5px;background:var(--ac)}`
   });
 
   registerSkin({
@@ -396,8 +416,14 @@
       .st,details.sec,.dlbar,.dlrow,.dlbox{border-color:rgba(233,185,73,.45)}
       .dlbar{background:rgba(10,39,68,.92)}
       .toast{background:#0a2744;color:#fbf3dc;border-color:var(--ac)}`,
+    sb: `
+      .vsb-rail,.vsb-thumb{width:12px;inset-inline-end:2px}
+      .vsb-rail{background:#061d36;border:1px solid rgba(233,185,73,.55)}
+      .vsb-thumb{background:linear-gradient(90deg,#f3cf6f,#d19a2a);border:1px solid #f3cf6f}
+      .vsb-thumb::after{content:"\\2726";position:absolute;inset:0;display:grid;place-items:center;font-size:9px;line-height:1;color:#0a2744}`,
     pv: `.pv{--pr:20px 20px 6px 6px;border-color:var(--ac)}
-      .pvl{border-radius:0;clip-path:polygon(50% 0,61% 20%,85% 15%,80% 39%,100% 50%,80% 61%,85% 85%,61% 80%,50% 100%,39% 80%,15% 85%,20% 61%,0 50%,20% 39%,15% 15%,39% 20%)}`
+      .pvl{border-radius:0;clip-path:polygon(50% 0,61% 20%,85% 15%,80% 39%,100% 50%,80% 61%,85% 85%,61% 80%,50% 100%,39% 80%,15% 85%,20% 61%,0 50%,20% 39%,15% 15%,39% 20%)}
+      .pvsb{background:linear-gradient(90deg,#f3cf6f,#d19a2a)}`
   });
 
   registerSkin({
@@ -417,8 +443,14 @@
       .toast{background:#150030;color:#ffe14d;border-color:var(--ac);box-shadow:0 0 18px rgba(255,60,172,.5)}
       &.calm .logo{-webkit-mask:none;mask:none}
       &.calm .sheet{box-shadow:0 0 0 1px var(--ac)}`,
+    sb: `
+      .vsb-rail,.vsb-thumb{width:7px;inset-inline-end:4px}
+      .vsb-rail{background:rgba(255,60,172,.16)}
+      .vsb-thumb{background:linear-gradient(180deg,#ffe14d,var(--ac),#a78bfa);box-shadow:0 0 10px var(--ac),0 0 22px rgba(255,60,172,.45)}
+      &.calm .vsb-thumb{box-shadow:none}`,
     pv: `.pv{border-color:var(--ac);box-shadow:0 0 10px rgba(255,60,172,.7)}
-      .pvtab.on,.pvsw{background:linear-gradient(90deg,var(--ac),var(--ac2))}`
+      .pvtab.on,.pvsw{background:linear-gradient(90deg,var(--ac),var(--ac2))}
+      .pvsb{background:linear-gradient(180deg,#ffe14d,var(--ac));box-shadow:0 0 5px var(--ac)}`
   });
 
   registerSkin({
@@ -446,9 +478,14 @@
       .dlbar{background:#f1f2ff}
       .btn.d,.dlerr{color:#c2255c}
       .toast{background:#2b2f55;color:#fff;border-color:transparent}`,
+    sb: `
+      .vsb-rail,.vsb-thumb{width:11px;inset-inline-end:2px}
+      .vsb-rail{background:#e3e6fb;box-shadow:inset 2px 2px 4px rgba(120,128,200,.38),inset -2px -2px 4px #fff}
+      .vsb-thumb{background:linear-gradient(145deg,var(--ac),var(--ac2));box-shadow:2px 2px 5px rgba(86,94,230,.45),-1px -1px 3px rgba(255,255,255,.9),inset 1px 1px 2px rgba(255,255,255,.4)}`,
     pv: `.pv{border:0;--pr:18px;box-shadow:3px 3px 7px rgba(120,128,200,.35),-2px -2px 6px #fff}
       .pvcard{border:0;box-shadow:inset 1px 1px 3px rgba(120,128,200,.3),inset -1px -1px 3px #fff}
-      .pvl,.pvtab.on,.pvsw{background:linear-gradient(145deg,var(--ac),var(--ac2))}`
+      .pvl,.pvtab.on,.pvsw{background:linear-gradient(145deg,var(--ac),var(--ac2))}
+      .pvsb{box-shadow:1px 1px 2px rgba(86,94,230,.5);width:4px}`
   });
 
   /* ---- classic colors: the stock look with another accent (+ optional surface tint for the site cards). Token-only themes. ---- */
@@ -1088,6 +1125,8 @@
       secLayout: 'Layout',
       compact: 'Compact layout',
       calmMenu: 'Reduce menu motion',
+      themedScroll: 'Themed scrollbar',
+      themedScrollD: 'A scrollbar that matches the theme. Off = the browser scrollbar.',
 
       // Data
       secBackup: 'Backup',
@@ -1350,6 +1389,8 @@
       secLayout: 'چیدمان',
       compact: 'چیدمان فشرده',
       calmMenu: 'کاهش حرکت منو',
+      themedScroll: 'نوار اسکرول تم‌دار',
+      themedScrollD: 'نوار اسکرولی هماهنگ با تم. خاموش = نوار اسکرول مرورگر.',
 
       // Data
       secBackup: 'پشتیبان',
@@ -3552,7 +3593,7 @@
       'showVideoIndex', 'showVideoInfo', 'invertedNeumorphic', 'showPoster',
       'lang', 'skin', 'theme', 'scale', 'side', 'compact', 'videoProbe',
       'shortcuts', 'blockPopups', 'lazyImages', 'asyncDecode', 'showPlaceholders',
-      'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin'
+      'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin', 'themedScroll'
     ]);
 
     if (TRIVIAL_KEYS.has(key)) {
@@ -6349,6 +6390,22 @@
     .body { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y;
       -webkit-overflow-scrolling: touch; padding: 4px 14px 16px; }
     .body > * + * { margin-top: 10px; }
+
+    /* v3.7.1: the menu's own scrollbar. The native one is hidden while .tsb is on; themes restyle .vsb-rail / .vsb-thumb */
+    .bw { position: relative; min-height: 0; display: flex; flex-direction: column; }
+    .bw .body { flex: 1 1 0; }
+    .body { scrollbar-width: thin; scrollbar-color: var(--ac) transparent; }
+    textarea { scrollbar-width: thin; scrollbar-color: var(--ac) var(--card); }
+    .tsb .body { scrollbar-width: none; }
+    .tsb .body::-webkit-scrollbar { display: none; }
+    .vsb { position: absolute; top: 4px; bottom: 4px; inset-inline-end: 0; width: 20px; z-index: 4; pointer-events: none; opacity: 0; visibility: hidden;
+      transition: opacity .25s, visibility 0s linear .25s; }
+    .tsb .vsb.act.on, .tsb .vsb.act.drag, .calm.tsb .vsb.act { opacity: 1; visibility: visible; transition: opacity .15s, visibility 0s; }
+    .vsb-rail, .vsb-thumb { position: absolute; inset-inline-end: var(--sb-gap, 4px); width: var(--sb-w, 6px); border-radius: var(--sb-r, 99px); pointer-events: auto; touch-action: none; }
+    .vsb-rail { top: 0; bottom: 0; background: var(--sb-track, var(--card)); }
+    .vsb-thumb { top: 0; height: 40px; background: var(--sb-thumb, linear-gradient(180deg, var(--ac), var(--ac2))); will-change: transform; }
+    .vsb-rail::before, .vsb-thumb::before { content: ""; position: absolute; inset: 0 -6px; }
+    .vsb.drag .vsb-thumb { filter: brightness(1.15); }
     .compact .body > * + * { margin-top: 6px; }
     .compact .row { padding-top: 7px; padding-bottom: 7px; }
 
@@ -6430,6 +6487,7 @@
     .pvtab { flex: 1; height: 8px; border-radius: 4px; background: var(--card); border: 1px solid var(--bd); }
     .pvtab.on { background: var(--ac); border-color: transparent; }
     .pvcard { display: block; flex: 1; min-height: 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--bd); }
+    .pvsb { position: absolute; top: 34%; inset-inline-end: 2px; width: 3px; height: 26%; border-radius: 2px; background: linear-gradient(180deg, var(--ac), var(--ac2)); }
     .tgrid.sm .pv { padding: 6px; gap: 4px; }
     .col.off { opacity: .45; pointer-events: none; }
 
@@ -6550,6 +6608,7 @@
     ui.root.style.setProperty('--idle', String(idleVal));
     ui.root.classList.toggle('compact', settings.compact);
     ui.root.classList.toggle('calm', settings.calmMenu);
+    ui.root.classList.toggle('tsb', !!settings.themedScroll);
     applyFabPosition();
     const dir = settings.lang === 'fa' ? 'rtl' : 'ltr';
     ui.sheet.setAttribute('dir', dir);
@@ -6749,6 +6808,7 @@
 
     f.append(section(t('secLayout'),
       checkRow('compact', t('compact'), ''),
+      checkRow('themedScroll', t('themedScroll'), t('themedScrollD')),
       checkRow('calmMenu', t('calmMenu'), '')));
     return f;
   }
@@ -6818,7 +6878,7 @@
     const pv = h('span', { class: 'pv' },
       h('span', { class: 'pvr' }, h('b', { class: 'pvl' }), h('i', { class: 'pvbar' }), h('u', { class: 'pvsw' })),
       h('span', { class: 'pvr' }, h('b', { class: 'pvtab on' }), h('b', { class: 'pvtab' }), h('b', { class: 'pvtab' })),
-      h('i', { class: 'pvcard' }), h('i', { class: 'pvcard' }));
+      h('i', { class: 'pvcard' }), h('i', { class: 'pvcard' }), h('i', { class: 'pvsb' }));
     pv.setAttribute('style', ['--ac', '--ac2', '--bg', '--bg2', '--fg', '--bd', '--card'].map(k => k + ':' + tk[k]).join(';'));
     return h('button', { class: 'tbox', type: 'button', 'data-skin': sk.id, 'aria-pressed': String(on), 'aria-label': name, title: name,
       onclick: () => { if (settings.skin !== sk.id) setOpt('skin', sk.id); } },
@@ -6868,6 +6928,7 @@
     const tab = TABS.find(item => item[0] === state.activeTab) || TABS[0];
     ui.body.append(tab[2]());
     ui.body.scrollTop = scrollTop;
+    if (state.open) ui.sb.refresh();
 
     ui.headSwitch.setAttribute('data-on', settings.enabled ? '1' : '0');
     ui.headSwitch.setAttribute('aria-checked', String(settings.enabled));
@@ -6918,7 +6979,97 @@
     ui.sheet.classList.toggle('on', state.open);
     ui.scrim.classList.toggle('on', state.open);
     ui.fab.classList.toggle('open', state.open);
-    if (state.open) renderAll(); else liveReleaseAll();
+    if (state.open) renderAll(); else { liveReleaseAll(); ui.sb.detach(); }
+  }
+
+  /**
+   * v3.7.1: themed scrollbar of the menu body. The real scrolling stays native (touch, wheel, keyboard); this only draws
+   * a rail + thumb in the theme's style and lets the thumb be dragged / the rail be tapped to page.
+   * Cost: one passive scroll listener (rAF-throttled, transform only) and a ResizeObserver that runs only while the menu is open.
+   */
+  function createScrollbar(body) {
+    const rail = h('i', { class: 'vsb-rail' });
+    const thumb = h('i', { class: 'vsb-thumb' });
+    const el = h('div', { class: 'vsb', 'aria-hidden': 'true' }, rail, thumb);
+    let raf = 0;
+    let hideTimer = 0;
+    let thumbH = 0;
+    let travel = 0;
+    let range = 0;
+    let drag = null;
+
+    const show = ms => {
+      el.classList.add('on');
+      clearTimeout(hideTimer);
+      if (!drag) hideTimer = setTimeout(() => el.classList.remove('on'), ms || 1200);
+    };
+
+    function measure() {
+      raf = 0;
+      const ch = body.clientHeight;
+      const sh = body.scrollHeight;
+      const track = el.clientHeight;
+      range = sh - ch;
+      const scrollable = range > 2 && track > 0;
+      el.classList.toggle('act', scrollable);
+      if (!scrollable) return;
+      const th = Math.max(Math.min(40, track), Math.min(track, Math.round(track * ch / sh)));
+      if (th !== thumbH) { thumbH = th; thumb.style.height = th + 'px'; }
+      travel = Math.max(1, track - th);
+      thumb.style.transform = 'translateY(' + (travel * Math.min(1, Math.max(0, body.scrollTop / range))).toFixed(1) + 'px)';
+    }
+
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    body.addEventListener('scroll', () => { schedule(); show(); }, { passive: true });
+
+    thumb.addEventListener('pointerdown', event => {
+      if ((event.button && event.button > 0) || !range) return;
+      drag = { y: event.clientY, top: body.scrollTop };
+      try { thumb.setPointerCapture(event.pointerId); } catch (_) {}
+      el.classList.add('drag');
+      show();
+      event.preventDefault();
+    });
+    thumb.addEventListener('pointermove', event => {
+      if (!drag) return;
+      body.scrollTop = drag.top + (event.clientY - drag.y) * range / travel;
+    });
+    const endDrag = event => {
+      if (!drag) return;
+      drag = null;
+      el.classList.remove('drag');
+      try { thumb.releasePointerCapture(event.pointerId); } catch (_) {}
+      show();
+    };
+    thumb.addEventListener('pointerup', endDrag);
+    thumb.addEventListener('pointercancel', endDrag);
+    thumb.addEventListener('lostpointercapture', endDrag);
+
+    rail.addEventListener('pointerdown', event => {
+      if ((event.button && event.button > 0) || !range) return;
+      const r = thumb.getBoundingClientRect();
+      const dir = event.clientY < r.top ? -1 : 1;
+      body.scrollBy({ top: dir * body.clientHeight * 0.9, behavior: settings.calmMenu ? 'auto' : 'smooth' });
+      show();
+      event.preventDefault();
+    });
+
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
+    return {
+      el,
+      /** Re-measures and (re)watches the body and its sections; call after the menu content was rebuilt. */
+      refresh() {
+        if (ro) { ro.disconnect(); ro.observe(body); for (const child of body.children) ro.observe(child); }
+        schedule();
+      },
+      /** Stops watching while the menu is closed. */
+      detach() { if (ro) ro.disconnect(); clearTimeout(hideTimer); drag = null; el.classList.remove('on', 'drag'); },
+      /** Mouse users: the bar shows while the pointer is over the menu body. */
+      hover(node) {
+        node.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') show(2200); });
+        node.addEventListener('pointermove', event => { if (event.pointerType === 'mouse' && !el.classList.contains('on')) show(2200); });
+      }
+    };
   }
 
   function createPanel() {
@@ -6947,13 +7098,16 @@
     const tabs = h('div', { class: 'tabs', role: 'tablist' });
     const body = h('div', { class: 'body' });
     const foot = h('div', { class: 'foot', role: 'status' });
-    const sheet = h('div', { class: 'sheet', role: 'dialog' }, head, tabs, body, foot);
+    const sb = createScrollbar(body);
+    const bw = h('div', { class: 'bw' }, body, sb.el);
+    sb.hover(bw);
+    const sheet = h('div', { class: 'sheet', role: 'dialog' }, head, tabs, bw, foot);
     const toastEl = h('div', { class: 'toast', role: 'status' });
 
     root.append(fab, scrim, sheet, toastEl);
     shadow.append(style, pvStyle, skinStyle, root);
 
-    state.ui = { host, root, fab, badge, scrim, sheet, tabs, body, foot, subtitle, close, headSwitch, toast: toastEl, skinStyle, skinId: '' };
+    state.ui = { host, root, fab, badge, scrim, sheet, tabs, body, foot, subtitle, close, headSwitch, toast: toastEl, skinStyle, skinId: '', sb };
 
     let drag = null;
     fab.addEventListener('pointerdown', event => {

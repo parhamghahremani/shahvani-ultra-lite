@@ -4,7 +4,7 @@ Tampermonkey userscript for shahvani.com — performance-focused tap-to-load med
 
 **Author:** parham  
 **Homepage:** https://github.com/parhamghahremani  
-**Version:** 3.7.0
+**Version:** 3.7.1
 
 ## Features
 
@@ -17,6 +17,7 @@ Tampermonkey userscript for shahvani.com — performance-focused tap-to-load med
 | **Performance profiles** | Compatible / Balanced / Ultra — escalating optimizations |
 | **Tabbed control panel** | Overview, Video, Frames, Page, Look, Theme, Data, Download (8 tabs) |
 | **Theme system** | 6 special themes (Aurora Glass, Neon Terminal, Neo-Brutal Pop, Lapis & Gold, Synthwave, Candy Clay) + 8 classic colors — full menu + site cards theming |
+| **Themed scrollbars** | Per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware) with Reduce Motion support; browser fallback toggle |
 | **Download tab** | Live size/duration/thumbnail per row, persistent cache (30 days), selection totals (duration + size), select/copy/download, works while script Off |
 | **Unlock & Load All / Release** | Unlock only (no play), 30s gesture guard; Release stops all unlocked videos (playing or paused), cancels Unlock |
 | **Saved videos list** | Bookmark icon per row, persistent across reloads, open in new tab, bulk actions (Alt+Shift+B/S) |
@@ -146,6 +147,8 @@ Access via panel (FAB button ⚡ bottom-right) or edit directly in DevTools cons
 
 | Version | Date | Key Changes |
 |---------|------|-------------|
+| **3.7.1** | 2026-11-30 | Themed scrollbars: per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware), Reduce Motion support, browser fallback toggle, text area scrollbars |
+| **3.7.0** | 2026-11-30 | Theme system: new Theme tab with registry-based engine, 6 special themes + 8 classic colors, Light/Dark/System in Theme tab, themes restyle menu + lock cards, single registerSkin block for new themes |
 | **3.6.6** | 2026-11-27 | Stability release: fixed playback seek bugs, saved videos sync across tabs, background activity stopped when panel closed, live preview reliability (cors→blob→plain, max 40, auto-releases), Unlock & Load All uses `preload=metadata` (no auto buffer), removed Ads tab & download method setting, removed seek-decode & Make Thumbnails button, purged black thumbnails, 45 dead translations removed, zero lint errors |
 | **3.6.5** | 2026-11-25 | Fixed auto-download & data waste (removed elementDuration probe, no auto thumbnails, thumbnails only after user opens video), fixed Android black/delayed thumbnails (luminance check, sync decode, seek-to-decode), fixed Android missing thumbnails (tainted frames cached, frame rebuild enabled, mozPaintedFrames wait), **live preview for opened videos on Android** (max 2, on-screen only, auto-caches as real thumbnail), removed autoThumbs setting, diagnostics for thumbs |
 | **3.6.4** | 2026-11-24 | Saved videos list (bookmark icon, Alt+Shift+B/S), sturdier thumbnails on Android (auto capture, crossOrigin fallback), fixed Android Firefox downloads (auto-detect Tampermonkey support, 20s timeout, fallback chain), download method setting (auto/browser/Tampermonkey), IndexedDB v4 with savedThumbs store, diagnostics for thumbs/downloads |

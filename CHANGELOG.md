@@ -1,5 +1,51 @@
 # Changelog
 
+## [3.7.1] - 2026-11-30 — Themed scrollbars
+
+The menu now draws its own scrollbar instead of the browser's, and every theme has its own.
+
+### Added
+- **Menu scrollbar** (rail + thumb) for the scrolling area of the menu. The real scrolling stays native (touch, mouse wheel, keyboard, momentum); the bar only draws the position and adds:
+  - drag the thumb to scroll fast, tap the rail to page up / down;
+  - a larger invisible touch area around the thumb (finger friendly), minimum thumb length 40px;
+  - auto-hide about 1.2 s after scrolling stops; shown while the mouse is over the menu on desktop;
+  - placed on the reading-direction side (left edge in Persian, right edge in English) as an overlay, so the layout width does not change.
+- **One scrollbar per theme**
+  - *Classic colors* (Classic, Midnight, Forest, Sunset, Monochrome, Ocean, Coral, Rose): a round thumb in the theme's accent gradient - only the color changes.
+  - Aurora Glass: glass rail with a violet-to-cyan glowing thumb.
+  - Neon Terminal: dotted rail with a segmented green block thumb.
+  - Neo-Brutal Pop: thick black-bordered rail and thumb with a hard shadow.
+  - Lapis & Gold: lapis rail with a gold thumb and a small star ornament.
+  - Synthwave: neon yellow-pink-violet thumb with glow.
+  - Candy Clay: sunken rail with a puffy raised thumb.
+- Theme preview squares show a tiny scrollbar of their theme.
+- Setting **Themed scrollbar** (Look tab, Layout section, on by default). Off = the browser scrollbar, tinted with the accent color.
+- Text areas now use a thin accent-colored scrollbar.
+
+### Changed
+- Theme registry: new optional field `sb` (CSS for `.vsb-rail` / `.vsb-thumb`) and `.pvsb` for the preview. A theme without `sb` automatically gets the round accent-gradient thumb, so token-only themes need nothing extra.
+- With *Reduce menu motion*: no fade, glow is removed, and the bar stays visible while the content scrolls (nothing flickers).
+- The scroll area is now wrapped in a `.bw` container (the scrollbar sits inside it).
+
+### Performance
+- One passive scroll listener, throttled with `requestAnimationFrame`, moving the thumb with `transform` only.
+- A `ResizeObserver` follows the menu content only while the menu is open; it is disconnected when the menu closes.
+
+### Notes
+- The horizontal tab strip keeps its hidden scrollbar.
+- Firefox only allows color / thin-or-hidden for native scrollbars, which is why the bar is drawn by the script.
+
+---
+
+## خلاصهٔ فارسی (۳٫۷٫۱)
+- منو حالا نوار اسکرول مخصوص خودش را دارد و از نوار مرورگر استفاده نمی‌کند؛ اسکرول واقعی همان قبلی است (لمس، چرخ ماوس، کیبورد).
+- دستهٔ نوار قابل کشیدن است و با لمس ریل صفحه‌به‌صفحه جابه‌جا می‌شود؛ بعد از حدود ۱٫۲ ثانیه محو می‌شود.
+- هر تم نوار خودش را دارد: رنگ‌های کلاسیک فقط رنگ دسته را عوض می‌کنند و تم‌های ویژه شکل مخصوص خودشان را دارند.
+- سوئیچ «نوار اسکرول تم‌دار» در تب ظاهر (پیش‌فرض روشن)؛ خاموش = نوار مرورگر با رنگ تم.
+- با «کاهش حرکت منو» بدون محوشدن و درخشش، و نوار هنگام اسکرول ثابت می‌ماند.
+
+---
+
 ## [3.7.0] - 2026-11-30 — Theme system
 
 A new **Theme** tab (between *Look* and *Data*) with a registry-based theme engine.
