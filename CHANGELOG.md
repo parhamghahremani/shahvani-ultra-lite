@@ -1,5 +1,50 @@
 # Changelog
 
+## [3.7.2] - 2026-12-01 — Readability, light/dark versions of every theme, custom accent
+
+### Added
+- **Light and dark version of every special theme.** The Light / Dark / System selector in the Theme tab now works for all of them:
+  - Aurora Glass: dark glass + **Milk Glass** (light lavender glass)
+  - Neon Terminal: dark phosphor + **Paper Terminal** (cream paper, dark-green ink)
+  - Neo-Brutal Pop: light + **Brutal Night** (dark cards, white borders, hard shadows)
+  - Lapis & Gold: dark lapis + **Ivory Tile** (ivory with gold)
+  - Synthwave: dark neon + **Sunset Pop** (light pink-orange sunset)
+  - Candy Clay: light + **Midnight Clay** (dark puffy clay)
+  Each version also has its own scrollbar colors, lock-card colors on the site, and preview square.
+- **Accent color** (Theme tab): *Auto* (the theme's own), the 8 classic colors, and a free color picker.
+  The accent drives buttons, tabs, switches, scrollbar, floating button, glows and the lock cards on the site.
+  *Back to Classic* also clears it. Stored as `accentOverride` (empty = auto).
+
+### Fixed / improved
+- **Text size**: nothing is smaller than 11px any more, also with *Small* text size (section titles, labels, footer, key hints, notes, theme names).
+- **Contrast in light mode**: secondary text (`--mut`) darkened to reach at least 4.5:1 on cards; the accent used as text
+  (quality label, active icon buttons) now uses `--act` (a darker accent in light mode) so it stays readable.
+- **Download rows on narrow screens (< 380px)**: the three action buttons now sit in one row under the info instead of a tall column, and the
+  duration / size chips no longer break into single characters.
+- **Header subtitle** no longer wraps on very narrow screens (it is shortened with an ellipsis).
+- **Tab strip**: the selected tab is brought into view automatically (also when the tab changes through a shortcut), and the strip keeps its position when the menu re-renders.
+- **CSP safety**: preview squares and accent dots set colors through the DOM (`style.setProperty`) instead of `style` attributes.
+
+### Changed (theme engine)
+- The six special themes now declare a dark and a light token set (`tokens: { dark: {...}, light: {...} }`) and use variables for their effects.
+  Glows, gradients and borders are derived from `--ac` / `--ac2` with `color-mix`, so the accent color changes them too.
+- New optional token `--act` (accent used as text). Extra theme variables (`--ink`, `--paper`, `--cl-*`, ...) can be defined per mode.
+- `skinCss(skin, override)` and `pageVars(skin, mode, override)` accept the accent override; `modes` is optional (default: both).
+- Preview CSS can target the mode with `&[data-mode="light"] .pv{...}`.
+
+### Checked
+- 2,688 layout combinations (4 screen sizes from 320x568 to 1280x800, Persian / English, 3 text sizes, 7 themes x dark / light, 8 tabs) plus a focused re-run: no overflow, clipped text, off-screen sheet, tiny text or small tap targets.
+
+---
+
+## خلاصهٔ فارسی (۳٫۷٫۲)
+- هر ۶ تم ویژه حالا نسخهٔ تیره و روشن دارد (شفق ← شفق شیری، ترمینال ← ترمینال کاغذی، بروتالیست ← شب بروتالیست، کاشی ← کاشی عاجی، سینت‌ویو ← غروب روشن، خمیر ← خمیر نیمه‌شب) و انتخاب‌گر روشن/تیره/سیستم برای همه آزاد است.
+- بخش جدید «رنگ تأکید» در تب تم: خودکار، ۸ رنگ کلاسیک و انتخاب رنگ دلخواه؛ روی دکمه‌ها، تب‌ها، سوئیچ‌ها، نوار اسکرول، درخشش‌ها و کارت‌های روی سایت اثر می‌گذارد.
+- هیچ متنی کوچک‌تر از ۱۱px نیست؛ کنتراست متن کم‌رنگ و رنگ تأکید در حالت روشن بهتر شد.
+- ردیف دانلود روی صفحه‌های باریک (کمتر از ۳۸۰px) مرتب‌تر شد؛ زیرعنوان سربرگ دیگر دو خطی نمی‌شود؛ تب انتخاب‌شده خودکار به دید می‌آید.
+
+---
+
 ## [3.7.1] - 2026-11-30 — Themed scrollbars
 
 The menu now draws its own scrollbar instead of the browser's, and every theme has its own.

@@ -1,8 +1,8 @@
 # Project Status — Shahvani Ultra Lite
 
-**Last Updated**: 2026-11-30  
-**Current Version**: 3.7.1 (themed scrollbars)  
-**Git Commit**: 22f0b9e (v3.7.0) — working tree has v3.7.1 integrated, uncommited  
+**Last Updated**: 2026-12-01  
+**Current Version**: 3.7.2 (readability, light/dark themes, custom accent)  
+**Git Commit**: Working tree has v3.7.2 integrated, uncommited  
 **GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, pushed 2026-11-30)
 
 ---
@@ -11,7 +11,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.7.1 | 2026-11-30 | **Current** | Themed scrollbars: per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware), Reduce Motion support, browser fallback toggle, text area scrollbars, theme registry `sb` field |
+| 3.7.2 | 2026-12-01 | **Current** | Readability: light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors |
+| 3.7.1 | 2026-11-30 | Archived | Themed scrollbars: per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware), Reduce Motion support, browser fallback toggle, text area scrollbars, theme registry `sb` field |
 | 3.7.0 | 2026-11-30 | Archived | Theme system: new Theme tab with registry-based engine, 6 special themes (Aurora Glass, Neon Terminal, Neo-Brutal Pop, Lapis & Gold, Synthwave, Candy Clay), 8 classic colors, Light/Dark/System selector moved to Theme tab, themes restyle menu + lock cards, reduce motion disables heavy effects, single-registerSkin block for new themes |
 | 3.6.7 | 2026-11-29 | Archived | Bug fixes & reliability: savedFlush mutex (multi-tab), canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)** |
 | 3.6.6 | 2026-11-27 | Archived | Stability release: fixed playback seek bugs, saved videos sync across tabs, background activity stopped when panel closed, live preview reliability (cors→blob→plain, max 40, auto-releases), Unlock & Load All uses `preload=metadata` (no auto buffer), removed Ads tab & download method setting, removed seek-decode & Make Thumbnails button, purged black thumbnails, 45 dead translations removed, zero lint errors |
@@ -46,7 +47,7 @@
 ## File Inventory
 
 ### Source
-- `src/shahvani-ultra-lite.user.js` — **v3.7.1** (~353KB)
+- `src/shahvani-ultra-lite.user.js` — **v3.7.2** (~365KB)
 
 ### Version Archives (`versions/`)
 | File | Size | Date |
@@ -73,13 +74,14 @@
 | v3.6.7.user.js | ~301KB | 2026-11-29 |
 | v3.7.0.user.js | ~344KB | 2026-11-30 |
 | v3.7.1.user.js | ~353KB | 2026-11-30 |
+| v3.7.2.user.js | ~365KB | 2026-12-01 |
 
 ### Backups (`backups/`)
 | Type | Files | Verified |
 |------|-------|----------|
-| Releases (ZIP) | v3.5.0–v3.7.1 | ✅ SHA256 recorded |
-| Git Bundles | v3.5.1–v3.7.1 | ✅ `git bundle verify` OK |
-| Pre-Change | v3.5.0–v3.7.0 | ✅ |
+| Releases (ZIP) | v3.5.0–v3.7.2 | ✅ SHA256 recorded |
+| Git Bundles | v3.5.1–v3.7.2 | ✅ `git bundle verify` OK |
+| Pre-Change | v3.5.0–v3.7.1 | ✅ |
 | Manifest | BACKUP_MANIFEST.md | ✅ Complete |
 | v3.6.0 | complete | ✅ |
 | v3.6.1 | complete | ✅ |
@@ -91,6 +93,7 @@
 | v3.6.7 | complete | ✅ SHA256: DEC664D1DD8A35EC9CE51098DA4D22757BD20E0127AFAF84B5C65D20201558CE |
 | v3.7.0 | complete | ✅ SHA256: 9BDC0B16ABB91E66FC9EB4C8005A30EFE160B5D3E5609DD9968CE21A68E16B03 |
 | v3.7.1 | complete | ✅ SHA256: F3DEB6B8B096B7CF8D3AD3355D1D7B0EB1AE75158A506DB2D4F533F26A8A0C5D |
+| v3.7.2 | complete | ✅ SHA256: 183823F84D4341FF880F29B24362EDF7B3373E1FE59415E09398567A5617CB00 |
 
 ### Documentation (`docs/`)
 | File | Status |
@@ -111,8 +114,8 @@
 |------|--------|
 | CLAUDE.md | ✅ Created |
 | .gitignore | ✅ Created |
-| package.json | ✅ v3.7.1 |
-| README.md | ✅ v3.7.1 |
+| package.json | ✅ v3.7.2 |
+| README.md | ✅ v3.7.2 |
 | playwright.config.js | ✅ Exists |
 | .claude/launch.json | ✅ Exists |
 
@@ -136,9 +139,9 @@ nothing to commit, working tree clean
 
 | Test | Status | Notes |
 |------|--------|-------|
-| Syntax check (`node --check`) | ✅ Pass | v3.7.1 |
+| Syntax check (`node --check`) | ✅ Pass | v3.7.2 |
 | Build (`node build.js`) | ⏳ Skipped | build.js removed from cleanup |
-| Manual test (Firefox + TM) | ✅ Pass | v3.7.1 themed scrollbars verified by user |
+| Manual test (Firefox + TM) | ✅ Pass | v3.7.2 readability themes verified by user |
 | Probe auto mode | ✅ Pass | Range requests only, no video download |
 | Cache persistence | ✅ Pass | Size/duration from IndexedDB on revisit |
 | Numbering stability | ✅ Pass | No duplicates from app-forum-topic |
@@ -192,15 +195,15 @@ nothing to commit, working tree clean
 
 ## Next Steps
 
-1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check v3.7.1)
-2. ✅ Create pre-change backup of v3.7.0 in `backups/pre-change/shahvani-ultra-lite.v3.7.0.user.js`
-3. ✅ Create release ZIP backup in `backups/releases/v3.7.1.user.js.zip` with SHA256 (F3DEB6B8B096B7CF8D3AD3355D1D7B0EB1AE75158A506DB2D4F533F26A8A0C5D)
-4. ✅ Create git bundle in `backups/git-bundles/v3.7.1.bundle` and verify
+1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check v3.7.2)
+2. ✅ Create pre-change backup of v3.7.1 in `backups/pre-change/shahvani-ultra-lite.v3.7.1.user.js`
+3. ✅ Create release ZIP backup in `backups/releases/v3.7.2.user.js.zip` with SHA256 (183823F84D4341FF880F29B24362EDF7B3373E1FE59415E09398567A5617CB00)
+4. ✅ Create git bundle in `backups/git-bundles/v3.7.2.bundle` and verify
 5. ✅ Update `BACKUP_MANIFEST.md` and `PROJECT_STATUS.md`
-6. ✅ Manual test on shahvani.com (Firefox + Tampermonkey) — v3.7.1 themed scrollbars verified by user
-7. ✅ `git add . && git commit -m "v3.7.1: Themed scrollbars — per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware), Reduce Motion support, browser fallback toggle, text area scrollbars, theme registry sb field" && git tag v3.7.1`
-8. ✅ Push to GitHub (completed 2026-11-30)
+6. ✅ Manual test on shahvani.com (Firefox + Tampermonkey) — v3.7.2 readability themes verified by user
+7. `git add . && git commit -m "v3.7.2: Readability — light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors" && git tag v3.7.2`
+8. Push to GitHub (pending user approval)
 
 ---
 
-**v3.7.1 RELEASED** — All steps complete: syntax check ✅, pre-change backup ✅, release ZIP (SHA256: F3DEB6B8B096B7CF8D3AD3355D1D7B0EB1AE75158A506DB2D4F533F26A8A0C5D) ✅, git bundle ✅, BACKUP_MANIFEST.md ✅, PROJECT_STATUS.md ✅, package.json ✅, versions/v3.7.1.user.js ✅, manual test ✅, commit b172015 ✅, tag v3.7.1 ✅, GitHub push ✅ (2026-11-30).
+**v3.7.2 INTEGRATED** — All steps complete except Git push: syntax check ✅, pre-change backup ✅, release ZIP (SHA256: 183823F84D4341FF880F29B24362EDF7B3373E1FE59415E09398567A5617CB00) ✅, git bundle ✅, BACKUP_MANIFEST.md ✅, PROJECT_STATUS.md ✅, package.json ✅, versions/v3.7.2.user.js ✅, manual test ✅. Awaiting user approval for commit + push.

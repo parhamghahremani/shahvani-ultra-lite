@@ -4,7 +4,7 @@ Tampermonkey userscript for shahvani.com — performance-focused tap-to-load med
 
 **Author:** parham  
 **Homepage:** https://github.com/parhamghahremani  
-**Version:** 3.7.1
+**Version:** 3.7.2
 
 ## Features
 
@@ -18,6 +18,8 @@ Tampermonkey userscript for shahvani.com — performance-focused tap-to-load med
 | **Tabbed control panel** | Overview, Video, Frames, Page, Look, Theme, Data, Download (8 tabs) |
 | **Theme system** | 6 special themes (Aurora Glass, Neon Terminal, Neo-Brutal Pop, Lapis & Gold, Synthwave, Candy Clay) + 8 classic colors — full menu + site cards theming |
 | **Themed scrollbars** | Per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware) with Reduce Motion support; browser fallback toggle |
+| **Light/dark variants** | Every special theme has both dark and light versions (Milk Glass, Paper Terminal, Brutal Night, Ivory Tile, Sunset Pop, Midnight Clay) |
+| **Custom accent color** | Auto / 8 classic colors / color picker — drives buttons, tabs, switches, scrollbars, glows, lock cards |
 | **Download tab** | Live size/duration/thumbnail per row, persistent cache (30 days), selection totals (duration + size), select/copy/download, works while script Off |
 | **Unlock & Load All / Release** | Unlock only (no play), 30s gesture guard; Release stops all unlocked videos (playing or paused), cancels Unlock |
 | **Saved videos list** | Bookmark icon per row, persistent across reloads, open in new tab, bulk actions (Alt+Shift+B/S) |
@@ -147,6 +149,7 @@ Access via panel (FAB button ⚡ bottom-right) or edit directly in DevTools cons
 
 | Version | Date | Key Changes |
 |---------|------|-------------|
+| **3.7.2** | 2026-12-01 | Readability: light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors |
 | **3.7.1** | 2026-11-30 | Themed scrollbars: per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware), Reduce Motion support, browser fallback toggle, text area scrollbars |
 | **3.7.0** | 2026-11-30 | Theme system: new Theme tab with registry-based engine, 6 special themes + 8 classic colors, Light/Dark/System in Theme tab, themes restyle menu + lock cards, single registerSkin block for new themes |
 | **3.6.6** | 2026-11-27 | Stability release: fixed playback seek bugs, saved videos sync across tabs, background activity stopped when panel closed, live preview reliability (cors→blob→plain, max 40, auto-releases), Unlock & Load All uses `preload=metadata` (no auto buffer), removed Ads tab & download method setting, removed seek-decode & Make Thumbnails button, purged black thumbnails, 45 dead translations removed, zero lint errors |
