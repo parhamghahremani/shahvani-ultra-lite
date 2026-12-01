@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.7.2
-// @description  Shahvani Ultra Lite 3.7.2: tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
+// @version      3.7.3
+// @description  Shahvani Ultra Lite 3.7.3: tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
 // @match        *://shahvani.com/*
@@ -17,10 +17,18 @@
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgMTI4IDEyOCIgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiPjxkZWZzPjxyYWRpYWxHcmFkaWVudCBpZD0ib3JiIiBjeD0iMC40IiBjeT0iMC4zIiByPSIwLjk1Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzYTE0NjYiLz48c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiMxNzBhM2EiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNjAyMTMiLz48L3JhZGlhbEdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icmVkIiB4MT0iMC4xNSIgeTE9IjAiIHgyPSIwLjgiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZjdhOTIiLz48c3RvcCBvZmZzZXQ9IjAuNCIgc3RvcC1jb2xvcj0iI2ZmMWY1NSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2IwMDAyZSIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJzaWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOGEwYTJhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNDYwNDFhIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9InJpbmdnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmM2IwIi8+PHN0b3Agb2Zmc2V0PSIwLjUiIHN0b3AtY29sb3I9IiNmZmM4M2QiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZjlhMWYiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iZWRnZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmN2FiOCIvPjxzdG9wIG9mZnNldD0iMC41IiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9InNwZWMiIGN4PSIwLjUiIGN5PSIwLjUiIHI9IjAuNSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAuOTUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+PGZpbHRlciBpZD0iYmx1ciIgeD0iLTMwJSIgeT0iLTMwJSIgd2lkdGg9IjE2MCUiIGhlaWdodD0iMTYwJSI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iMy41Ii8+PC9maWx0ZXI+PGZpbHRlciBpZD0iYmx1cjUiIHg9Ii0zMCUiIHk9Ii0zMCUiIHdpZHRoPSIxNjAlIiBoZWlnaHQ9IjE2MCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjUiLz48L2ZpbHRlcj48ZmlsdGVyIGlkPSJibHVyMTAiIHg9Ii02MCUiIHk9Ii02MCUiIHdpZHRoPSIyMjAlIiBoZWlnaHQ9IjIyMCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjEwIi8+PC9maWx0ZXI+PGZpbHRlciBpZD0iZ2xvdyIgeD0iLTQwJSIgeT0iLTQwJSIgd2lkdGg9IjE4MCUiIGhlaWdodD0iMTgwJSI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iMS44IiByZXN1bHQ9ImIiLz48ZmVNZXJnZT48ZmVNZXJnZU5vZGUgaW49ImIiLz48ZmVNZXJnZU5vZGUgaW49IlNvdXJjZUdyYXBoaWMiLz48L2ZlTWVyZ2U+PC9maWx0ZXI+PGNsaXBQYXRoIGlkPSJvY2xpcCI+PGNpcmNsZSBjeD0iNjQiIGN5PSI2NCIgcj0iNTYiLz48L2NsaXBQYXRoPjxwYXRoIGlkPSJoZWFydCIgZD0iTTY0IDExNiBDMTYgODQgNiA1NCA2IDM4IEM2IDIyIDE4IDEwIDM0IDEwIEM0NyAxMCA1OCAxNyA2NCAyOSBDNzAgMTcgODEgMTAgOTQgMTAgQzExMCAxMCAxMjIgMjIgMTIyIDM4IEMxMjIgNTQgMTEyIDg0IDY0IDExNiBaIi8+PGNsaXBQYXRoIGlkPSJoY2xpcCI+PHVzZSB4bGluazpocmVmPSIjaGVhcnQiIGhyZWY9IiNoZWFydCIvPjwvY2xpcFBhdGg+PHBhdGggaWQ9InN0YXIiIGQ9Ik0wIC02IEwxLjYgLTEuNiBMNiAwIEwxLjYgMS42IEwwIDYgTC0xLjYgMS42IEwtNiAwIEwtMS42IC0xLjYgWiIvPjxwYXRoIGlkPSJtaW5pIiBkPSJNMCA2IEMtOSAtMSAtNiAtNyAwIC0zIEM2IC03IDkgLTEgMCA2IFoiLz48ZyBpZD0iZ3NoIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik01MiA2MiBDNDcgNTQgMjYgNTQgMjYgNjUgQzI2IDc2IDUyIDcyIDUyIDgzIEM1MiA5NCAzMCA5NCAyNCA4NiIvPjxwYXRoIGQ9Ik02OCAzMCBWOTIiLz48cGF0aCBkPSJNNjggNzIgQzY4IDYwIDc3IDU1IDg1IDU1IEM5NCA1NSAxMDAgNjEgMTAwIDcxIFY5MiIvPjwvZz48L2RlZnM+PGVsbGlwc2UgY3g9IjY0IiBjeT0iMTIzIiByeD0iMzQiIHJ5PSI0IiBmaWxsPSIjMDAwIiBvcGFjaXR5PSIwLjU1IiBmaWx0ZXI9InVybCgjYmx1cikiLz48Y2lyY2xlIGN4PSI2NCIgY3k9IjY0IiByPSI1NiIgZmlsbD0idXJsKCNvcmIpIi8+PGcgY2xpcC1wYXRoPSJ1cmwoI29jbGlwKSI+PGNpcmNsZSBjeD0iMjYiIGN5PSIyOCIgcj0iMzIiIGZpbGw9IiNjMDI2ZDMiIG9wYWNpdHk9IjAuNDUiIGZpbHRlcj0idXJsKCNibHVyMTApIi8+PGNpcmNsZSBjeD0iMTA2IiBjeT0iMTAyIiByPSIzNCIgZmlsbD0iIzI1NjNlYiIgb3BhY2l0eT0iMC41IiBmaWx0ZXI9InVybCgjYmx1cjEwKSIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjI0IiByPSIyMiIgZmlsbD0iI2ZmMmQ3NSIgb3BhY2l0eT0iMC4zMCIgZmlsdGVyPSJ1cmwoI2JsdXIxMCkiLz48ZyBmaWxsPSIjZmZmIj48Y2lyY2xlIGN4PSIyMCIgY3k9IjUwIiByPSIxLjIiIG9wYWNpdHk9IjAuOSIvPjxjaXJjbGUgY3g9IjM0IiBjeT0iMTYiIHI9IjEiIG9wYWNpdHk9IjAuOCIvPjxjaXJjbGUgY3g9IjUyIiBjeT0iMTAiIHI9IjAuOSIgb3BhY2l0eT0iMC43Ii8+PGNpcmNsZSBjeD0iODYiIGN5PSIxMiIgcj0iMS4yIiBvcGFjaXR5PSIwLjkiLz48Y2lyY2xlIGN4PSIxMTIiIGN5PSI0MCIgcj0iMSIgb3BhY2l0eT0iMC44Ii8+PGNpcmNsZSBjeD0iMTE2IiBjeT0iNzAiIHI9IjEuMyIgb3BhY2l0eT0iMC43Ii8+PGNpcmNsZSBjeD0iMTIiIGN5PSI4MiIgcj0iMSIgb3BhY2l0eT0iMC43Ii8+PGNpcmNsZSBjeD0iMzAiIGN5PSIxMDgiIHI9IjEuMiIgb3BhY2l0eT0iMC44Ii8+PGNpcmNsZSBjeD0iNjQiIGN5PSIxMTgiIHI9IjAuOSIgb3BhY2l0eT0iMC42Ii8+PGNpcmNsZSBjeD0iOTYiIGN5PSIxMTIiIHI9IjEiIG9wYWNpdHk9IjAuOCIvPjxjaXJjbGUgY3g9IjQ0IiBjeT0iMTEyIiByPSIwLjgiIG9wYWNpdHk9IjAuNiIvPjxjaXJjbGUgY3g9IjEwOCIgY3k9IjE2IiByPSIwLjkiIG9wYWNpdHk9IjAuNyIvPjwvZz48L2c+PGNpcmNsZSBjeD0iNjQiIGN5PSI2NCIgcj0iNTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNlZGdlKSIgc3Ryb2tlLXdpZHRoPSIyLjQiLz48ZyB0cmFuc2Zvcm09InJvdGF0ZSgtMTggNjQgNjYpIj48cGF0aCBkPSJNMTIgNjYgQTUyIDE0IDAgMCAxIDExNiA2NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI3JpbmdnKSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC41NSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2Mykgc2NhbGUoMC43KSB0cmFuc2xhdGUoLTY0IC02MykiPjx1c2UgeGxpbms6aHJlZj0iI2hlYXJ0IiBocmVmPSIjaGVhcnQiIGZpbGw9IiNmZjFmNTUiIG9wYWNpdHk9IjAuODUiIGZpbHRlcj0idXJsKCNibHVyMTApIi8+PHVzZSB4bGluazpocmVmPSIjaGVhcnQiIGhyZWY9IiNoZWFydCIgZmlsbD0idXJsKCNzaWRlKSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA2KSIvPjx1c2UgeGxpbms6aHJlZj0iI2hlYXJ0IiBocmVmPSIjaGVhcnQiIGZpbGw9InVybCgjcmVkKSIvPjxnIGNsaXAtcGF0aD0idXJsKCNoY2xpcCkiPjx1c2UgeGxpbms6aHJlZj0iI2hlYXJ0IiBocmVmPSIjaGVhcnQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzZhMDcyMCIgc3Ryb2tlLXdpZHRoPSIxMiIgb3BhY2l0eT0iMC41IiBmaWx0ZXI9InVybCgjYmx1cjUpIi8+PGVsbGlwc2UgY3g9IjMwIiBjeT0iMzAiIHJ4PSIyNCIgcnk9IjE0IiBmaWxsPSJ1cmwoI3NwZWMpIi8+PGVsbGlwc2UgY3g9Ijk4IiBjeT0iMjQiIHJ4PSIxMCIgcnk9IjYiIGZpbGw9InVybCgjc3BlYykiIG9wYWNpdHk9IjAuNiIgdHJhbnNmb3JtPSJyb3RhdGUoLTI1IDk4IDI0KSIvPjwvZz48dXNlIHhsaW5rOmhyZWY9IiNoZWFydCIgaHJlZj0iI2hlYXJ0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjc1IiBzdHJva2Utd2lkdGg9IjIuMiIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA1Nykgc2NhbGUoMC41NSkgdHJhbnNsYXRlKC02MiAtNjEpIj48ZyBzdHJva2U9IiM1YTA1MTgiIHN0cm9rZS13aWR0aD0iMTUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgOCkiPjx1c2UgeGxpbms6aHJlZj0iI2dzaCIgaHJlZj0iI2dzaCIvPjwvZz48ZyBzdHJva2U9IiNhMzQ4MGEiIHN0cm9rZS13aWR0aD0iMTQiPjx1c2UgeGxpbms6aHJlZj0iI2dzaCIgaHJlZj0iI2dzaCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA2KSIvPjx1c2UgeGxpbms6aHJlZj0iI2dzaCIgaHJlZj0iI2dzaCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA0LjUpIi8+PHVzZSB4bGluazpocmVmPSIjZ3NoIiBocmVmPSIjZ3NoIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDMpIi8+PHVzZSB4bGluazpocmVmPSIjZ3NoIiBocmVmPSIjZ3NoIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEuNSkiLz48L2c+PHVzZSB4bGluazpocmVmPSIjZ3NoIiBocmVmPSIjZ3NoIiBzdHJva2U9IiNmZmQ0NWEiIHN0cm9rZS13aWR0aD0iMTMiLz48L2c+PGcgdHJhbnNmb3JtPSJyb3RhdGUoLTE4IDY0IDY2KSI+PHBhdGggZD0iTTEyIDY2IEE1MiAxNCAwIDAgMCAxMTYgNjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNyaW5nZykiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjEwNCIgY3k9Ijc1IiByPSIzLjQiIGZpbGw9IiNmZmZiZTAiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI0IiBjeT0iNzIiIHI9IjIiIGZpbGw9IiNmZmQ0NWEiIGZpbHRlcj0idXJsKCNnbG93KSIvPjwvZz48dXNlIHhsaW5rOmhyZWY9IiNzdGFyIiBocmVmPSIjc3RhciIgZmlsbD0iI2ZmZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTggMjgpIHNjYWxlKDEuNCkiLz48dXNlIHhsaW5rOmhyZWY9IiNzdGFyIiBocmVmPSIjc3RhciIgZmlsbD0iI2ZmZTA4YSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggMzYpIHNjYWxlKDEpIi8+PHVzZSB4bGluazpocmVmPSIjc3RhciIgaHJlZj0iI3N0YXIiIGZpbGw9IiNmZmYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk0IDEwNCkgc2NhbGUoMC45KSIvPjx1c2UgeGxpbms6aHJlZj0iI21pbmkiIGhyZWY9IiNtaW5pIiBmaWxsPSIjZmY3YTlhIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMC43IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMCA5Nikgcm90YXRlKC0xNSkiLz48dXNlIHhsaW5rOmhyZWY9IiNtaW5pIiBocmVmPSIjbWluaSIgZmlsbD0iI2ZmZDFkYyIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjAuNyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTA4IDU2KSByb3RhdGUoMTUpIHNjYWxlKDAuOCkiLz48L3N2Zz4=
 // ==/UserScript==
 
+/*
+ * ENCODING NOTE (v3.7.3): this file is deliberately 100% ASCII. Every non-ASCII character (Persian text, icons such as the
+ * lightning bolt, check marks, arrows) is written as a \uXXXX escape. Browsers pick the encoding of an unlabeled script file
+ * from the phone's language, so a file with raw UTF-8 text can show up as garbled letters on some phones (seen on a Persian-locale
+ * Firefox for Android). Escapes survive any decoding. When editing, keep it that way: write new non-ASCII text as \uXXXX
+ * (or run the escape step of the build) and never paste raw Persian or emoji into this file.
+ */
+
 (() => {
   'use strict';
 
-  const VERSION = '3.7.2';
+  const VERSION = '3.7.3';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -294,7 +302,7 @@
   const STAR = 'polygon(50% 0,61% 20%,85% 15%,80% 39%,100% 50%,80% 61%,85% 85%,61% 80%,50% 100%,39% 80%,15% 85%,20% 61%,0 50%,20% 39%,15% 15%,39% 20%)';
 
   registerSkin({
-    id: 'aurora', group: 'special', name: { en: 'Aurora Glass', fa: 'شفق شیشه‌ای' },
+    id: 'aurora', group: 'special', name: { en: 'Aurora Glass', fa: '\u0634\u0641\u0642 \u0634\u06cc\u0634\u0647\u200c\u0627\u06cc' },
     accent: '#a78bfa', accent2: '#22d3ee',
     tokens: {
       dark: { '--on': '#0a0c1f', '--bg': '#0f1226', '--bg2': '#171a3a', '--fg': '#f1f2ff', '--mut': '#adb3dd', '--bd': 'rgba(255,255,255,.17)', '--card': 'rgba(255,255,255,.08)' },
@@ -335,7 +343,7 @@
   });
 
   registerSkin({
-    id: 'terminal', group: 'special', name: { en: 'Neon Terminal', fa: 'ترمینال نئون' },
+    id: 'terminal', group: 'special', name: { en: 'Neon Terminal', fa: '\u062a\u0631\u0645\u06cc\u0646\u0627\u0644 \u0646\u0626\u0648\u0646' },
     accent: '#39ff14', accent2: '#39ff14',
     tokens: {
       dark: { '--on': '#021a02', '--bg': '#030703', '--bg2': '#091409', '--fg': '#b6ffa8', '--mut': '#58a853', '--bd': '#1d4d1d', '--card': 'rgba(57,255,20,.06)', '--act': '#39ff14' },
@@ -388,7 +396,7 @@
   });
 
   registerSkin({
-    id: 'brutal', group: 'special', name: { en: 'Neo-Brutal Pop', fa: 'بروتالیست رنگی' },
+    id: 'brutal', group: 'special', name: { en: 'Neo-Brutal Pop', fa: '\u0628\u0631\u0648\u062a\u0627\u0644\u06cc\u0633\u062a \u0631\u0646\u06af\u06cc' },
     accent: '#ffd400', accent2: '#ff6b6b',
     tokens: {
       dark: { '--ink': '#f4f4f4', '--paper': '#1f1f27', '--on': '#111111', '--bg': '#15151a', '--bg2': '#15151a', '--fg': '#f4f4f4', '--mut': '#c4c4d0', '--bd': '#f4f4f4', '--card': '#1f1f27', '--b1': '#0f4a3a', '--b2': '#4a1d3a', '--b3': '#4c3f8f' },
@@ -445,7 +453,7 @@
   });
 
   registerSkin({
-    id: 'tile', group: 'special', name: { en: 'Lapis & Gold', fa: 'کاشی لاجورد و زر' },
+    id: 'tile', group: 'special', name: { en: 'Lapis & Gold', fa: '\u06a9\u0627\u0634\u06cc \u0644\u0627\u062c\u0648\u0631\u062f \u0648 \u0632\u0631' },
     accent: '#e9b949', accent2: '#40e0d0',
     tokens: {
       dark: { '--on': '#0a2744', '--bg': '#0a2744', '--bg2': '#12406b', '--fg': '#fbf3dc', '--mut': '#a8cde0', '--bd': 'rgba(233,185,73,.4)', '--card': 'rgba(64,224,208,.1)', '--act': '#f3cf6f', '--tab': '#cfe6f0', '--dlb': 'rgba(10,39,68,.92)', '--rail': '#061d36' },
@@ -486,7 +494,7 @@
   });
 
   registerSkin({
-    id: 'synth', group: 'special', name: { en: 'Synthwave', fa: 'سینت‌ویو غروب' },
+    id: 'synth', group: 'special', name: { en: 'Synthwave', fa: '\u0633\u06cc\u0646\u062a\u200c\u0648\u06cc\u0648 \u063a\u0631\u0648\u0628' },
     accent: '#ff3cac', accent2: '#ff9a3c',
     tokens: {
       dark: { '--on': '#1b0036', '--bg': '#150030', '--bg2': '#2a0a55', '--fg': '#fff0fb', '--mut': '#cba2ee', '--bd': 'rgba(255,60,172,.38)', '--card': 'rgba(124,58,237,.16)', '--act': '#ffe14d', '--hi': '#ffe14d' },
@@ -524,7 +532,7 @@
   });
 
   registerSkin({
-    id: 'clay', group: 'special', name: { en: 'Candy Clay', fa: 'خمیر نرم' },
+    id: 'clay', group: 'special', name: { en: 'Candy Clay', fa: '\u062e\u0645\u06cc\u0631 \u0646\u0631\u0645' },
     accent: '#6f77f0', accent2: '#565ee6',
     tokens: {
       light: { '--on': '#ffffff', '--bg': '#e9ecff', '--bg2': '#f4f5ff', '--fg': '#2b2f55', '--mut': '#5a5f8c', '--bd': 'transparent', '--card': '#eceeff',
@@ -576,14 +584,14 @@
   /* ---- classic colors: the stock look with another accent (+ optional surface tint for the site cards). Token-only themes. ---- */
   // id, EN, FA, accent, dark tint, light tint
   [
-    ['classic', 'Classic', 'کلاسیک', '#00d4aa', null, null],
-    ['midnight', 'Midnight', 'نیمه‌شب', '#818cf8', '#0f172a', '#e0e7ff'],
-    ['forest', 'Forest', 'جنگل', '#34d399', '#064e3b', '#d1fae5'],
-    ['sunset', 'Sunset', 'غروب', '#fbbf24', '#7c2d12', '#fef3c7'],
-    ['monochrome', 'Monochrome', 'تک‌رنگ', '#9ca3af', '#111827', '#f3f4f6'],
-    ['ocean', 'Ocean', 'اقیانوس', '#22d3ee', '#083344', '#cffafe'],
-    ['coral', 'Coral', 'مرجانی', '#f87171', '#450a0a', '#fee2e2'],
-    ['rose', 'Rose', 'رز', '#f472b6', '#500724', '#fce7f3']
+    ['classic', 'Classic', '\u06a9\u0644\u0627\u0633\u06cc\u06a9', '#00d4aa', null, null],
+    ['midnight', 'Midnight', '\u0646\u06cc\u0645\u0647\u200c\u0634\u0628', '#818cf8', '#0f172a', '#e0e7ff'],
+    ['forest', 'Forest', '\u062c\u0646\u06af\u0644', '#34d399', '#064e3b', '#d1fae5'],
+    ['sunset', 'Sunset', '\u063a\u0631\u0648\u0628', '#fbbf24', '#7c2d12', '#fef3c7'],
+    ['monochrome', 'Monochrome', '\u062a\u06a9\u200c\u0631\u0646\u06af', '#9ca3af', '#111827', '#f3f4f6'],
+    ['ocean', 'Ocean', '\u0627\u0642\u06cc\u0627\u0646\u0648\u0633', '#22d3ee', '#083344', '#cffafe'],
+    ['coral', 'Coral', '\u0645\u0631\u062c\u0627\u0646\u06cc', '#f87171', '#450a0a', '#fee2e2'],
+    ['rose', 'Rose', '\u0631\u0632', '#f472b6', '#500724', '#fce7f3']
   ].forEach(([id, en, fa, accent, dark, light]) => registerSkin({
     id, group: 'classic', name: { en, fa }, accent, tint: dark ? { dark, light } : null
   }));
@@ -1118,7 +1126,7 @@
   const T = {
     en: {
       brand: 'Ultra Lite',
-      subtitle: `v${VERSION} · Performance Control`,
+      subtitle: `v${VERSION} \u00b7 Performance Control`,
       close: 'Close panel',
       open: 'Open Ultra Lite panel',
 
@@ -1278,7 +1286,7 @@
       resources: 'Loaded resources',
       cleaned: 'Cleaned entries',
       detached: 'Detached entries',
-      probeTraffic: 'Probe requests · data',
+      probeTraffic: 'Probe requests \u00b7 data',
       master: 'Script',
       masterOn: 'On',
       masterOff: 'Off',
@@ -1300,7 +1308,7 @@
       accentAuto: 'Auto (the theme color)',
       accentCustom: 'Custom color',
       dlSelectedCount: 'Selected: {n} of {m}',
-      dlTotals: 'Total: {dur} · {size}',
+      dlTotals: 'Total: {dur} \u00b7 {size}',
       dlTotalsUnknown: ' (+{u} incomplete)',
       stDlGmStart: 'Large file {i} of {n}: Tampermonkey downloader: {name}',
       stDlGmRunning: 'Tampermonkey is still downloading {name} (no progress reports).',
@@ -1363,7 +1371,7 @@
       scDeselected: 'Selection cleared.',
       // v3.6.4
       svOpen: 'Saved ({n})',
-      svCount: 'Saved: {n} · selected: {m}',
+      svCount: 'Saved: {n} \u00b7 selected: {m}',
       svBack: 'Back to this page',
       svEmpty: 'Nothing saved yet. Use the bookmark icon on a video row of the Download list.',
       svNote: 'Saved videos keep their address, name, duration, size and thumbnail until you remove them - on any page. Play opens the video in a new tab.',
@@ -1384,270 +1392,270 @@
       scSaved: 'Open / close the saved list',
     },
     fa: {
-      brand: 'اولترا لایت',
-      subtitle: `v${VERSION} · کنترل عملکرد`,
-      close: 'بستن پنل',
-      open: 'باز کردن منوی اولترا لایت',
+      brand: '\u0627\u0648\u0644\u062a\u0631\u0627 \u0644\u0627\u06cc\u062a',
+      subtitle: `v${VERSION} \u00b7 \u06a9\u0646\u062a\u0631\u0644 \u0639\u0645\u0644\u06a9\u0631\u062f`,
+      close: '\u0628\u0633\u062a\u0646 \u067e\u0646\u0644',
+      open: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u0645\u0646\u0648\u06cc \u0627\u0648\u0644\u062a\u0631\u0627 \u0644\u0627\u06cc\u062a',
 
       // Tabs
-      tabHome: 'نمای کلی',
-      tabVideo: 'ویدیو',
-      tabFrames: 'فریم‌ها',
-      tabPage: 'صفحه',
-      tabLook: 'ظاهر',
-      tabTheme: 'تم',
-      tabData: 'داده',
+      tabHome: '\u0646\u0645\u0627\u06cc \u06a9\u0644\u06cc',
+      tabVideo: '\u0648\u06cc\u062f\u06cc\u0648',
+      tabFrames: '\u0641\u0631\u06cc\u0645\u200c\u0647\u0627',
+      tabPage: '\u0635\u0641\u062d\u0647',
+      tabLook: '\u0638\u0627\u0647\u0631',
+      tabTheme: '\u062a\u0645',
+      tabData: '\u062f\u0627\u062f\u0647',
 
       // Overview
-      secStats: 'وضعیت صفحه',
-      statPendingVideos: 'ویدیوی قفل',
-      statPendingFrames: 'فریم قفل',
-      statActiveVideos: 'ویدیوی فعال',
-      statActiveFrames: 'فریم فعال',
-      emergencyDesc: 'در حالت اضطراری، ویدئوهای HTML مکث می‌شوند و فعال‌کردن پلیرهای معوق تا زمان خاموش‌کردن این حالت متوقف می‌ماند.',
+      secStats: '\u0648\u0636\u0639\u06cc\u062a \u0635\u0641\u062d\u0647',
+      statPendingVideos: '\u0648\u06cc\u062f\u06cc\u0648\u06cc \u0642\u0641\u0644',
+      statPendingFrames: '\u0641\u0631\u06cc\u0645 \u0642\u0641\u0644',
+      statActiveVideos: '\u0648\u06cc\u062f\u06cc\u0648\u06cc \u0641\u0639\u0627\u0644',
+      statActiveFrames: '\u0641\u0631\u06cc\u0645 \u0641\u0639\u0627\u0644',
+      emergencyDesc: '\u062f\u0631 \u062d\u0627\u0644\u062a \u0627\u0636\u0637\u0631\u0627\u0631\u06cc\u060c \u0648\u06cc\u062f\u0626\u0648\u0647\u0627\u06cc HTML \u0645\u06a9\u062b \u0645\u06cc\u200c\u0634\u0648\u0646\u062f \u0648 \u0641\u0639\u0627\u0644\u200c\u06a9\u0631\u062f\u0646 \u067e\u0644\u06cc\u0631\u0647\u0627\u06cc \u0645\u0639\u0648\u0642 \u062a\u0627 \u0632\u0645\u0627\u0646 \u062e\u0627\u0645\u0648\u0634\u200c\u06a9\u0631\u062f\u0646 \u0627\u06cc\u0646 \u062d\u0627\u0644\u062a \u0645\u062a\u0648\u0642\u0641 \u0645\u06cc\u200c\u0645\u0627\u0646\u062f.',
 
       // Media
-      secTap: 'بارگذاری با لمس',
-      lockVideo: 'قفل ویدیوها تا لمس',
-      lockVideoD: 'ویدیو تا لمس کادرش بارگذاری نمی‌شود و با هر بارگذاری صفحه دوباره قفل می‌شود.',
-      instantLock: 'قفل فوری',
-      instantLockD: 'ویدیو همان لحظهٔ ظاهر شدن قفل می‌شود، نه بعد از تأخیر کوتاه. دانلود زودهنگام کمتر. اگر پلیری درست کار نکرد خاموش کنید.',
-      showPoster: 'نمایش پوستر روی کادر',
-      showPosterD: 'پوستر را روی کادر نشان می‌دهد. خود مرورگر ممکن است پوستر را مستقل دریافت کند؛ این فقط تصویر است، نه داده‌ی ویدیو.',
-      secPlayback: 'کنترل پخش',
-      noAutoplay: 'مسدودسازی پخش خودکار و پیش‌بارگذاری',
-      noAutoplayD: 'autoplay حذف و preload روی none تنظیم می‌شود.',
-      autoPause: 'مکث پخشی که شما شروع نکرده‌اید',
-      autoPauseD: 'ویدیویی که بدون لمس یا فشردن کلید اخیر شروع شود مکث می‌شود.',
-      singlePlayback: 'فقط یک ویدیو در هر لحظه',
-      singlePlaybackD: 'با شروع یک ویدیو بقیه مکث می‌شوند.',
-      resumePosition: 'ادامه از جای قبلی بعد از آزادسازی',
-      resumePositionD: 'ویدیوی آزادشده از همان نقطه ادامه می‌یابد.',
-      pauseHidden: 'مکث هنگام پنهان‌شدن تب',
-      pauseHiddenD: 'با تعویض تب یا قفل صفحه، رسانه‌ها مکث می‌شوند.',
-      secAudio: 'صدا',
-      lockAudio: 'قفل پلیرهای صوتی تا لمس',
-      lockAudioD: 'فقط پلیرهای دارای کنترل قابل‌مشاهده. افکت‌های صوتی بی‌صدا هرگز دست نمی‌خورند.',
-      secMemory: 'حافظه',
-      autoRelease: 'آزادسازی خودکار ویدیوهای بی‌کار',
-      autoReleaseD: 'ویدیوهای مکث‌شده‌ای که کاملاً بیرون از صفحه‌اند آزاد می‌شوند.',
-      afterMin: 'آزادسازی بعد از',
-      min: '{n} دقیقه',
+      secTap: '\u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0628\u0627 \u0644\u0645\u0633',
+      lockVideo: '\u0642\u0641\u0644 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627 \u062a\u0627 \u0644\u0645\u0633',
+      lockVideoD: '\u0648\u06cc\u062f\u06cc\u0648 \u062a\u0627 \u0644\u0645\u0633 \u06a9\u0627\u062f\u0631\u0634 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0646\u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u0628\u0627 \u0647\u0631 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0635\u0641\u062d\u0647 \u062f\u0648\u0628\u0627\u0631\u0647 \u0642\u0641\u0644 \u0645\u06cc\u200c\u0634\u0648\u062f.',
+      instantLock: '\u0642\u0641\u0644 \u0641\u0648\u0631\u06cc',
+      instantLockD: '\u0648\u06cc\u062f\u06cc\u0648 \u0647\u0645\u0627\u0646 \u0644\u062d\u0638\u0647\u0654 \u0638\u0627\u0647\u0631 \u0634\u062f\u0646 \u0642\u0641\u0644 \u0645\u06cc\u200c\u0634\u0648\u062f\u060c \u0646\u0647 \u0628\u0639\u062f \u0627\u0632 \u062a\u0623\u062e\u06cc\u0631 \u06a9\u0648\u062a\u0627\u0647. \u062f\u0627\u0646\u0644\u0648\u062f \u0632\u0648\u062f\u0647\u0646\u06af\u0627\u0645 \u06a9\u0645\u062a\u0631. \u0627\u06af\u0631 \u067e\u0644\u06cc\u0631\u06cc \u062f\u0631\u0633\u062a \u06a9\u0627\u0631 \u0646\u06a9\u0631\u062f \u062e\u0627\u0645\u0648\u0634 \u06a9\u0646\u06cc\u062f.',
+      showPoster: '\u0646\u0645\u0627\u06cc\u0634 \u067e\u0648\u0633\u062a\u0631 \u0631\u0648\u06cc \u06a9\u0627\u062f\u0631',
+      showPosterD: '\u067e\u0648\u0633\u062a\u0631 \u0631\u0627 \u0631\u0648\u06cc \u06a9\u0627\u062f\u0631 \u0646\u0634\u0627\u0646 \u0645\u06cc\u200c\u062f\u0647\u062f. \u062e\u0648\u062f \u0645\u0631\u0648\u0631\u06af\u0631 \u0645\u0645\u06a9\u0646 \u0627\u0633\u062a \u067e\u0648\u0633\u062a\u0631 \u0631\u0627 \u0645\u0633\u062a\u0642\u0644 \u062f\u0631\u06cc\u0627\u0641\u062a \u06a9\u0646\u062f\u061b \u0627\u06cc\u0646 \u0641\u0642\u0637 \u062a\u0635\u0648\u06cc\u0631 \u0627\u0633\u062a\u060c \u0646\u0647 \u062f\u0627\u062f\u0647\u200c\u06cc \u0648\u06cc\u062f\u06cc\u0648.',
+      secPlayback: '\u06a9\u0646\u062a\u0631\u0644 \u067e\u062e\u0634',
+      noAutoplay: '\u0645\u0633\u062f\u0648\u062f\u0633\u0627\u0632\u06cc \u067e\u062e\u0634 \u062e\u0648\u062f\u06a9\u0627\u0631 \u0648 \u067e\u06cc\u0634\u200c\u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc',
+      noAutoplayD: 'autoplay \u062d\u0630\u0641 \u0648 preload \u0631\u0648\u06cc none \u062a\u0646\u0638\u06cc\u0645 \u0645\u06cc\u200c\u0634\u0648\u062f.',
+      autoPause: '\u0645\u06a9\u062b \u067e\u062e\u0634\u06cc \u06a9\u0647 \u0634\u0645\u0627 \u0634\u0631\u0648\u0639 \u0646\u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f',
+      autoPauseD: '\u0648\u06cc\u062f\u06cc\u0648\u06cc\u06cc \u06a9\u0647 \u0628\u062f\u0648\u0646 \u0644\u0645\u0633 \u06cc\u0627 \u0641\u0634\u0631\u062f\u0646 \u06a9\u0644\u06cc\u062f \u0627\u062e\u06cc\u0631 \u0634\u0631\u0648\u0639 \u0634\u0648\u062f \u0645\u06a9\u062b \u0645\u06cc\u200c\u0634\u0648\u062f.',
+      singlePlayback: '\u0641\u0642\u0637 \u06cc\u06a9 \u0648\u06cc\u062f\u06cc\u0648 \u062f\u0631 \u0647\u0631 \u0644\u062d\u0638\u0647',
+      singlePlaybackD: '\u0628\u0627 \u0634\u0631\u0648\u0639 \u06cc\u06a9 \u0648\u06cc\u062f\u06cc\u0648 \u0628\u0642\u06cc\u0647 \u0645\u06a9\u062b \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.',
+      resumePosition: '\u0627\u062f\u0627\u0645\u0647 \u0627\u0632 \u062c\u0627\u06cc \u0642\u0628\u0644\u06cc \u0628\u0639\u062f \u0627\u0632 \u0622\u0632\u0627\u062f\u0633\u0627\u0632\u06cc',
+      resumePositionD: '\u0648\u06cc\u062f\u06cc\u0648\u06cc \u0622\u0632\u0627\u062f\u0634\u062f\u0647 \u0627\u0632 \u0647\u0645\u0627\u0646 \u0646\u0642\u0637\u0647 \u0627\u062f\u0627\u0645\u0647 \u0645\u06cc\u200c\u06cc\u0627\u0628\u062f.',
+      pauseHidden: '\u0645\u06a9\u062b \u0647\u0646\u06af\u0627\u0645 \u067e\u0646\u0647\u0627\u0646\u200c\u0634\u062f\u0646 \u062a\u0628',
+      pauseHiddenD: '\u0628\u0627 \u062a\u0639\u0648\u06cc\u0636 \u062a\u0628 \u06cc\u0627 \u0642\u0641\u0644 \u0635\u0641\u062d\u0647\u060c \u0631\u0633\u0627\u0646\u0647\u200c\u0647\u0627 \u0645\u06a9\u062b \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.',
+      secAudio: '\u0635\u062f\u0627',
+      lockAudio: '\u0642\u0641\u0644 \u067e\u0644\u06cc\u0631\u0647\u0627\u06cc \u0635\u0648\u062a\u06cc \u062a\u0627 \u0644\u0645\u0633',
+      lockAudioD: '\u0641\u0642\u0637 \u067e\u0644\u06cc\u0631\u0647\u0627\u06cc \u062f\u0627\u0631\u0627\u06cc \u06a9\u0646\u062a\u0631\u0644 \u0642\u0627\u0628\u0644\u200c\u0645\u0634\u0627\u0647\u062f\u0647. \u0627\u0641\u06a9\u062a\u200c\u0647\u0627\u06cc \u0635\u0648\u062a\u06cc \u0628\u06cc\u200c\u0635\u062f\u0627 \u0647\u0631\u06af\u0632 \u062f\u0633\u062a \u0646\u0645\u06cc\u200c\u062e\u0648\u0631\u0646\u062f.',
+      secMemory: '\u062d\u0627\u0641\u0638\u0647',
+      autoRelease: '\u0622\u0632\u0627\u062f\u0633\u0627\u0632\u06cc \u062e\u0648\u062f\u06a9\u0627\u0631 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0628\u06cc\u200c\u06a9\u0627\u0631',
+      autoReleaseD: '\u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0645\u06a9\u062b\u200c\u0634\u062f\u0647\u200c\u0627\u06cc \u06a9\u0647 \u06a9\u0627\u0645\u0644\u0627\u064b \u0628\u06cc\u0631\u0648\u0646 \u0627\u0632 \u0635\u0641\u062d\u0647\u200c\u0627\u0646\u062f \u0622\u0632\u0627\u062f \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.',
+      afterMin: '\u0622\u0632\u0627\u062f\u0633\u0627\u0632\u06cc \u0628\u0639\u062f \u0627\u0632',
+      min: '{n} \u062f\u0642\u06cc\u0642\u0647',
 
       // Frames
-      secFrames: 'فریم‌های جاسازی‌شده',
-      lockFrames: 'قفل فریم‌ها تا لمس',
-      lockFramesD: 'پلیرها و جاسازی‌ها فقط با لمس بارگذاری می‌شوند.',
-      lockSameSite: 'قفل فریم‌های همین سایت هم',
-      lockSameSiteD: 'خاموش کنید تا فریم‌های shahvani.com (چت، ورود) عادی کار کنند.',
+      secFrames: '\u0641\u0631\u06cc\u0645\u200c\u0647\u0627\u06cc \u062c\u0627\u0633\u0627\u0632\u06cc\u200c\u0634\u062f\u0647',
+      lockFrames: '\u0642\u0641\u0644 \u0641\u0631\u06cc\u0645\u200c\u0647\u0627 \u062a\u0627 \u0644\u0645\u0633',
+      lockFramesD: '\u067e\u0644\u06cc\u0631\u0647\u0627 \u0648 \u062c\u0627\u0633\u0627\u0632\u06cc\u200c\u0647\u0627 \u0641\u0642\u0637 \u0628\u0627 \u0644\u0645\u0633 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.',
+      lockSameSite: '\u0642\u0641\u0644 \u0641\u0631\u06cc\u0645\u200c\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0633\u0627\u06cc\u062a \u0647\u0645',
+      lockSameSiteD: '\u062e\u0627\u0645\u0648\u0634 \u06a9\u0646\u06cc\u062f \u062a\u0627 \u0641\u0631\u06cc\u0645\u200c\u0647\u0627\u06cc shahvani.com (\u0686\u062a\u060c \u0648\u0631\u0648\u062f) \u0639\u0627\u062f\u06cc \u06a9\u0627\u0631 \u06a9\u0646\u0646\u062f.',
 
-      secShield: 'سپر',
-      blockPopups: 'مسدودسازی پاپ‌آپ بدون لمس',
-      blockPopupsD: 'تا وقتی تازه صفحه را لمس نکرده‌اید، window.open رد می‌شود.',
+      secShield: '\u0633\u067e\u0631',
+      blockPopups: '\u0645\u0633\u062f\u0648\u062f\u0633\u0627\u0632\u06cc \u067e\u0627\u067e\u200c\u0622\u067e \u0628\u062f\u0648\u0646 \u0644\u0645\u0633',
+      blockPopupsD: '\u062a\u0627 \u0648\u0642\u062a\u06cc \u062a\u0627\u0632\u0647 \u0635\u0641\u062d\u0647 \u0631\u0627 \u0644\u0645\u0633 \u0646\u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f\u060c window.open \u0631\u062f \u0645\u06cc\u200c\u0634\u0648\u062f.',
 
       // Page
-      secImages: 'تصاویر',
-      lazyImages: 'بارگذاری تنبل تصاویر بیرون از صفحه',
-      lazyImagesD: 'تصاویر بیرون از صفحه دیرتر و با اولویت کم بارگذاری می‌شوند.',
-      asyncDecode: 'رمزگشایی ناهمزمان تصاویر',
-      asyncDecodeD: 'اسکرول هنگام رمزگشایی تصاویر روان می‌ماند.',
-      secMotion: 'حرکت و جلوه‌ها',
-      calmMotion: 'انیمیشن آرام',
-      calmMotionD: 'انیمیشن و گذارهای CSS برای صرفه‌جویی باتری کوتاه می‌شوند.',
-      flatEffects: 'حذف جلوهٔ محوشدگی',
-      flatEffectsD: 'محوکنندهٔ پس‌زمینه را که روی گوشی سنگین است غیرفعال می‌کند.',
-      secRender: 'رندر',
-      smartCards: 'رندر نکردن کارت‌های بیرون از صفحه',
-      smartCardsD: 'لیست‌های بلند با کارت‌های تکراری را سریع‌تر می‌کند. ممکن است طول اسکرول کمی جابه‌جا شود.',
+      secImages: '\u062a\u0635\u0627\u0648\u06cc\u0631',
+      lazyImages: '\u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u062a\u0646\u0628\u0644 \u062a\u0635\u0627\u0648\u06cc\u0631 \u0628\u06cc\u0631\u0648\u0646 \u0627\u0632 \u0635\u0641\u062d\u0647',
+      lazyImagesD: '\u062a\u0635\u0627\u0648\u06cc\u0631 \u0628\u06cc\u0631\u0648\u0646 \u0627\u0632 \u0635\u0641\u062d\u0647 \u062f\u06cc\u0631\u062a\u0631 \u0648 \u0628\u0627 \u0627\u0648\u0644\u0648\u06cc\u062a \u06a9\u0645 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.',
+      asyncDecode: '\u0631\u0645\u0632\u06af\u0634\u0627\u06cc\u06cc \u0646\u0627\u0647\u0645\u0632\u0645\u0627\u0646 \u062a\u0635\u0627\u0648\u06cc\u0631',
+      asyncDecodeD: '\u0627\u0633\u06a9\u0631\u0648\u0644 \u0647\u0646\u06af\u0627\u0645 \u0631\u0645\u0632\u06af\u0634\u0627\u06cc\u06cc \u062a\u0635\u0627\u0648\u06cc\u0631 \u0631\u0648\u0627\u0646 \u0645\u06cc\u200c\u0645\u0627\u0646\u062f.',
+      secMotion: '\u062d\u0631\u06a9\u062a \u0648 \u062c\u0644\u0648\u0647\u200c\u0647\u0627',
+      calmMotion: '\u0627\u0646\u06cc\u0645\u06cc\u0634\u0646 \u0622\u0631\u0627\u0645',
+      calmMotionD: '\u0627\u0646\u06cc\u0645\u06cc\u0634\u0646 \u0648 \u06af\u0630\u0627\u0631\u0647\u0627\u06cc CSS \u0628\u0631\u0627\u06cc \u0635\u0631\u0641\u0647\u200c\u062c\u0648\u06cc\u06cc \u0628\u0627\u062a\u0631\u06cc \u06a9\u0648\u062a\u0627\u0647 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.',
+      flatEffects: '\u062d\u0630\u0641 \u062c\u0644\u0648\u0647\u0654 \u0645\u062d\u0648\u0634\u062f\u06af\u06cc',
+      flatEffectsD: '\u0645\u062d\u0648\u06a9\u0646\u0646\u062f\u0647\u0654 \u067e\u0633\u200c\u0632\u0645\u06cc\u0646\u0647 \u0631\u0627 \u06a9\u0647 \u0631\u0648\u06cc \u06af\u0648\u0634\u06cc \u0633\u0646\u06af\u06cc\u0646 \u0627\u0633\u062a \u063a\u06cc\u0631\u0641\u0639\u0627\u0644 \u0645\u06cc\u200c\u06a9\u0646\u062f.',
+      secRender: '\u0631\u0646\u062f\u0631',
+      smartCards: '\u0631\u0646\u062f\u0631 \u0646\u06a9\u0631\u062f\u0646 \u06a9\u0627\u0631\u062a\u200c\u0647\u0627\u06cc \u0628\u06cc\u0631\u0648\u0646 \u0627\u0632 \u0635\u0641\u062d\u0647',
+      smartCardsD: '\u0644\u06cc\u0633\u062a\u200c\u0647\u0627\u06cc \u0628\u0644\u0646\u062f \u0628\u0627 \u06a9\u0627\u0631\u062a\u200c\u0647\u0627\u06cc \u062a\u06a9\u0631\u0627\u0631\u06cc \u0631\u0627 \u0633\u0631\u06cc\u0639\u200c\u062a\u0631 \u0645\u06cc\u200c\u06a9\u0646\u062f. \u0645\u0645\u06a9\u0646 \u0627\u0633\u062a \u0637\u0648\u0644 \u0627\u0633\u06a9\u0631\u0648\u0644 \u06a9\u0645\u06cc \u062c\u0627\u0628\u0647\u200c\u062c\u0627 \u0634\u0648\u062f.',
 
       // Look
-      secLang: 'زبان',
-      lang: 'زبان',
-      secLook: 'ظاهر',
-      theme: 'حالت',
-      tSys: 'سیستم',
-      tDark: 'تیره',
-      tLight: 'روشن',
-      scale: 'اندازهٔ متن',
-      sS: 'کوچک',
-      sM: 'متوسط',
-      sL: 'بزرگ',
-      side: 'سمت دکمه',
-      left: 'چپ',
-      right: 'راست',
-      idle: 'شفافیت دکمه در حالت بیکاری',
-      secLayout: 'چیدمان',
-      compact: 'چیدمان فشرده',
-      calmMenu: 'کاهش حرکت منو',
-      themedScroll: 'نوار اسکرول تم‌دار',
-      themedScrollD: 'نوار اسکرولی هماهنگ با تم. خاموش = نوار اسکرول مرورگر.',
+      secLang: '\u0632\u0628\u0627\u0646',
+      lang: '\u0632\u0628\u0627\u0646',
+      secLook: '\u0638\u0627\u0647\u0631',
+      theme: '\u062d\u0627\u0644\u062a',
+      tSys: '\u0633\u06cc\u0633\u062a\u0645',
+      tDark: '\u062a\u06cc\u0631\u0647',
+      tLight: '\u0631\u0648\u0634\u0646',
+      scale: '\u0627\u0646\u062f\u0627\u0632\u0647\u0654 \u0645\u062a\u0646',
+      sS: '\u06a9\u0648\u0686\u06a9',
+      sM: '\u0645\u062a\u0648\u0633\u0637',
+      sL: '\u0628\u0632\u0631\u06af',
+      side: '\u0633\u0645\u062a \u062f\u06a9\u0645\u0647',
+      left: '\u0686\u067e',
+      right: '\u0631\u0627\u0633\u062a',
+      idle: '\u0634\u0641\u0627\u0641\u06cc\u062a \u062f\u06a9\u0645\u0647 \u062f\u0631 \u062d\u0627\u0644\u062a \u0628\u06cc\u06a9\u0627\u0631\u06cc',
+      secLayout: '\u0686\u06cc\u062f\u0645\u0627\u0646',
+      compact: '\u0686\u06cc\u062f\u0645\u0627\u0646 \u0641\u0634\u0631\u062f\u0647',
+      calmMenu: '\u06a9\u0627\u0647\u0634 \u062d\u0631\u06a9\u062a \u0645\u0646\u0648',
+      themedScroll: '\u0646\u0648\u0627\u0631 \u0627\u0633\u06a9\u0631\u0648\u0644 \u062a\u0645\u200c\u062f\u0627\u0631',
+      themedScrollD: '\u0646\u0648\u0627\u0631 \u0627\u0633\u06a9\u0631\u0648\u0644\u06cc \u0647\u0645\u0627\u0647\u0646\u06af \u0628\u0627 \u062a\u0645. \u062e\u0627\u0645\u0648\u0634 = \u0646\u0648\u0627\u0631 \u0627\u0633\u06a9\u0631\u0648\u0644 \u0645\u0631\u0648\u0631\u06af\u0631.',
 
       // Data
-      secBackup: 'پشتیبان',
-      exportB: 'خروجی',
-      importB: 'ورودی',
-      jsonHint: 'JSON تنظیمات را اینجا بچسبانید',
-      copyDiag: 'کپی اطلاعات عیب‌یابی',
-      diagCopied: 'اطلاعات عیب‌یابی کپی شد.',
-      resetB: 'بازنشانی همهٔ تنظیمات',
-      resetConfirm: 'برای بازنشانی دوباره لمس کنید',
-      secAbout: 'درباره',
-      aboutText: 'بر پایهٔ موتور رسانهٔ اثبات‌شدهٔ نسخهٔ ۳: اسکن با تأخیر یا فوری، رها کردن ویدیوهای blob و استریم، بازکردن و پخش با لمس و نگهبان پخش بر اساس لمس.',
+      secBackup: '\u067e\u0634\u062a\u06cc\u0628\u0627\u0646',
+      exportB: '\u062e\u0631\u0648\u062c\u06cc',
+      importB: '\u0648\u0631\u0648\u062f\u06cc',
+      jsonHint: 'JSON \u062a\u0646\u0638\u06cc\u0645\u0627\u062a \u0631\u0627 \u0627\u06cc\u0646\u062c\u0627 \u0628\u0686\u0633\u0628\u0627\u0646\u06cc\u062f',
+      copyDiag: '\u06a9\u067e\u06cc \u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0639\u06cc\u0628\u200c\u06cc\u0627\u0628\u06cc',
+      diagCopied: '\u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0639\u06cc\u0628\u200c\u06cc\u0627\u0628\u06cc \u06a9\u067e\u06cc \u0634\u062f.',
+      resetB: '\u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u0647\u0645\u0647\u0654 \u062a\u0646\u0638\u06cc\u0645\u0627\u062a',
+      resetConfirm: '\u0628\u0631\u0627\u06cc \u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u062f\u0648\u0628\u0627\u0631\u0647 \u0644\u0645\u0633 \u06a9\u0646\u06cc\u062f',
+      secAbout: '\u062f\u0631\u0628\u0627\u0631\u0647',
+      aboutText: '\u0628\u0631 \u067e\u0627\u06cc\u0647\u0654 \u0645\u0648\u062a\u0648\u0631 \u0631\u0633\u0627\u0646\u0647\u0654 \u0627\u062b\u0628\u0627\u062a\u200c\u0634\u062f\u0647\u0654 \u0646\u0633\u062e\u0647\u0654 \u06f3: \u0627\u0633\u06a9\u0646 \u0628\u0627 \u062a\u0623\u062e\u06cc\u0631 \u06cc\u0627 \u0641\u0648\u0631\u06cc\u060c \u0631\u0647\u0627 \u06a9\u0631\u062f\u0646 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc blob \u0648 \u0627\u0633\u062a\u0631\u06cc\u0645\u060c \u0628\u0627\u0632\u06a9\u0631\u062f\u0646 \u0648 \u067e\u062e\u0634 \u0628\u0627 \u0644\u0645\u0633 \u0648 \u0646\u06af\u0647\u0628\u0627\u0646 \u067e\u062e\u0634 \u0628\u0631 \u0627\u0633\u0627\u0633 \u0644\u0645\u0633.',
 
       // v3.3.0 additions
 
       // Placeholders
-      phEmergency: 'قفل اضطراری روشن است. برای بازکردن، ابتدا خاموشش کنید.',
-      phReleased: 'منابع آزاد شده‌اند. برای بارگذاری دوباره لمس کنید.',
-      phVideo: 'برای بارگذاری و پخش ویدیو لمس کنید.',
-      phAudio: 'برای بارگذاری صدا لمس کنید.',
-      phFrame: 'برای بارگذاری پلیر یا فریم جاسازی‌شده لمس کنید.',
-      phFrameTitle: 'برای بارگذاری این فریم ({t}) لمس کنید.',
+      phEmergency: '\u0642\u0641\u0644 \u0627\u0636\u0637\u0631\u0627\u0631\u06cc \u0631\u0648\u0634\u0646 \u0627\u0633\u062a. \u0628\u0631\u0627\u06cc \u0628\u0627\u0632\u06a9\u0631\u062f\u0646\u060c \u0627\u0628\u062a\u062f\u0627 \u062e\u0627\u0645\u0648\u0634\u0634 \u06a9\u0646\u06cc\u062f.',
+      phReleased: '\u0645\u0646\u0627\u0628\u0639 \u0622\u0632\u0627\u062f \u0634\u062f\u0647\u200c\u0627\u0646\u062f. \u0628\u0631\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u062f\u0648\u0628\u0627\u0631\u0647 \u0644\u0645\u0633 \u06a9\u0646\u06cc\u062f.',
+      phVideo: '\u0628\u0631\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0648 \u067e\u062e\u0634 \u0648\u06cc\u062f\u06cc\u0648 \u0644\u0645\u0633 \u06a9\u0646\u06cc\u062f.',
+      phAudio: '\u0628\u0631\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0635\u062f\u0627 \u0644\u0645\u0633 \u06a9\u0646\u06cc\u062f.',
+      phFrame: '\u0628\u0631\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u067e\u0644\u06cc\u0631 \u06cc\u0627 \u0641\u0631\u06cc\u0645 \u062c\u0627\u0633\u0627\u0632\u06cc\u200c\u0634\u062f\u0647 \u0644\u0645\u0633 \u06a9\u0646\u06cc\u062f.',
+      phFrameTitle: '\u0628\u0631\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0627\u06cc\u0646 \u0641\u0631\u06cc\u0645 ({t}) \u0644\u0645\u0633 \u06a9\u0646\u06cc\u062f.',
 
       // Status messages
-      stReady: 'اولترا لایت فعال است.',
-      stOffNow: 'اولترا لایت خاموش است.',
-      stVideoOn: 'ویدیو باز شد.',
-      stAudioOn: 'صدا باز شد.',
-      stFrameOn: 'فریم باز شد.',
-      stPlayHint: 'منبع بارگذاری شد. در صورت نیاز دکمهٔ پخش خود پلیر را لمس کنید.',
-      stEmergencyOn: 'قفل اضطراری روشن شد. بازکردن مسدود است.',
-      stEmergencyOff: 'قفل اضطراری خاموش شد. پلیرها با لمس باز می‌شوند.',
-      stEmergencyBlocked: 'قفل اضطراری روشن است. ابتدا خاموشش کنید.',
-      stPaused: '{n} مورد مکث شد. پلیرهای داخل فریم‌های خارجی قابل کنترل نیستند.',
-      stNoRelease: 'موردی برای آزادسازی نیست. ویدیوهای قفل و فریم‌های قابل‌مشاهده بدون تغییر می‌مانند.',
-      stReleased: 'آزادسازی شد. ویدیو: {v}، فریم: {f}.',
-      stAutoReleased: '{n} ویدیوی بی‌کار خودکار آزاد شد.',
-      stReset: 'تنظیمات بازنشانی شد.',
-      stImported: 'تنظیمات وارد شد.',
-      stBadJson: 'JSON تنظیمات نامعتبر است.',
-      stPopup: 'پاپ‌آپ مسدود شد.',
+      stReady: '\u0627\u0648\u0644\u062a\u0631\u0627 \u0644\u0627\u06cc\u062a \u0641\u0639\u0627\u0644 \u0627\u0633\u062a.',
+      stOffNow: '\u0627\u0648\u0644\u062a\u0631\u0627 \u0644\u0627\u06cc\u062a \u062e\u0627\u0645\u0648\u0634 \u0627\u0633\u062a.',
+      stVideoOn: '\u0648\u06cc\u062f\u06cc\u0648 \u0628\u0627\u0632 \u0634\u062f.',
+      stAudioOn: '\u0635\u062f\u0627 \u0628\u0627\u0632 \u0634\u062f.',
+      stFrameOn: '\u0641\u0631\u06cc\u0645 \u0628\u0627\u0632 \u0634\u062f.',
+      stPlayHint: '\u0645\u0646\u0628\u0639 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0634\u062f. \u062f\u0631 \u0635\u0648\u0631\u062a \u0646\u06cc\u0627\u0632 \u062f\u06a9\u0645\u0647\u0654 \u067e\u062e\u0634 \u062e\u0648\u062f \u067e\u0644\u06cc\u0631 \u0631\u0627 \u0644\u0645\u0633 \u06a9\u0646\u06cc\u062f.',
+      stEmergencyOn: '\u0642\u0641\u0644 \u0627\u0636\u0637\u0631\u0627\u0631\u06cc \u0631\u0648\u0634\u0646 \u0634\u062f. \u0628\u0627\u0632\u06a9\u0631\u062f\u0646 \u0645\u0633\u062f\u0648\u062f \u0627\u0633\u062a.',
+      stEmergencyOff: '\u0642\u0641\u0644 \u0627\u0636\u0637\u0631\u0627\u0631\u06cc \u062e\u0627\u0645\u0648\u0634 \u0634\u062f. \u067e\u0644\u06cc\u0631\u0647\u0627 \u0628\u0627 \u0644\u0645\u0633 \u0628\u0627\u0632 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f.',
+      stEmergencyBlocked: '\u0642\u0641\u0644 \u0627\u0636\u0637\u0631\u0627\u0631\u06cc \u0631\u0648\u0634\u0646 \u0627\u0633\u062a. \u0627\u0628\u062a\u062f\u0627 \u062e\u0627\u0645\u0648\u0634\u0634 \u06a9\u0646\u06cc\u062f.',
+      stPaused: '{n} \u0645\u0648\u0631\u062f \u0645\u06a9\u062b \u0634\u062f. \u067e\u0644\u06cc\u0631\u0647\u0627\u06cc \u062f\u0627\u062e\u0644 \u0641\u0631\u06cc\u0645\u200c\u0647\u0627\u06cc \u062e\u0627\u0631\u062c\u06cc \u0642\u0627\u0628\u0644 \u06a9\u0646\u062a\u0631\u0644 \u0646\u06cc\u0633\u062a\u0646\u062f.',
+      stNoRelease: '\u0645\u0648\u0631\u062f\u06cc \u0628\u0631\u0627\u06cc \u0622\u0632\u0627\u062f\u0633\u0627\u0632\u06cc \u0646\u06cc\u0633\u062a. \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0642\u0641\u0644 \u0648 \u0641\u0631\u06cc\u0645\u200c\u0647\u0627\u06cc \u0642\u0627\u0628\u0644\u200c\u0645\u0634\u0627\u0647\u062f\u0647 \u0628\u062f\u0648\u0646 \u062a\u063a\u06cc\u06cc\u0631 \u0645\u06cc\u200c\u0645\u0627\u0646\u0646\u062f.',
+      stReleased: '\u0622\u0632\u0627\u062f\u0633\u0627\u0632\u06cc \u0634\u062f. \u0648\u06cc\u062f\u06cc\u0648: {v}\u060c \u0641\u0631\u06cc\u0645: {f}.',
+      stAutoReleased: '{n} \u0648\u06cc\u062f\u06cc\u0648\u06cc \u0628\u06cc\u200c\u06a9\u0627\u0631 \u062e\u0648\u062f\u06a9\u0627\u0631 \u0622\u0632\u0627\u062f \u0634\u062f.',
+      stReset: '\u062a\u0646\u0638\u06cc\u0645\u0627\u062a \u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u0634\u062f.',
+      stImported: '\u062a\u0646\u0638\u06cc\u0645\u0627\u062a \u0648\u0627\u0631\u062f \u0634\u062f.',
+      stBadJson: 'JSON \u062a\u0646\u0638\u06cc\u0645\u0627\u062a \u0646\u0627\u0645\u0639\u062a\u0628\u0631 \u0627\u0633\u062a.',
+      stPopup: '\u067e\u0627\u067e\u200c\u0622\u067e \u0645\u0633\u062f\u0648\u062f \u0634\u062f.',
 
       // v3.4.0 additions
-      secVideoMeta: 'اطلاعات ویدیو',
-      showVideoIndex: 'نمایش شماره ویدیو',
-      showVideoIndexD: 'نمایش شماره ترتیبی ویدیو روی هر کادر (گوشه چپ بالا).',
-      showVideoInfo: 'نمایش سایز و مدت',
-      showVideoInfoD: 'نمایش حجم فایل و مدت زمان ویدیو روی کادر (گوشه راست پایین) وقتی در دسترس باشد.',
-      probeMode: 'دریافت سایز و مدت',
-      probeModeD: 'خاموش: هیچ درخواستی ارسال نمی‌شود و کش هم خوانده نمی‌شود. فقط کش: سایز و مدتِ ذخیره‌شده از ویدیوهایی که قبلاً باز کرده‌اید نمایش داده می‌شود (بدون شبکه). خودکار: برای هر کارتِ در دید که در کش نیست فقط چند کیلوبایتِ اول فایل (درخواست Range) گرفته می‌شود تا سایز و مدت خوانده شود؛ خود ویدیو هرگز دانلود نمی‌شود. نیازمند فعال بودن «نمایش سایز و مدت» است.',
-      probeOff: 'خاموش',
-      probeCache: 'فقط کش',
-      probeAuto: 'خودکار',
-      invertedNeumorphic: 'افکت نومورفیک معکوس',
-      invertedNeumorphicD: 'پایه صاف، پرآمده در هاور/لمس. برای استفاده از نومورفیک کلاسیک خاموش کنید.',
+      secVideoMeta: '\u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0648\u06cc\u062f\u06cc\u0648',
+      showVideoIndex: '\u0646\u0645\u0627\u06cc\u0634 \u0634\u0645\u0627\u0631\u0647 \u0648\u06cc\u062f\u06cc\u0648',
+      showVideoIndexD: '\u0646\u0645\u0627\u06cc\u0634 \u0634\u0645\u0627\u0631\u0647 \u062a\u0631\u062a\u06cc\u0628\u06cc \u0648\u06cc\u062f\u06cc\u0648 \u0631\u0648\u06cc \u0647\u0631 \u06a9\u0627\u062f\u0631 (\u06af\u0648\u0634\u0647 \u0686\u067e \u0628\u0627\u0644\u0627).',
+      showVideoInfo: '\u0646\u0645\u0627\u06cc\u0634 \u0633\u0627\u06cc\u0632 \u0648 \u0645\u062f\u062a',
+      showVideoInfoD: '\u0646\u0645\u0627\u06cc\u0634 \u062d\u062c\u0645 \u0641\u0627\u06cc\u0644 \u0648 \u0645\u062f\u062a \u0632\u0645\u0627\u0646 \u0648\u06cc\u062f\u06cc\u0648 \u0631\u0648\u06cc \u06a9\u0627\u062f\u0631 (\u06af\u0648\u0634\u0647 \u0631\u0627\u0633\u062a \u067e\u0627\u06cc\u06cc\u0646) \u0648\u0642\u062a\u06cc \u062f\u0631 \u062f\u0633\u062a\u0631\u0633 \u0628\u0627\u0634\u062f.',
+      probeMode: '\u062f\u0631\u06cc\u0627\u0641\u062a \u0633\u0627\u06cc\u0632 \u0648 \u0645\u062f\u062a',
+      probeModeD: '\u062e\u0627\u0645\u0648\u0634: \u0647\u06cc\u0686 \u062f\u0631\u062e\u0648\u0627\u0633\u062a\u06cc \u0627\u0631\u0633\u0627\u0644 \u0646\u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u06a9\u0634 \u0647\u0645 \u062e\u0648\u0627\u0646\u062f\u0647 \u0646\u0645\u06cc\u200c\u0634\u0648\u062f. \u0641\u0642\u0637 \u06a9\u0634: \u0633\u0627\u06cc\u0632 \u0648 \u0645\u062f\u062a\u0650 \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647 \u0627\u0632 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0642\u0628\u0644\u0627\u064b \u0628\u0627\u0632 \u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f (\u0628\u062f\u0648\u0646 \u0634\u0628\u06a9\u0647). \u062e\u0648\u062f\u06a9\u0627\u0631: \u0628\u0631\u0627\u06cc \u0647\u0631 \u06a9\u0627\u0631\u062a\u0650 \u062f\u0631 \u062f\u06cc\u062f \u06a9\u0647 \u062f\u0631 \u06a9\u0634 \u0646\u06cc\u0633\u062a \u0641\u0642\u0637 \u0686\u0646\u062f \u06a9\u06cc\u0644\u0648\u0628\u0627\u06cc\u062a\u0650 \u0627\u0648\u0644 \u0641\u0627\u06cc\u0644 (\u062f\u0631\u062e\u0648\u0627\u0633\u062a Range) \u06af\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f \u062a\u0627 \u0633\u0627\u06cc\u0632 \u0648 \u0645\u062f\u062a \u062e\u0648\u0627\u0646\u062f\u0647 \u0634\u0648\u062f\u061b \u062e\u0648\u062f \u0648\u06cc\u062f\u06cc\u0648 \u0647\u0631\u06af\u0632 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0645\u06cc\u200c\u0634\u0648\u062f. \u0646\u06cc\u0627\u0632\u0645\u0646\u062f \u0641\u0639\u0627\u0644 \u0628\u0648\u062f\u0646 \u00ab\u0646\u0645\u0627\u06cc\u0634 \u0633\u0627\u06cc\u0632 \u0648 \u0645\u062f\u062a\u00bb \u0627\u0633\u062a.',
+      probeOff: '\u062e\u0627\u0645\u0648\u0634',
+      probeCache: '\u0641\u0642\u0637 \u06a9\u0634',
+      probeAuto: '\u062e\u0648\u062f\u06a9\u0627\u0631',
+      invertedNeumorphic: '\u0627\u0641\u06a9\u062a \u0646\u0648\u0645\u0648\u0631\u0641\u06cc\u06a9 \u0645\u0639\u06a9\u0648\u0633',
+      invertedNeumorphicD: '\u067e\u0627\u06cc\u0647 \u0635\u0627\u0641\u060c \u067e\u0631\u0622\u0645\u062f\u0647 \u062f\u0631 \u0647\u0627\u0648\u0631/\u0644\u0645\u0633. \u0628\u0631\u0627\u06cc \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u0627\u0632 \u0646\u0648\u0645\u0648\u0631\u0641\u06cc\u06a9 \u06a9\u0644\u0627\u0633\u06cc\u06a9 \u062e\u0627\u0645\u0648\u0634 \u06a9\u0646\u06cc\u062f.',
 
       // v3.4.1 additions - missing Persian translations for Overview tab
-      emergency: 'قفل اضطراری',
-      reload: 'بارگذاری مجدد صفحه',
-      popupsBlocked: 'پاپ‌آپ‌های مسدودشده',
-      resources: 'منابع بارگذاری‌شده',
-      cleaned: 'ورودی‌های پاک‌شده',
-      detached: 'ورودی‌های جداشده',
-      probeTraffic: 'درخواست‌های پروب · حجم',
-      master: 'وضعیت اسکریپت',
-      masterOn: 'روشن',
-      masterOff: 'خاموش',
-      secQuick: 'عملیات سریع',
-      pauseAll: 'مکث همه',
-      releaseBtn: 'آزادسازی',
-      releaseConfirm: 'آیا مطمئنید؟ ویدیو: {v}، فریم: {f}',
+      emergency: '\u0642\u0641\u0644 \u0627\u0636\u0637\u0631\u0627\u0631\u06cc',
+      reload: '\u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0645\u062c\u062f\u062f \u0635\u0641\u062d\u0647',
+      popupsBlocked: '\u067e\u0627\u067e\u200c\u0622\u067e\u200c\u0647\u0627\u06cc \u0645\u0633\u062f\u0648\u062f\u0634\u062f\u0647',
+      resources: '\u0645\u0646\u0627\u0628\u0639 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc\u200c\u0634\u062f\u0647',
+      cleaned: '\u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627\u06cc \u067e\u0627\u06a9\u200c\u0634\u062f\u0647',
+      detached: '\u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627\u06cc \u062c\u062f\u0627\u0634\u062f\u0647',
+      probeTraffic: '\u062f\u0631\u062e\u0648\u0627\u0633\u062a\u200c\u0647\u0627\u06cc \u067e\u0631\u0648\u0628 \u00b7 \u062d\u062c\u0645',
+      master: '\u0648\u0636\u0639\u06cc\u062a \u0627\u0633\u06a9\u0631\u06cc\u067e\u062a',
+      masterOn: '\u0631\u0648\u0634\u0646',
+      masterOff: '\u062e\u0627\u0645\u0648\u0634',
+      secQuick: '\u0639\u0645\u0644\u06cc\u0627\u062a \u0633\u0631\u06cc\u0639',
+      pauseAll: '\u0645\u06a9\u062b \u0647\u0645\u0647',
+      releaseBtn: '\u0622\u0632\u0627\u062f\u0633\u0627\u0632\u06cc',
+      releaseConfirm: '\u0622\u06cc\u0627 \u0645\u0637\u0645\u0626\u0646\u06cc\u062f\u061f \u0648\u06cc\u062f\u06cc\u0648: {v}\u060c \u0641\u0631\u06cc\u0645: {f}',
       // v3.6.0: Download tab, Unlock & Load All
-      tabDownload: 'دانلود',
+      tabDownload: '\u062f\u0627\u0646\u0644\u0648\u062f',
       // v3.7.0: Theme tab
-      secSkinMode: 'روشن / تیره',
-      secSkinSpecial: 'تم‌های ویژه',
-      secSkinClassic: 'کلاسیک رنگی',
-      skinOnlyDark: 'این تم فقط نسخهٔ تیره دارد.',
-      skinOnlyLight: 'این تم فقط نسخهٔ روشن دارد.',
-      skinNote: 'روی هر مربع بزن تا فوراً اعمال شود. هر تم نسخهٔ تیره و روشن دارد و رنگ کارت‌های قفل روی سایت را هم تغییر می‌دهد.',
-      skinReset: 'بازگشت به کلاسیک',
-      secAccent: 'رنگ تأکید',
-      accentAuto: 'خودکار (رنگ تم)',
-      accentCustom: 'رنگ دلخواه',
-      dlSelectedCount: 'انتخاب‌شده: {n} از {m}',
-      dlTotals: 'جمع: {dur} · {size}',
-      dlTotalsUnknown: ' (+{u} ناقص)',
-      stDlGmStart: 'فایل بزرگ {i} از {n}: دانلودر Tampermonkey: {name}',
-      stDlGmRunning: 'Tampermonkey هنوز در حال دانلود {name} است (گزارش پیشرفت نمی‌دهد).',
-      stDlBlob: 'در حال گرفتن {name} با Tampermonkey؛ مرورگر آن را ذخیره می‌کند...',
-      stDlSentFailed: '{n} دانلود شروع شد{v}؛ {f} ناموفق بود (دلیل با رنگ قرمز، لینک‌ها کپی شد؛ «تلاش دوباره» را بزنید). ردشده: {m}.',
-      dlSelectAll: 'انتخاب همه',
-      dlDeselectAll: 'لغو انتخاب همه',
-      dlDownload: 'دانلود انتخاب‌شده‌ها ({n})',
-      dlCopy: 'کپی لینک انتخاب‌شده‌ها ({n})',
-      dlEmpty: 'ویدیویی در این صفحه پیدا نشد.',
-      dlNote: 'هیچ چیز خودکار دانلود نمی‌شود: تامبنیل فقط برای ویدیوهایی که باز کرده‌اید ساخته و برای همیشه کش می‌شود و حجم و مدت‌زمان از چند کیلوبایت ابتدای فایل خوانده می‌شود. دانلودها مستقیم وارد صف می‌شوند و این اسکریپت تأیید نمی‌خواهد، چه یک ویدیو چه چندتا؛ ذخیره‌ی هر فایل با مرورگر است (فایرفاکس اندروید برای هر فایل یک‌بار می‌پرسد: آن پرسش مال فایرفاکس است). فایل‌های up.shahvani.com از طریق Tampermonkey به‌صورت blob گرفته می‌شوند (پنجره‌ی اجازه‌ی آن را یک‌بار تأیید کنید: Always allow all domains)؛ فایل‌های بزرگ‌تر از حافظه با دانلودر Tampermonkey دانلود می‌شوند. چند دانلود هم‌زمان اجرا می‌شود و دانلود ناموفق با دلیلش قرمز نمایش داده می‌شود و قابل تلاش دوباره است. فقط ویدیوهای همین صفحه فهرست می‌شوند - با آیکون نشانک یکی را برای بعد نگه دارید.',
-      dlOffPage: 'در این صفحه نیست',
-      dlStream: 'پلی‌لیست استریم: فایل مستقیم ندارد',
-      dlNoLink: 'لینک قابل‌استفاده ندارد',
-      dlNoDirect: 'سایت دیگر: در تب جدید باز می‌شود (از آنجا ذخیره کنید) یا کپی کنید',
-      dlViaTm: 'سایت دیگر: با دانلود Tampermonkey دانلود می‌شود',
-      dlTipSelect: 'انتخاب این ویدیو',
-      dlTipDownload: 'دانلود این ویدیو',
-      dlTipCopy: 'کپی لینک این ویدیو',
-      stDlNone: 'چیزی انتخاب نشده.',
-      stDlSent: '{n} دانلود شروع شد{v}. ردشده: {m}.',
-      stDlUnavailable: 'هیچ‌کدام اینجا قابل دانلود نیستند ({m}). از کپی لینک استفاده کنید.',
-      stDlBusy: 'ارسال دانلودها هنوز ادامه دارد.',
-      stDlLimit: 'به سقف انتخاب رسیدید ({n}).',
-      stCopyDone: '{n} لینک کپی شد. بدون لینک: {m}.',
-      stCopyNone: 'لینک قابل‌استفاده‌ای برای کپی نیست. بدون لینک: {m}.',
-      stCopyManual: 'کلیپ‌بورد مسدود است. لینک‌ها پایین نشان داده شده‌اند: دستی کپی کنید.',
-      loadAllBtn: 'باز کردن و بارگذاری همه ویدیوها',
-      loadAllConfirm: 'بارگذاری {n} ویدیو؟ دوباره لمس کنید',
-      loadAllConfirmMany: 'بارگذاری {n} ویدیو؟ هر ویدیو فقط سرآیند و اولین فریمش را می‌گیرد. دوباره بزنید',
-      stNoLocked: 'ویدیوی قفلی برای بارگذاری نیست.',
-      stLoadAllStart: 'در حال بارگذاری {n} ویدیو...',
-      stLoadAllDone: '{n} ویدیو باز شد و بارگذاری آغاز شد.',
-      dlChipDuration: 'مدت زمان',
-      dlChipSize: 'حجم فایل',
-      stLoadAllBusy: 'بارگذاری هنوز ادامه دارد.',
-      stLoadAllStopped: 'پخش شروع شد: بقیه‌ی «باز کردن و بارگذاری» متوقف شد تا ویدیو تمام اتصال را داشته باشد.',
+      secSkinMode: '\u0631\u0648\u0634\u0646 / \u062a\u06cc\u0631\u0647',
+      secSkinSpecial: '\u062a\u0645\u200c\u0647\u0627\u06cc \u0648\u06cc\u0698\u0647',
+      secSkinClassic: '\u06a9\u0644\u0627\u0633\u06cc\u06a9 \u0631\u0646\u06af\u06cc',
+      skinOnlyDark: '\u0627\u06cc\u0646 \u062a\u0645 \u0641\u0642\u0637 \u0646\u0633\u062e\u0647\u0654 \u062a\u06cc\u0631\u0647 \u062f\u0627\u0631\u062f.',
+      skinOnlyLight: '\u0627\u06cc\u0646 \u062a\u0645 \u0641\u0642\u0637 \u0646\u0633\u062e\u0647\u0654 \u0631\u0648\u0634\u0646 \u062f\u0627\u0631\u062f.',
+      skinNote: '\u0631\u0648\u06cc \u0647\u0631 \u0645\u0631\u0628\u0639 \u0628\u0632\u0646 \u062a\u0627 \u0641\u0648\u0631\u0627\u064b \u0627\u0639\u0645\u0627\u0644 \u0634\u0648\u062f. \u0647\u0631 \u062a\u0645 \u0646\u0633\u062e\u0647\u0654 \u062a\u06cc\u0631\u0647 \u0648 \u0631\u0648\u0634\u0646 \u062f\u0627\u0631\u062f \u0648 \u0631\u0646\u06af \u06a9\u0627\u0631\u062a\u200c\u0647\u0627\u06cc \u0642\u0641\u0644 \u0631\u0648\u06cc \u0633\u0627\u06cc\u062a \u0631\u0627 \u0647\u0645 \u062a\u063a\u06cc\u06cc\u0631 \u0645\u06cc\u200c\u062f\u0647\u062f.',
+      skinReset: '\u0628\u0627\u0632\u06af\u0634\u062a \u0628\u0647 \u06a9\u0644\u0627\u0633\u06cc\u06a9',
+      secAccent: '\u0631\u0646\u06af \u062a\u0623\u06a9\u06cc\u062f',
+      accentAuto: '\u062e\u0648\u062f\u06a9\u0627\u0631 (\u0631\u0646\u06af \u062a\u0645)',
+      accentCustom: '\u0631\u0646\u06af \u062f\u0644\u062e\u0648\u0627\u0647',
+      dlSelectedCount: '\u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647: {n} \u0627\u0632 {m}',
+      dlTotals: '\u062c\u0645\u0639: {dur} \u00b7 {size}',
+      dlTotalsUnknown: ' (+{u} \u0646\u0627\u0642\u0635)',
+      stDlGmStart: '\u0641\u0627\u06cc\u0644 \u0628\u0632\u0631\u06af {i} \u0627\u0632 {n}: \u062f\u0627\u0646\u0644\u0648\u062f\u0631 Tampermonkey: {name}',
+      stDlGmRunning: 'Tampermonkey \u0647\u0646\u0648\u0632 \u062f\u0631 \u062d\u0627\u0644 \u062f\u0627\u0646\u0644\u0648\u062f {name} \u0627\u0633\u062a (\u06af\u0632\u0627\u0631\u0634 \u067e\u06cc\u0634\u0631\u0641\u062a \u0646\u0645\u06cc\u200c\u062f\u0647\u062f).',
+      stDlBlob: '\u062f\u0631 \u062d\u0627\u0644 \u06af\u0631\u0641\u062a\u0646 {name} \u0628\u0627 Tampermonkey\u061b \u0645\u0631\u0648\u0631\u06af\u0631 \u0622\u0646 \u0631\u0627 \u0630\u062e\u06cc\u0631\u0647 \u0645\u06cc\u200c\u06a9\u0646\u062f...',
+      stDlSentFailed: '{n} \u062f\u0627\u0646\u0644\u0648\u062f \u0634\u0631\u0648\u0639 \u0634\u062f{v}\u061b {f} \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f (\u062f\u0644\u06cc\u0644 \u0628\u0627 \u0631\u0646\u06af \u0642\u0631\u0645\u0632\u060c \u0644\u06cc\u0646\u06a9\u200c\u0647\u0627 \u06a9\u067e\u06cc \u0634\u062f\u061b \u00ab\u062a\u0644\u0627\u0634 \u062f\u0648\u0628\u0627\u0631\u0647\u00bb \u0631\u0627 \u0628\u0632\u0646\u06cc\u062f). \u0631\u062f\u0634\u062f\u0647: {m}.',
+      dlSelectAll: '\u0627\u0646\u062a\u062e\u0627\u0628 \u0647\u0645\u0647',
+      dlDeselectAll: '\u0644\u063a\u0648 \u0627\u0646\u062a\u062e\u0627\u0628 \u0647\u0645\u0647',
+      dlDownload: '\u062f\u0627\u0646\u0644\u0648\u062f \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647\u200c\u0647\u0627 ({n})',
+      dlCopy: '\u06a9\u067e\u06cc \u0644\u06cc\u0646\u06a9 \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647\u200c\u0647\u0627 ({n})',
+      dlEmpty: '\u0648\u06cc\u062f\u06cc\u0648\u06cc\u06cc \u062f\u0631 \u0627\u06cc\u0646 \u0635\u0641\u062d\u0647 \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f.',
+      dlNote: '\u0647\u06cc\u0686 \u0686\u06cc\u0632 \u062e\u0648\u062f\u06a9\u0627\u0631 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0645\u06cc\u200c\u0634\u0648\u062f: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0641\u0642\u0637 \u0628\u0631\u0627\u06cc \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0628\u0627\u0632 \u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f \u0633\u0627\u062e\u062a\u0647 \u0648 \u0628\u0631\u0627\u06cc \u0647\u0645\u06cc\u0634\u0647 \u06a9\u0634 \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u062d\u062c\u0645 \u0648 \u0645\u062f\u062a\u200c\u0632\u0645\u0627\u0646 \u0627\u0632 \u0686\u0646\u062f \u06a9\u06cc\u0644\u0648\u0628\u0627\u06cc\u062a \u0627\u0628\u062a\u062f\u0627\u06cc \u0641\u0627\u06cc\u0644 \u062e\u0648\u0627\u0646\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f. \u062f\u0627\u0646\u0644\u0648\u062f\u0647\u0627 \u0645\u0633\u062a\u0642\u06cc\u0645 \u0648\u0627\u0631\u062f \u0635\u0641 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f \u0648 \u0627\u06cc\u0646 \u0627\u0633\u06a9\u0631\u06cc\u067e\u062a \u062a\u0623\u06cc\u06cc\u062f \u0646\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u062f\u060c \u0686\u0647 \u06cc\u06a9 \u0648\u06cc\u062f\u06cc\u0648 \u0686\u0647 \u0686\u0646\u062f\u062a\u0627\u061b \u0630\u062e\u06cc\u0631\u0647\u200c\u06cc \u0647\u0631 \u0641\u0627\u06cc\u0644 \u0628\u0627 \u0645\u0631\u0648\u0631\u06af\u0631 \u0627\u0633\u062a (\u0641\u0627\u06cc\u0631\u0641\u0627\u06a9\u0633 \u0627\u0646\u062f\u0631\u0648\u06cc\u062f \u0628\u0631\u0627\u06cc \u0647\u0631 \u0641\u0627\u06cc\u0644 \u06cc\u06a9\u200c\u0628\u0627\u0631 \u0645\u06cc\u200c\u067e\u0631\u0633\u062f: \u0622\u0646 \u067e\u0631\u0633\u0634 \u0645\u0627\u0644 \u0641\u0627\u06cc\u0631\u0641\u0627\u06a9\u0633 \u0627\u0633\u062a). \u0641\u0627\u06cc\u0644\u200c\u0647\u0627\u06cc up.shahvani.com \u0627\u0632 \u0637\u0631\u06cc\u0642 Tampermonkey \u0628\u0647\u200c\u0635\u0648\u0631\u062a blob \u06af\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f (\u067e\u0646\u062c\u0631\u0647\u200c\u06cc \u0627\u062c\u0627\u0632\u0647\u200c\u06cc \u0622\u0646 \u0631\u0627 \u06cc\u06a9\u200c\u0628\u0627\u0631 \u062a\u0623\u06cc\u06cc\u062f \u06a9\u0646\u06cc\u062f: Always allow all domains)\u061b \u0641\u0627\u06cc\u0644\u200c\u0647\u0627\u06cc \u0628\u0632\u0631\u06af\u200c\u062a\u0631 \u0627\u0632 \u062d\u0627\u0641\u0638\u0647 \u0628\u0627 \u062f\u0627\u0646\u0644\u0648\u062f\u0631 Tampermonkey \u062f\u0627\u0646\u0644\u0648\u062f \u0645\u06cc\u200c\u0634\u0648\u0646\u062f. \u0686\u0646\u062f \u062f\u0627\u0646\u0644\u0648\u062f \u0647\u0645\u200c\u0632\u0645\u0627\u0646 \u0627\u062c\u0631\u0627 \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0627 \u062f\u0644\u06cc\u0644\u0634 \u0642\u0631\u0645\u0632 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u0642\u0627\u0628\u0644 \u062a\u0644\u0627\u0634 \u062f\u0648\u0628\u0627\u0631\u0647 \u0627\u0633\u062a. \u0641\u0642\u0637 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0635\u0641\u062d\u0647 \u0641\u0647\u0631\u0633\u062a \u0645\u06cc\u200c\u0634\u0648\u0646\u062f - \u0628\u0627 \u0622\u06cc\u06a9\u0648\u0646 \u0646\u0634\u0627\u0646\u06a9 \u06cc\u06a9\u06cc \u0631\u0627 \u0628\u0631\u0627\u06cc \u0628\u0639\u062f \u0646\u06af\u0647 \u062f\u0627\u0631\u06cc\u062f.',
+      dlOffPage: '\u062f\u0631 \u0627\u06cc\u0646 \u0635\u0641\u062d\u0647 \u0646\u06cc\u0633\u062a',
+      dlStream: '\u067e\u0644\u06cc\u200c\u0644\u06cc\u0633\u062a \u0627\u0633\u062a\u0631\u06cc\u0645: \u0641\u0627\u06cc\u0644 \u0645\u0633\u062a\u0642\u06cc\u0645 \u0646\u062f\u0627\u0631\u062f',
+      dlNoLink: '\u0644\u06cc\u0646\u06a9 \u0642\u0627\u0628\u0644\u200c\u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u0646\u062f\u0627\u0631\u062f',
+      dlNoDirect: '\u0633\u0627\u06cc\u062a \u062f\u06cc\u06af\u0631: \u062f\u0631 \u062a\u0628 \u062c\u062f\u06cc\u062f \u0628\u0627\u0632 \u0645\u06cc\u200c\u0634\u0648\u062f (\u0627\u0632 \u0622\u0646\u062c\u0627 \u0630\u062e\u06cc\u0631\u0647 \u06a9\u0646\u06cc\u062f) \u06cc\u0627 \u06a9\u067e\u06cc \u06a9\u0646\u06cc\u062f',
+      dlViaTm: '\u0633\u0627\u06cc\u062a \u062f\u06cc\u06af\u0631: \u0628\u0627 \u062f\u0627\u0646\u0644\u0648\u062f Tampermonkey \u062f\u0627\u0646\u0644\u0648\u062f \u0645\u06cc\u200c\u0634\u0648\u062f',
+      dlTipSelect: '\u0627\u0646\u062a\u062e\u0627\u0628 \u0627\u06cc\u0646 \u0648\u06cc\u062f\u06cc\u0648',
+      dlTipDownload: '\u062f\u0627\u0646\u0644\u0648\u062f \u0627\u06cc\u0646 \u0648\u06cc\u062f\u06cc\u0648',
+      dlTipCopy: '\u06a9\u067e\u06cc \u0644\u06cc\u0646\u06a9 \u0627\u06cc\u0646 \u0648\u06cc\u062f\u06cc\u0648',
+      stDlNone: '\u0686\u06cc\u0632\u06cc \u0627\u0646\u062a\u062e\u0627\u0628 \u0646\u0634\u062f\u0647.',
+      stDlSent: '{n} \u062f\u0627\u0646\u0644\u0648\u062f \u0634\u0631\u0648\u0639 \u0634\u062f{v}. \u0631\u062f\u0634\u062f\u0647: {m}.',
+      stDlUnavailable: '\u0647\u06cc\u0686\u200c\u06a9\u062f\u0627\u0645 \u0627\u06cc\u0646\u062c\u0627 \u0642\u0627\u0628\u0644 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u06cc\u0633\u062a\u0646\u062f ({m}). \u0627\u0632 \u06a9\u067e\u06cc \u0644\u06cc\u0646\u06a9 \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u06a9\u0646\u06cc\u062f.',
+      stDlBusy: '\u0627\u0631\u0633\u0627\u0644 \u062f\u0627\u0646\u0644\u0648\u062f\u0647\u0627 \u0647\u0646\u0648\u0632 \u0627\u062f\u0627\u0645\u0647 \u062f\u0627\u0631\u062f.',
+      stDlLimit: '\u0628\u0647 \u0633\u0642\u0641 \u0627\u0646\u062a\u062e\u0627\u0628 \u0631\u0633\u06cc\u062f\u06cc\u062f ({n}).',
+      stCopyDone: '{n} \u0644\u06cc\u0646\u06a9 \u06a9\u067e\u06cc \u0634\u062f. \u0628\u062f\u0648\u0646 \u0644\u06cc\u0646\u06a9: {m}.',
+      stCopyNone: '\u0644\u06cc\u0646\u06a9 \u0642\u0627\u0628\u0644\u200c\u0627\u0633\u062a\u0641\u0627\u062f\u0647\u200c\u0627\u06cc \u0628\u0631\u0627\u06cc \u06a9\u067e\u06cc \u0646\u06cc\u0633\u062a. \u0628\u062f\u0648\u0646 \u0644\u06cc\u0646\u06a9: {m}.',
+      stCopyManual: '\u06a9\u0644\u06cc\u067e\u200c\u0628\u0648\u0631\u062f \u0645\u0633\u062f\u0648\u062f \u0627\u0633\u062a. \u0644\u06cc\u0646\u06a9\u200c\u0647\u0627 \u067e\u0627\u06cc\u06cc\u0646 \u0646\u0634\u0627\u0646 \u062f\u0627\u062f\u0647 \u0634\u062f\u0647\u200c\u0627\u0646\u062f: \u062f\u0633\u062a\u06cc \u06a9\u067e\u06cc \u06a9\u0646\u06cc\u062f.',
+      loadAllBtn: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u0648 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0647\u0645\u0647 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627',
+      loadAllConfirm: '\u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc {n} \u0648\u06cc\u062f\u06cc\u0648\u061f \u062f\u0648\u0628\u0627\u0631\u0647 \u0644\u0645\u0633 \u06a9\u0646\u06cc\u062f',
+      loadAllConfirmMany: '\u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc {n} \u0648\u06cc\u062f\u06cc\u0648\u061f \u0647\u0631 \u0648\u06cc\u062f\u06cc\u0648 \u0641\u0642\u0637 \u0633\u0631\u0622\u06cc\u0646\u062f \u0648 \u0627\u0648\u0644\u06cc\u0646 \u0641\u0631\u06cc\u0645\u0634 \u0631\u0627 \u0645\u06cc\u200c\u06af\u06cc\u0631\u062f. \u062f\u0648\u0628\u0627\u0631\u0647 \u0628\u0632\u0646\u06cc\u062f',
+      stNoLocked: '\u0648\u06cc\u062f\u06cc\u0648\u06cc \u0642\u0641\u0644\u06cc \u0628\u0631\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0646\u06cc\u0633\u062a.',
+      stLoadAllStart: '\u062f\u0631 \u062d\u0627\u0644 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc {n} \u0648\u06cc\u062f\u06cc\u0648...',
+      stLoadAllDone: '{n} \u0648\u06cc\u062f\u06cc\u0648 \u0628\u0627\u0632 \u0634\u062f \u0648 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0622\u063a\u0627\u0632 \u0634\u062f.',
+      dlChipDuration: '\u0645\u062f\u062a \u0632\u0645\u0627\u0646',
+      dlChipSize: '\u062d\u062c\u0645 \u0641\u0627\u06cc\u0644',
+      stLoadAllBusy: '\u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0647\u0646\u0648\u0632 \u0627\u062f\u0627\u0645\u0647 \u062f\u0627\u0631\u062f.',
+      stLoadAllStopped: '\u067e\u062e\u0634 \u0634\u0631\u0648\u0639 \u0634\u062f: \u0628\u0642\u06cc\u0647\u200c\u06cc \u00ab\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u0648 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc\u00bb \u0645\u062a\u0648\u0642\u0641 \u0634\u062f \u062a\u0627 \u0648\u06cc\u062f\u06cc\u0648 \u062a\u0645\u0627\u0645 \u0627\u062a\u0635\u0627\u0644 \u0631\u0627 \u062f\u0627\u0634\u062a\u0647 \u0628\u0627\u0634\u062f.',
       // v3.6.3
-      dlRetry: 'تلاش دوباره برای ناموفق‌ها ({n})',
-      dlNoteTitle: 'دانلود چگونه کار می‌کند',
-      stDlQueue: 'صف دانلود: {i} از {n} انجام شد، ناموفق: {f}',
-      secShortcuts: 'میان‌برهای صفحه‌کلید',
-      scEnable: 'فعال بودن میان‌برها',
-      scEnableD: 'میان‌بر Alt+Shift+L (باز و بسته کردن منو) همیشه کار می‌کند، حتی وقتی این گزینه خاموش است.',
-      scNote: 'حروف، کلید فیزیکی هستند: با کیبورد فارسی هم کار می‌کنند.',
-      scMenu: 'باز / بستن منو',
-      scDownloadTab: 'باز کردن بخش دانلود',
-      scToggleScript: 'روشن / خاموش کردن اسکریپت',
-      scRelease: 'آزادسازی',
-      scLoadAll: 'باز کردن و بارگذاری همه ویدیوها',
-      scPause: 'توقف همه رسانه‌ها',
-      scSelectAll: 'انتخاب همه ویدیوهای این صفحه',
-      scDeselectAll: 'لغو انتخاب همه',
-      scDownload: 'دانلود ویدیوهای انتخاب‌شده',
-      scCopy: 'کپی لینک ویدیوهای انتخاب‌شده',
-      scEmergency: 'توقف اضطراری روشن / خاموش',
-      scNowOn: 'اولترا لایت شهوانی: روشن',
-      scNowOff: 'اولترا لایت شهوانی: خاموش',
-      scSelected: '{n} ویدیو انتخاب شد.',
-      scDeselected: 'انتخاب‌ها پاک شد.',
+      dlRetry: '\u062a\u0644\u0627\u0634 \u062f\u0648\u0628\u0627\u0631\u0647 \u0628\u0631\u0627\u06cc \u0646\u0627\u0645\u0648\u0641\u0642\u200c\u0647\u0627 ({n})',
+      dlNoteTitle: '\u062f\u0627\u0646\u0644\u0648\u062f \u0686\u06af\u0648\u0646\u0647 \u06a9\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u062f',
+      stDlQueue: '\u0635\u0641 \u062f\u0627\u0646\u0644\u0648\u062f: {i} \u0627\u0632 {n} \u0627\u0646\u062c\u0627\u0645 \u0634\u062f\u060c \u0646\u0627\u0645\u0648\u0641\u0642: {f}',
+      secShortcuts: '\u0645\u06cc\u0627\u0646\u200c\u0628\u0631\u0647\u0627\u06cc \u0635\u0641\u062d\u0647\u200c\u06a9\u0644\u06cc\u062f',
+      scEnable: '\u0641\u0639\u0627\u0644 \u0628\u0648\u062f\u0646 \u0645\u06cc\u0627\u0646\u200c\u0628\u0631\u0647\u0627',
+      scEnableD: '\u0645\u06cc\u0627\u0646\u200c\u0628\u0631 Alt+Shift+L (\u0628\u0627\u0632 \u0648 \u0628\u0633\u062a\u0647 \u06a9\u0631\u062f\u0646 \u0645\u0646\u0648) \u0647\u0645\u06cc\u0634\u0647 \u06a9\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u062f\u060c \u062d\u062a\u06cc \u0648\u0642\u062a\u06cc \u0627\u06cc\u0646 \u06af\u0632\u06cc\u0646\u0647 \u062e\u0627\u0645\u0648\u0634 \u0627\u0633\u062a.',
+      scNote: '\u062d\u0631\u0648\u0641\u060c \u06a9\u0644\u06cc\u062f \u0641\u06cc\u0632\u06cc\u06a9\u06cc \u0647\u0633\u062a\u0646\u062f: \u0628\u0627 \u06a9\u06cc\u0628\u0648\u0631\u062f \u0641\u0627\u0631\u0633\u06cc \u0647\u0645 \u06a9\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u0646\u062f.',
+      scMenu: '\u0628\u0627\u0632 / \u0628\u0633\u062a\u0646 \u0645\u0646\u0648',
+      scDownloadTab: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u0628\u062e\u0634 \u062f\u0627\u0646\u0644\u0648\u062f',
+      scToggleScript: '\u0631\u0648\u0634\u0646 / \u062e\u0627\u0645\u0648\u0634 \u06a9\u0631\u062f\u0646 \u0627\u0633\u06a9\u0631\u06cc\u067e\u062a',
+      scRelease: '\u0622\u0632\u0627\u062f\u0633\u0627\u0632\u06cc',
+      scLoadAll: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u0648 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0647\u0645\u0647 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627',
+      scPause: '\u062a\u0648\u0642\u0641 \u0647\u0645\u0647 \u0631\u0633\u0627\u0646\u0647\u200c\u0647\u0627',
+      scSelectAll: '\u0627\u0646\u062a\u062e\u0627\u0628 \u0647\u0645\u0647 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0627\u06cc\u0646 \u0635\u0641\u062d\u0647',
+      scDeselectAll: '\u0644\u063a\u0648 \u0627\u0646\u062a\u062e\u0627\u0628 \u0647\u0645\u0647',
+      scDownload: '\u062f\u0627\u0646\u0644\u0648\u062f \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647',
+      scCopy: '\u06a9\u067e\u06cc \u0644\u06cc\u0646\u06a9 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647',
+      scEmergency: '\u062a\u0648\u0642\u0641 \u0627\u0636\u0637\u0631\u0627\u0631\u06cc \u0631\u0648\u0634\u0646 / \u062e\u0627\u0645\u0648\u0634',
+      scNowOn: '\u0627\u0648\u0644\u062a\u0631\u0627 \u0644\u0627\u06cc\u062a \u0634\u0647\u0648\u0627\u0646\u06cc: \u0631\u0648\u0634\u0646',
+      scNowOff: '\u0627\u0648\u0644\u062a\u0631\u0627 \u0644\u0627\u06cc\u062a \u0634\u0647\u0648\u0627\u0646\u06cc: \u062e\u0627\u0645\u0648\u0634',
+      scSelected: '{n} \u0648\u06cc\u062f\u06cc\u0648 \u0627\u0646\u062a\u062e\u0627\u0628 \u0634\u062f.',
+      scDeselected: '\u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0647\u0627 \u067e\u0627\u06a9 \u0634\u062f.',
       // v3.6.4
-      svOpen: 'ذخیره‌شده‌ها ({n})',
-      svCount: 'ذخیره‌شده: {n} · انتخاب‌شده: {m}',
-      svBack: 'بازگشت به این صفحه',
-      svEmpty: 'هنوز چیزی ذخیره نشده. از آیکون نشانک روی ردیف ویدیو در لیست دانلود استفاده کنید.',
-      svNote: 'ویدیوهای ذخیره‌شده تا وقتی حذفشان نکنید آدرس، نام، مدت‌زمان، حجم و تامبنیلشان در هر صفحه‌ای نگه داشته می‌شود. دکمه‌ی پخش ویدیو را در تب جدید باز می‌کند.',
-      svRemove: 'لغو ذخیره ({n})',
-      svRemoveSure: 'برای حذف {n} مورد دوباره بزنید',
-      svTipPlay: 'پخش در تب جدید',
-      dlTipSave: 'ذخیره‌ی این ویدیو',
-      dlTipSaved: 'ذخیره شده - برای حذف بزنید',
-      stSaved: '{n} ویدیو ذخیره شد.',
-      stUnsaved: '{n} ویدیو از ذخیره‌شده‌ها حذف شد.',
-      stSavedFull: 'فهرست ذخیره‌شده‌ها پر است ({n}).',
-      stSvNone: 'اول چند ویدیوی ذخیره‌شده را انتخاب کنید.',
+      svOpen: '\u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647\u200c\u0647\u0627 ({n})',
+      svCount: '\u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647: {n} \u00b7 \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647: {m}',
+      svBack: '\u0628\u0627\u0632\u06af\u0634\u062a \u0628\u0647 \u0627\u06cc\u0646 \u0635\u0641\u062d\u0647',
+      svEmpty: '\u0647\u0646\u0648\u0632 \u0686\u06cc\u0632\u06cc \u0630\u062e\u06cc\u0631\u0647 \u0646\u0634\u062f\u0647. \u0627\u0632 \u0622\u06cc\u06a9\u0648\u0646 \u0646\u0634\u0627\u0646\u06a9 \u0631\u0648\u06cc \u0631\u062f\u06cc\u0641 \u0648\u06cc\u062f\u06cc\u0648 \u062f\u0631 \u0644\u06cc\u0633\u062a \u062f\u0627\u0646\u0644\u0648\u062f \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u06a9\u0646\u06cc\u062f.',
+      svNote: '\u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647 \u062a\u0627 \u0648\u0642\u062a\u06cc \u062d\u0630\u0641\u0634\u0627\u0646 \u0646\u06a9\u0646\u06cc\u062f \u0622\u062f\u0631\u0633\u060c \u0646\u0627\u0645\u060c \u0645\u062f\u062a\u200c\u0632\u0645\u0627\u0646\u060c \u062d\u062c\u0645 \u0648 \u062a\u0627\u0645\u0628\u0646\u06cc\u0644\u0634\u0627\u0646 \u062f\u0631 \u0647\u0631 \u0635\u0641\u062d\u0647\u200c\u0627\u06cc \u0646\u06af\u0647 \u062f\u0627\u0634\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f. \u062f\u06a9\u0645\u0647\u200c\u06cc \u067e\u062e\u0634 \u0648\u06cc\u062f\u06cc\u0648 \u0631\u0627 \u062f\u0631 \u062a\u0628 \u062c\u062f\u06cc\u062f \u0628\u0627\u0632 \u0645\u06cc\u200c\u06a9\u0646\u062f.',
+      svRemove: '\u0644\u063a\u0648 \u0630\u062e\u06cc\u0631\u0647 ({n})',
+      svRemoveSure: '\u0628\u0631\u0627\u06cc \u062d\u0630\u0641 {n} \u0645\u0648\u0631\u062f \u062f\u0648\u0628\u0627\u0631\u0647 \u0628\u0632\u0646\u06cc\u062f',
+      svTipPlay: '\u067e\u062e\u0634 \u062f\u0631 \u062a\u0628 \u062c\u062f\u06cc\u062f',
+      dlTipSave: '\u0630\u062e\u06cc\u0631\u0647\u200c\u06cc \u0627\u06cc\u0646 \u0648\u06cc\u062f\u06cc\u0648',
+      dlTipSaved: '\u0630\u062e\u06cc\u0631\u0647 \u0634\u062f\u0647 - \u0628\u0631\u0627\u06cc \u062d\u0630\u0641 \u0628\u0632\u0646\u06cc\u062f',
+      stSaved: '{n} \u0648\u06cc\u062f\u06cc\u0648 \u0630\u062e\u06cc\u0631\u0647 \u0634\u062f.',
+      stUnsaved: '{n} \u0648\u06cc\u062f\u06cc\u0648 \u0627\u0632 \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647\u200c\u0647\u0627 \u062d\u0630\u0641 \u0634\u062f.',
+      stSavedFull: '\u0641\u0647\u0631\u0633\u062a \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647\u200c\u0647\u0627 \u067e\u0631 \u0627\u0633\u062a ({n}).',
+      stSvNone: '\u0627\u0648\u0644 \u0686\u0646\u062f \u0648\u06cc\u062f\u06cc\u0648\u06cc \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647 \u0631\u0627 \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646\u06cc\u062f.',
       viaTm: 'Tampermonkey',
-      viaLink: 'لینک مرورگر',
-      viaBlob: 'حافظه‌ی Tampermonkey',
-      viaFetch: 'صفحه',
-      scSave: 'ذخیره‌ی ویدیوهای انتخاب‌شده',
-      scSaved: 'باز / بستن فهرست ذخیره‌شده‌ها',
+      viaLink: '\u0644\u06cc\u0646\u06a9 \u0645\u0631\u0648\u0631\u06af\u0631',
+      viaBlob: '\u062d\u0627\u0641\u0638\u0647\u200c\u06cc Tampermonkey',
+      viaFetch: '\u0635\u0641\u062d\u0647',
+      scSave: '\u0630\u062e\u06cc\u0631\u0647\u200c\u06cc \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647',
+      scSaved: '\u0628\u0627\u0632 / \u0628\u0633\u062a\u0646 \u0641\u0647\u0631\u0633\u062a \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647\u200c\u0647\u0627',
     }
   };
 
@@ -2256,7 +2264,7 @@
 
     const icon = document.createElement('span');
     icon.className = 'shv-placeholder-icon';
-    icon.textContent = entry.kind === 'video' ? (entry.audio ? '♪' : '▶') : '↗';
+    icon.textContent = entry.kind === 'video' ? (entry.audio ? '\u266a' : '\u25b6') : '\u2197';
 
     const label = document.createElement('span');
     label.className = 'shv-placeholder-label';
@@ -4565,7 +4573,7 @@
     else if ((attempt || 0) < 4) window.setTimeout(() => liveTryCapture(rec, (attempt || 0) + 1), 800);
   }
 
-  /** The box shows ▶ until the browser has a frame to show (a waiting or failing row is never an empty box). */
+  /** The box shows \u25b6 until the browser has a frame to show (a waiting or failing row is never an empty box). */
   function liveThumbNode(key, url, host) {
     let rec = liveThumbs.get(key);
     if (!rec) {
@@ -4577,7 +4585,7 @@
       video.setAttribute('playsinline', '');
       video.preload = 'metadata';
       video.crossOrigin = 'anonymous';
-      const glyph = h('span', { class: 'lvg', text: '▶', 'aria-hidden': 'true' });
+      const glyph = h('span', { class: 'lvg', text: '\u25b6', 'aria-hidden': 'true' });
       const box = h('div', { class: 'lvbox' }, glyph, video);
       rec = { key, url, box, video, stage: 'cors', blobUrl: '', began: false, slot: false, dead: false, captured: false, timer: 0 };
       liveThumbs.set(key, rec);
@@ -5810,7 +5818,7 @@
       ref.thumbOf = sig;
       ref.thumb.textContent = '';
       const node = cached ? thumbNode(cached) : (live ? liveThumbNode(item.k, item.u, ref.thumb) : null);
-      if (node) ref.thumb.append(node); else ref.thumb.textContent = '▶';
+      if (node) ref.thumb.append(node); else ref.thumb.textContent = '\u25b6';
       ref.thumb.classList.toggle('has', !!node);
     }
     const known = dlInfo.get(item.k);
@@ -5829,7 +5837,7 @@
   function savedRow(item, n) {
     const info = linkInfo(item.u);
     const on = savedSel.has(item.k);
-    const cb = h('span', { class: 'cb', role: 'checkbox', tabindex: '0', 'aria-label': t('dlTipSelect'), 'aria-checked': String(on), 'data-on': on ? '1' : '0', text: '✓' });
+    const cb = h('span', { class: 'cb', role: 'checkbox', tabindex: '0', 'aria-label': t('dlTipSelect'), 'aria-checked': String(on), 'data-on': on ? '1' : '0', text: '\u2713' });
     const thumb = h('div', { class: 'dlth', 'aria-hidden': 'true' });
     const dur = h('span', { class: 'dlchip unk', title: t('dlChipDuration'), text: '--:--' });
     const size = h('span', { class: 'dlchip unk', title: t('dlChipSize'), text: '-- MB' });
@@ -5956,7 +5964,7 @@
     svUI.btnRetry.style.display = 'none';
 
     f.append(h('div', { class: 'dlbar' },
-      h('div', { class: 'svtop' }, h('button', { class: 'btn', type: 'button', text: '← ' + t('svBack'), onclick: closeSaved }), svUI.count),
+      h('div', { class: 'svtop' }, h('button', { class: 'btn', type: 'button', text: '\u2190 ' + t('svBack'), onclick: closeSaved }), svUI.count),
       h('div', { class: 'dlbtns' },
         h('button', { class: 'btn', type: 'button', text: t('dlSelectAll'), onclick: () => setAllSavedSelected(true) }),
         h('button', { class: 'btn', type: 'button', text: t('dlDeselectAll'), onclick: () => setAllSavedSelected(false) }),
@@ -6227,14 +6235,14 @@
       ref.thumbOf = sig;
       ref.thumb.textContent = '';
       const node = cached ? thumbNode(cached) : (live ? liveThumbNode(rec.key, rec.url, ref.thumb) : null);
-      if (node) ref.thumb.append(node); else ref.thumb.textContent = '▶';
+      if (node) ref.thumb.append(node); else ref.thumb.textContent = '\u25b6';
       ref.thumb.classList.toggle('has', !!node);    // a real thumbnail decides its own height (full picture, real ratio)
     }
 
     const known = dlInfo.get(rec.key);
     const running = !!(known && known.state === 'run');
     const setChip = (chip, text, empty) => {
-      const value = text || (running ? '…' : empty);
+      const value = text || (running ? '\u2026' : empty);
       if (chip.textContent !== value) chip.textContent = value;
       chip.classList.toggle('unk', !text);
     };
@@ -6248,7 +6256,7 @@
     const on = selection.has(rec.key);
 
     const cb = h('span', { class: 'cb', role: 'checkbox', tabindex: '0', 'aria-label': t('dlTipSelect'),
-      'aria-checked': String(on), 'data-on': on ? '1' : '0', text: '✓' });
+      'aria-checked': String(on), 'data-on': on ? '1' : '0', text: '\u2713' });
 
     const thumb = h('div', { class: 'dlth', 'aria-hidden': 'true' });
     // duration + size are ALWAYS part of the row: a dash placeholder until the real value is known
@@ -6746,7 +6754,7 @@
   function checkRow(key, label, desc, options) {
     const o = options || {};
     const checked = o.checked !== undefined ? o.checked : !!settings[key];
-    const box = h('span', { class: 'cb', 'aria-hidden': 'true', 'data-on': checked ? '1' : '0', text: '✓' });
+    const box = h('span', { class: 'cb', 'aria-hidden': 'true', 'data-on': checked ? '1' : '0', text: '\u2713' });
     const row = h('div', { class: 'row' + (o.dim ? ' dim' : ''), role: 'checkbox', tabindex: '0', 'aria-checked': String(checked) },
       h('div', { class: 'tx' }, h('b', { text: label }), desc ? h('small', { text: desc }) : null), box);
     activate(row, () => (o.onToggle ? o.onToggle(!checked) : setOpt(key, !settings[key])));
@@ -6888,7 +6896,7 @@
     const f = document.createDocumentFragment();
 
     f.append(section(t('secLang'), h('div', { class: 'pad' },
-      segment(t('lang'), settings.lang, [['en', 'English'], ['fa', 'فارسی']], v => setOpt('lang', v)))));
+      segment(t('lang'), settings.lang, [['en', 'English'], ['fa', '\u0641\u0627\u0631\u0633\u06cc']], v => setOpt('lang', v)))));
 
     const range = h('input', { type: 'range', min: '0.3', max: '1', step: '0.05', value: String(settings.idle),
       oninput: event => { settings.idle = Number(event.target.value); applyUITheme(); },
@@ -6983,7 +6991,7 @@
     for (const k of ['--ac', '--ac2', '--bg', '--bg2', '--fg', '--bd', '--card']) pv.style.setProperty(k, tk[k]);
     return h('button', { class: 'tbox', type: 'button', 'data-skin': sk.id, 'data-mode': mode, 'aria-pressed': String(on), 'aria-label': name, title: name,
       onclick: () => { if (settings.skin !== sk.id) setOpt('skin', sk.id); } },
-      h('span', { class: 'tsq' }, pv, on ? h('span', { class: 'tck', text: '✓' }) : null),
+      h('span', { class: 'tsq' }, pv, on ? h('span', { class: 'tck', text: '\u2713' }) : null),
       h('span', { class: 'tnm', text: name }));
   }
 
@@ -6999,13 +7007,13 @@
     const presets = Object.keys(SKINS).map(id => SKINS[id]).filter(x => x.group === 'classic').map(x => x.accent);
     const row = h('div', { class: 'adots' });
     const sk = currentSkin();
-    const auto = h('button', { class: 'adot auto', type: 'button', 'aria-pressed': String(!cur), 'aria-label': t('accentAuto'), title: t('accentAuto'), text: cur ? '' : '✓',
+    const auto = h('button', { class: 'adot auto', type: 'button', 'aria-pressed': String(!cur), 'aria-label': t('accentAuto'), title: t('accentAuto'), text: cur ? '' : '\u2713',
       onclick: () => { if (cur) setOpt('accentOverride', ''); } });
     auto.style.setProperty('background', 'linear-gradient(135deg, ' + sk.accent + ' 50%, ' + (sk.accent2 || sk.accent) + ' 50%)');
     row.append(auto);
     for (const color of presets) {
       const on = cur === color.toLowerCase();
-      const dot = h('button', { class: 'adot', type: 'button', 'aria-pressed': String(on), 'aria-label': color, title: color, text: on ? '✓' : '',
+      const dot = h('button', { class: 'adot', type: 'button', 'aria-pressed': String(on), 'aria-label': color, title: color, text: on ? '\u2713' : '',
         onclick: () => { if (!on) setOpt('accentOverride', color); } });
       dot.style.setProperty('background', color);
       row.append(dot);
@@ -7013,7 +7021,7 @@
     const isCustom = !!cur && !presets.some(c => c.toLowerCase() === cur);
     const input = h('input', { type: 'color', class: 'cin', 'aria-label': t('accentCustom'), value: cur || sk.accent,
       onchange: event => { const v = String(event.target.value || '').toLowerCase(); if (/^#[0-9a-f]{6}$/.test(v) && v !== cur) setOpt('accentOverride', v); } });
-    const custom = h('label', { class: 'adot cust', 'aria-pressed': String(isCustom), title: t('accentCustom') }, isCustom ? '✓' : '+', input);
+    const custom = h('label', { class: 'adot cust', 'aria-pressed': String(isCustom), title: t('accentCustom') }, isCustom ? '\u2713' : '+', input);
     if (isCustom) custom.style.setProperty('background', cur);
     row.append(custom);
     return section(t('secAccent'), row);
@@ -7093,7 +7101,7 @@
       pendingFrames: stats.pendingFrames, activeFrames: stats.activeFrames,
       popups: state.popupsBlocked, resources: stats.resources === null ? '-' : stats.resources,
       cleanedEntries: stats.cleanedEntries, detachedEntries: stats.detachedEntries,
-      probeStat: state.probeCount ? `${state.probeCount} · ${formatSize(state.probeBytes) || '0 KB'}` : '0'
+      probeStat: state.probeCount ? `${state.probeCount} \u00b7 ${formatSize(state.probeBytes) || '0 KB'}` : '0'
     };
     ui.body.querySelectorAll('[data-k]').forEach(node => {
       const value = values[node.getAttribute('data-k')];
@@ -7223,14 +7231,14 @@
 
     const root = h('div', { class: 'root' });
     const badge = h('span', { class: 'badge' });
-    const fab = h('button', { class: 'fab ' + (settings.side === 'left' ? 'l' : 'r'), type: 'button' }, '⚡', badge);
+    const fab = h('button', { class: 'fab ' + (settings.side === 'left' ? 'l' : 'r'), type: 'button' }, '\u26a1', badge);
     const scrim = h('div', { class: 'scrim', onclick: () => toggleSheet(false) });
-    const close = h('button', { class: 'x', type: 'button', text: '✕', onclick: () => toggleSheet(false) });
+    const close = h('button', { class: 'x', type: 'button', text: '\u2715', onclick: () => toggleSheet(false) });
     const subtitle = h('small');
     const headSwitch = h('span', { class: 'sw', role: 'switch', tabindex: '0', 'data-on': '1' });
     activate(headSwitch, () => setOpt('enabled', !settings.enabled));
     const head = h('div', { class: 'head' },
-      h('div', { class: 'logo', text: '⚡' }),
+      h('div', { class: 'logo', text: '\u26a1' }),
       h('div', { class: 'ttl' }, 'Shahvani', subtitle),
       headSwitch, close);
     const tabs = h('div', { class: 'tabs', role: 'tablist' });

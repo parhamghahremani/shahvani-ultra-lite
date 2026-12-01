@@ -4,7 +4,7 @@ Tampermonkey userscript for shahvani.com — performance-focused tap-to-load med
 
 **Author:** parham  
 **Homepage:** https://github.com/parhamghahremani  
-**Version:** 3.7.2
+**Version:** 3.7.3
 
 ## Features
 
@@ -149,6 +149,7 @@ Access via panel (FAB button ⚡ bottom-right) or edit directly in DevTools cons
 
 | Version | Date | Key Changes |
 |---------|------|-------------|
+| **3.7.3** | 2026-12-01 | Fix: garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as `\uXXXX` escapes |
 | **3.7.2** | 2026-12-01 | Readability: light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors |
 | **3.7.1** | 2026-11-30 | Themed scrollbars: per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware), Reduce Motion support, browser fallback toggle, text area scrollbars |
 | **3.7.0** | 2026-11-30 | Theme system: new Theme tab with registry-based engine, 6 special themes + 8 classic colors, Light/Dark/System in Theme tab, themes restyle menu + lock cards, single registerSkin block for new themes |

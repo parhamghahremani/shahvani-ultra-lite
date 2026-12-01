@@ -1,5 +1,28 @@
 # Changelog
 
+## [3.7.3] - 2026-12-01 — Fix: garbled text and icons on some Android phones
+
+### Fixed
+- **Menu text and icons shown as unreadable letters** (Persian and English, the lightning-bolt button too) on some phones.
+  - Cause: the script file contained raw UTF-8 text (Persian words, the lightning bolt, check marks, arrows). When a browser reads an unlabeled script file it guesses the encoding from the phone's language. On a Persian-locale Firefox for Android the guess can be an Arabic-script legacy encoding (windows-1256), so every non-ASCII character was decoded wrongly: the bolt became a few letters and the Persian text became nonsense. It happens when the script is installed from a file or link; it did not happen on the phone that got the script by editing an existing install (pasted text is already decoded).
+  - Fix: the whole source is now **100% ASCII**. Every Persian letter, icon and symbol is written as a `\uXXXX` escape, so it reads the same under any encoding (UTF-8, windows-1252, windows-1256, ...).
+  - Reproduced and checked: the 3.7.2 file loaded as windows-1256 or windows-1252 showed garbled text; the 3.7.3 file shows the same correct text under all three decodings.
+  - Verified that nothing else changed: 3,328 strings, 88 template literals and 38 regular expressions are identical to 3.7.2 (AST comparison; regular expressions compared on all 65,536 BMP characters). Menu, themes, scrollbar and accent color behave as before.
+
+### Notes
+- A comment right under the metadata block explains this, because a future edit that pastes raw Persian text into the file would bring the bug back. New non-ASCII text must be written as `\uXXXX`.
+- If a phone still shows garbled text after updating, remove the script completely in Tampermonkey and install 3.7.3 again (an old copy can stay cached).
+
+---
+
+## خلاصهٔ فارسی (۳٫۷٫۳)
+- مشکل «حروف و آیکون‌های ناخوانا» روی بعضی گوشی‌ها رفع شد: فایل اسکریپت متن خام UTF-8 داشت و فایرفاکس اندروید با زبان فارسی گاهی رمزگذاری را اشتباه (ویندوز-۱۲۵۶) حدس می‌زد؛ در نتیجه ⚡ و فارسی به حروف بی‌معنی تبدیل می‌شد.
+- حالا کل فایل فقط ASCII است و همهٔ حروف و آیکون‌ها با `\uXXXX` نوشته شده‌اند، پس با هر رمزگذاری یکسان خوانده می‌شود.
+- هیچ رفتار دیگری تغییر نکرده است (۳٬۳۲۸ رشته، ۸۸ قالب و ۳۸ عبارت باقاعده با نسخهٔ قبل یکسان‌اند).
+- اگر بعد از به‌روزرسانی هنوز ناخوانا بود: اسکریپت را کامل از Tampermonkey حذف و ۳٫۷٫۳ را دوباره نصب کن.
+
+---
+
 ## [3.7.2] - 2026-12-01 — Readability, light/dark versions of every theme, custom accent
 
 ### Added

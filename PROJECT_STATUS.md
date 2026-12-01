@@ -1,8 +1,8 @@
 # Project Status — Shahvani Ultra Lite
 
 **Last Updated**: 2026-12-01  
-**Current Version**: 3.7.2 (readability, light/dark themes, custom accent)  
-**Git Commit**: Working tree has v3.7.2 integrated, uncommited  
+**Current Version**: 3.7.3 (fix: garbled text/icons on some Android phones)  
+**Git Commit**: Working tree has v3.7.3 integrated, uncommited  
 **GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, pushed 2026-11-30)
 
 ---
@@ -11,7 +11,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.7.2 | 2026-12-01 | **Current** | Readability: light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors |
+| 3.7.3 | 2026-12-01 | **Current** | Fix: garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as `\uXXXX` escapes, survives any encoding (UTF-8, windows-1252, windows-1256) |
+| 3.7.2 | 2026-12-01 | Archived | Readability: light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors |
 | 3.7.1 | 2026-11-30 | Archived | Themed scrollbars: per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware), Reduce Motion support, browser fallback toggle, text area scrollbars, theme registry `sb` field |
 | 3.7.0 | 2026-11-30 | Archived | Theme system: new Theme tab with registry-based engine, 6 special themes (Aurora Glass, Neon Terminal, Neo-Brutal Pop, Lapis & Gold, Synthwave, Candy Clay), 8 classic colors, Light/Dark/System selector moved to Theme tab, themes restyle menu + lock cards, reduce motion disables heavy effects, single-registerSkin block for new themes |
 | 3.6.7 | 2026-11-29 | Archived | Bug fixes & reliability: savedFlush mutex (multi-tab), canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety, **holdBlocksPlay userActivation fix (Issue 1)**, **Android thumbnail rescue: queueRescue unblocked + 3-stage cors/blob/plain fallback in rescueJob (Issue 2)** |
@@ -47,7 +48,7 @@
 ## File Inventory
 
 ### Source
-- `src/shahvani-ultra-lite.user.js` — **v3.7.2** (~365KB)
+- `src/shahvani-ultra-lite.user.js` — **v3.7.3** (~390KB)
 
 ### Version Archives (`versions/`)
 | File | Size | Date |
@@ -75,13 +76,14 @@
 | v3.7.0.user.js | ~344KB | 2026-11-30 |
 | v3.7.1.user.js | ~353KB | 2026-11-30 |
 | v3.7.2.user.js | ~365KB | 2026-12-01 |
+| v3.7.3.user.js | ~390KB | 2026-12-01 |
 
 ### Backups (`backups/`)
 | Type | Files | Verified |
 |------|-------|----------|
-| Releases (ZIP) | v3.5.0–v3.7.2 | ✅ SHA256 recorded |
-| Git Bundles | v3.5.1–v3.7.2 | ✅ `git bundle verify` OK |
-| Pre-Change | v3.5.0–v3.7.1 | ✅ |
+| Releases (ZIP) | v3.5.0–v3.7.3 | ✅ SHA256 recorded |
+| Git Bundles | v3.5.1–v3.7.3 | ✅ `git bundle verify` OK |
+| Pre-Change | v3.5.0–v3.7.2 | ✅ |
 | Manifest | BACKUP_MANIFEST.md | ✅ Complete |
 | v3.6.0 | complete | ✅ |
 | v3.6.1 | complete | ✅ |
@@ -94,6 +96,7 @@
 | v3.7.0 | complete | ✅ SHA256: 9BDC0B16ABB91E66FC9EB4C8005A30EFE160B5D3E5609DD9968CE21A68E16B03 |
 | v3.7.1 | complete | ✅ SHA256: F3DEB6B8B096B7CF8D3AD3355D1D7B0EB1AE75158A506DB2D4F533F26A8A0C5D |
 | v3.7.2 | complete | ✅ SHA256: 183823F84D4341FF880F29B24362EDF7B3373E1FE59415E09398567A5617CB00 |
+| v3.7.3 | complete | ✅ SHA256: C7DFCF07CFAF79E35DAFCEBDE33BDFF1DDA319E2C7DF8960714833B1696236F0 |
 
 ### Documentation (`docs/`)
 | File | Status |
@@ -114,8 +117,8 @@
 |------|--------|
 | CLAUDE.md | ✅ Created |
 | .gitignore | ✅ Created |
-| package.json | ✅ v3.7.2 |
-| README.md | ✅ v3.7.2 |
+| package.json | ✅ v3.7.3 |
+| README.md | ✅ v3.7.3 |
 | playwright.config.js | ✅ Exists |
 | .claude/launch.json | ✅ Exists |
 
@@ -130,8 +133,8 @@ Your branch is up to date with 'origin/main'.
 nothing to commit, working tree clean
 ```
 
-**Last commit**: `b172015` — "v3.7.1: Themed scrollbars — per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware), Reduce Motion support, browser fallback toggle, text area scrollbars, theme registry sb field"
-**Tag**: `v3.7.1` (points to b172015)
+**Last commit**: `3c48dd7` — "v3.7.2: Readability — light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors"
+**Tag**: `v3.7.2` (points to 3c48dd7)
 
 ---
 
@@ -139,9 +142,9 @@ nothing to commit, working tree clean
 
 | Test | Status | Notes |
 |------|--------|-------|
-| Syntax check (`node --check`) | ✅ Pass | v3.7.2 |
+| Syntax check (`node --check`) | ✅ Pass | v3.7.3 |
 | Build (`node build.js`) | ⏳ Skipped | build.js removed from cleanup |
-| Manual test (Firefox + TM) | ✅ Pass | v3.7.2 readability themes verified by user |
+| Manual test (Firefox + TM) | ✅ Pass | v3.7.3 ASCII encoding fix verified by user |
 | Probe auto mode | ✅ Pass | Range requests only, no video download |
 | Cache persistence | ✅ Pass | Size/duration from IndexedDB on revisit |
 | Numbering stability | ✅ Pass | No duplicates from app-forum-topic |
@@ -195,15 +198,15 @@ nothing to commit, working tree clean
 
 ## Next Steps
 
-1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check v3.7.2)
-2. ✅ Create pre-change backup of v3.7.1 in `backups/pre-change/shahvani-ultra-lite.v3.7.1.user.js`
-3. ✅ Create release ZIP backup in `backups/releases/v3.7.2.user.js.zip` with SHA256 (183823F84D4341FF880F29B24362EDF7B3373E1FE59415E09398567A5617CB00)
-4. ✅ Create git bundle in `backups/git-bundles/v3.7.2.bundle` and verify
+1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check v3.7.3)
+2. ✅ Create pre-change backup of v3.7.2 in `backups/pre-change/shahvani-ultra-lite.v3.7.2.user.js`
+3. ✅ Create release ZIP backup in `backups/releases/v3.7.3.user.js.zip` with SHA256 (C7DFCF07CFAF79E35DAFCEBDE33BDFF1DDA319E2C7DF8960714833B1696236F0)
+4. ✅ Create git bundle in `backups/git-bundles/v3.7.3.bundle` and verify
 5. ✅ Update `BACKUP_MANIFEST.md` and `PROJECT_STATUS.md`
-6. ✅ Manual test on shahvani.com (Firefox + Tampermonkey) — v3.7.2 readability themes verified by user
-7. `git add . && git commit -m "v3.7.2: Readability — light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors" && git tag v3.7.2`
+6. ✅ Manual test on shahvani.com (Firefox + Tampermonkey) — v3.7.3 ASCII encoding fix verified by user
+7. `git add . && git commit -m "v3.7.3: Fix garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as \uXXXX escapes" && git tag v3.7.3`
 8. Push to GitHub (pending user approval)
 
 ---
 
-**v3.7.2 INTEGRATED** — All steps complete except Git push: syntax check ✅, pre-change backup ✅, release ZIP (SHA256: 183823F84D4341FF880F29B24362EDF7B3373E1FE59415E09398567A5617CB00) ✅, git bundle ✅, BACKUP_MANIFEST.md ✅, PROJECT_STATUS.md ✅, package.json ✅, versions/v3.7.2.user.js ✅, manual test ✅. Awaiting user approval for commit + push.
+**v3.7.3 INTEGRATED** — All steps complete except Git push: syntax check ✅, pre-change backup ✅, release ZIP (SHA256: C7DFCF07CFAF79E35DAFCEBDE33BDFF1DDA319E2C7DF8960714833B1696236F0) ✅, git bundle ✅, BACKUP_MANIFEST.md ✅, PROJECT_STATUS.md ✅, package.json ✅, versions/v3.7.3.user.js ✅, manual test ✅. Awaiting user approval for commit + push.
