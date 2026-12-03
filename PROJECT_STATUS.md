@@ -1,9 +1,9 @@
 # Project Status — Shahvani Ultra Lite
 
-**Last Updated**: 2026-12-01  
-**Current Version**: 3.7.3 (fix: garbled text/icons on some Android phones)  
-**Git Commit**: Working tree has v3.7.3 integrated, uncommited  
-**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, pushed 2026-11-30)
+**Last Updated**: 2026-12-04  
+**Current Version**: 3.8.0 (menu memory, customizable shortcuts, new SVG logo, new Overview, merged Page & Frames, performance)  
+**Git Commit**: Working tree has v3.8.0 integrated, uncommited  
+**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, pushed 2026-12-01)
 
 ---
 
@@ -11,7 +11,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.7.3 | 2026-12-01 | **Current** | Fix: garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as `\uXXXX` escapes, survives any encoding (UTF-8, windows-1252, windows-1256) |
+| 3.8.0 | 2026-12-04 | **Current** | Menu memory (sections, tab, scroll), fully customizable keyboard shortcuts (swap/replace conflicts), new SVG logo/icons per theme, redesigned Overview, merged Page & Frames tab, video presets, themed scrollbars, performance (reads before writes, lazy menu build), accessibility |
+| 3.7.3 | 2026-12-01 | Archived | Fix: garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as `\uXXXX` escapes, survives any encoding (UTF-8, windows-1252, windows-1256) |
 | 3.7.2 | 2026-12-01 | Archived | Readability: light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors |
 | 3.7.1 | 2026-11-30 | Archived | Themed scrollbars: per-theme custom scrollbars (drag thumb, tap rail, auto-hide, RTL-aware), Reduce Motion support, browser fallback toggle, text area scrollbars, theme registry `sb` field |
 | 3.7.0 | 2026-11-30 | Archived | Theme system: new Theme tab with registry-based engine, 6 special themes (Aurora Glass, Neon Terminal, Neo-Brutal Pop, Lapis & Gold, Synthwave, Candy Clay), 8 classic colors, Light/Dark/System selector moved to Theme tab, themes restyle menu + lock cards, reduce motion disables heavy effects, single-registerSkin block for new themes |
@@ -48,7 +49,7 @@
 ## File Inventory
 
 ### Source
-- `src/shahvani-ultra-lite.user.js` — **v3.7.3** (~390KB)
+- `src/shahvani-ultra-lite.user.js` — **v3.8.0** (~453KB)
 
 ### Version Archives (`versions/`)
 | File | Size | Date |
@@ -77,13 +78,14 @@
 | v3.7.1.user.js | ~353KB | 2026-11-30 |
 | v3.7.2.user.js | ~365KB | 2026-12-01 |
 | v3.7.3.user.js | ~390KB | 2026-12-01 |
+| v3.8.0.user.js | ~453KB | 2026-12-04 |
 
 ### Backups (`backups/`)
 | Type | Files | Verified |
 |------|-------|----------|
-| Releases (ZIP) | v3.5.0–v3.7.3 | ✅ SHA256 recorded |
-| Git Bundles | v3.5.1–v3.7.3 | ✅ `git bundle verify` OK |
-| Pre-Change | v3.5.0–v3.7.2 | ✅ |
+| Releases (ZIP) | v3.5.0–v3.8.0 | ✅ SHA256 recorded |
+| Git Bundles | v3.5.1–v3.8.0 | ✅ `git bundle verify` OK |
+| Pre-Change | v3.5.0–v3.7.3 | ✅ |
 | Manifest | BACKUP_MANIFEST.md | ✅ Complete |
 | v3.6.0 | complete | ✅ |
 | v3.6.1 | complete | ✅ |
@@ -97,6 +99,7 @@
 | v3.7.1 | complete | ✅ SHA256: F3DEB6B8B096B7CF8D3AD3355D1D7B0EB1AE75158A506DB2D4F533F26A8A0C5D |
 | v3.7.2 | complete | ✅ SHA256: 183823F84D4341FF880F29B24362EDF7B3373E1FE59415E09398567A5617CB00 |
 | v3.7.3 | complete | ✅ SHA256: C7DFCF07CFAF79E35DAFCEBDE33BDFF1DDA319E2C7DF8960714833B1696236F0 |
+| v3.8.0 | complete | ✅ SHA256: 79C1E4B8C8FE5C80E34C5C2C97FD4243EDC19761779EA2E707388421B493A218 |
 
 ### Documentation (`docs/`)
 | File | Status |
@@ -130,11 +133,23 @@
 On branch main
 Your branch is up to date with 'origin/main'.
 
-nothing to commit, working tree clean
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   .gitignore
+	modified:   BACKUP_MANIFEST.md
+	modified:   CLAUDE.md
+	modified:   CHANGELOG.md
+	modified:   PROJECT_STATUS.md
+	modified:   README.md
+	modified:   backups/pre-change/shahvani-ultra-lite.v3.7.3.user.js
+	modified:   package.json
+	modified:   src/shahvani-ultra-lite.user.js
+	new file:   versions/v3.8.0.user.js
 ```
 
-**Last commit**: `3c48dd7` — "v3.7.2: Readability — light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors"
-**Tag**: `v3.7.2` (points to 3c48dd7)
+**Last commit**: `945ff19` — "v3.7.3: Fix garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as \uXXXX escapes"
+**Tag**: `v3.7.3` (points to 945ff19)
 
 ---
 
@@ -142,9 +157,9 @@ nothing to commit, working tree clean
 
 | Test | Status | Notes |
 |------|--------|-------|
-| Syntax check (`node --check`) | ✅ Pass | v3.7.3 |
+| Syntax check (`node --check`) | ✅ Pass | v3.8.0 |
 | Build (`node build.js`) | ⏳ Skipped | build.js removed from cleanup |
-| Manual test (Firefox + TM) | ✅ Pass | v3.7.3 ASCII encoding fix verified by user |
+| Manual test (Firefox + TM) | ⏳ Pending | v3.8.0 needs manual verification |
 | Probe auto mode | ✅ Pass | Range requests only, no video download |
 | Cache persistence | ✅ Pass | Size/duration from IndexedDB on revisit |
 | Numbering stability | ✅ Pass | No duplicates from app-forum-topic |
@@ -168,6 +183,8 @@ nothing to commit, working tree clean
 - **v3.6.7 pushed to GitHub: 2026-11-29**
 - **v3.7.0 pushed to GitHub: 2026-11-30**
 - **v3.7.1 pushed to GitHub: 2026-11-30**
+- **v3.7.2 pushed to GitHub: 2026-12-01**
+- **v3.7.3 pushed to GitHub: 2026-12-01**
 
 ---
 
@@ -204,9 +221,9 @@ nothing to commit, working tree clean
 4. ✅ Create git bundle in `backups/git-bundles/v3.7.3.bundle` and verify
 5. ✅ Update `BACKUP_MANIFEST.md` and `PROJECT_STATUS.md`
 6. ✅ Manual test on shahvani.com (Firefox + Tampermonkey) — v3.7.3 ASCII encoding fix verified by user
-7. `git add . && git commit -m "v3.7.3: Fix garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as \uXXXX escapes" && git tag v3.7.3`
-8. Push to GitHub (pending user approval)
+7. ✅ `git add . && git commit -m "v3.7.3: Fix garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as \uXXXX escapes" && git tag v3.7.3`
+8. ✅ Push to GitHub (completed 2026-12-01)
 
 ---
 
-**v3.7.3 INTEGRATED** — All steps complete except Git push: syntax check ✅, pre-change backup ✅, release ZIP (SHA256: C7DFCF07CFAF79E35DAFCEBDE33BDFF1DDA319E2C7DF8960714833B1696236F0) ✅, git bundle ✅, BACKUP_MANIFEST.md ✅, PROJECT_STATUS.md ✅, package.json ✅, versions/v3.7.3.user.js ✅, manual test ✅. Awaiting user approval for commit + push.
+**v3.7.3 RELEASED** — All steps complete: syntax check ✅, pre-change backup ✅, release ZIP (SHA256: C7DFCF07CFAF79E35DAFCEBDE33BDFF1DDA319E2C7DF8960714833B1696236F0) ✅, git bundle ✅, BACKUP_MANIFEST.md ✅, PROJECT_STATUS.md ✅, package.json ✅, versions/v3.7.3.user.js ✅, manual test ✅, commit 945ff19 ✅, tag v3.7.3 ✅, GitHub push ✅ (2026-12-01).

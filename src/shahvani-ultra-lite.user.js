@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.7.3
-// @description  Shahvani Ultra Lite 3.7.3: tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
+// @version      3.8.0
+// @description  Shahvani Ultra Lite 3.8.0: custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
+// @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzAwZDRhYSIgZD0iTTEyIDIgNCA1LjJ2Ni4yYzAgNC44IDMuNCA4LjYgOCAxMC42IDQuNi0yIDgtNS44IDgtMTAuNlY1LjJMMTIgMnoiLz48cGF0aCBmaWxsPSIjMGExYTE4IiBkPSJNMTMuNCA2LjIgOCAxMy40aDMuNGwtLjkgNC40IDUuNS03LjJoLTMuNWwuOS00LjR6Ii8+PC9zdmc+
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
 // @match        *://shahvani.com/*
@@ -14,7 +15,6 @@
 // @connect      up.shahvani.com
 // @connect      shahvani.com
 // @connect      *
-// @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgMTI4IDEyOCIgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiPjxkZWZzPjxyYWRpYWxHcmFkaWVudCBpZD0ib3JiIiBjeD0iMC40IiBjeT0iMC4zIiByPSIwLjk1Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzYTE0NjYiLz48c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiMxNzBhM2EiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwNjAyMTMiLz48L3JhZGlhbEdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icmVkIiB4MT0iMC4xNSIgeTE9IjAiIHgyPSIwLjgiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZjdhOTIiLz48c3RvcCBvZmZzZXQ9IjAuNCIgc3RvcC1jb2xvcj0iI2ZmMWY1NSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2IwMDAyZSIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJzaWRlIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOGEwYTJhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNDYwNDFhIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9InJpbmdnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmM2IwIi8+PHN0b3Agb2Zmc2V0PSIwLjUiIHN0b3AtY29sb3I9IiNmZmM4M2QiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZjlhMWYiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iZWRnZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmN2FiOCIvPjxzdG9wIG9mZnNldD0iMC41IiBzdG9wLWNvbG9yPSIjOGI1Y2Y2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjJkM2VlIi8+PC9saW5lYXJHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9InNwZWMiIGN4PSIwLjUiIGN5PSIwLjUiIHI9IjAuNSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAuOTUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+PGZpbHRlciBpZD0iYmx1ciIgeD0iLTMwJSIgeT0iLTMwJSIgd2lkdGg9IjE2MCUiIGhlaWdodD0iMTYwJSI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iMy41Ii8+PC9maWx0ZXI+PGZpbHRlciBpZD0iYmx1cjUiIHg9Ii0zMCUiIHk9Ii0zMCUiIHdpZHRoPSIxNjAlIiBoZWlnaHQ9IjE2MCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjUiLz48L2ZpbHRlcj48ZmlsdGVyIGlkPSJibHVyMTAiIHg9Ii02MCUiIHk9Ii02MCUiIHdpZHRoPSIyMjAlIiBoZWlnaHQ9IjIyMCUiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjEwIi8+PC9maWx0ZXI+PGZpbHRlciBpZD0iZ2xvdyIgeD0iLTQwJSIgeT0iLTQwJSIgd2lkdGg9IjE4MCUiIGhlaWdodD0iMTgwJSI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iMS44IiByZXN1bHQ9ImIiLz48ZmVNZXJnZT48ZmVNZXJnZU5vZGUgaW49ImIiLz48ZmVNZXJnZU5vZGUgaW49IlNvdXJjZUdyYXBoaWMiLz48L2ZlTWVyZ2U+PC9maWx0ZXI+PGNsaXBQYXRoIGlkPSJvY2xpcCI+PGNpcmNsZSBjeD0iNjQiIGN5PSI2NCIgcj0iNTYiLz48L2NsaXBQYXRoPjxwYXRoIGlkPSJoZWFydCIgZD0iTTY0IDExNiBDMTYgODQgNiA1NCA2IDM4IEM2IDIyIDE4IDEwIDM0IDEwIEM0NyAxMCA1OCAxNyA2NCAyOSBDNzAgMTcgODEgMTAgOTQgMTAgQzExMCAxMCAxMjIgMjIgMTIyIDM4IEMxMjIgNTQgMTEyIDg0IDY0IDExNiBaIi8+PGNsaXBQYXRoIGlkPSJoY2xpcCI+PHVzZSB4bGluazpocmVmPSIjaGVhcnQiIGhyZWY9IiNoZWFydCIvPjwvY2xpcFBhdGg+PHBhdGggaWQ9InN0YXIiIGQ9Ik0wIC02IEwxLjYgLTEuNiBMNiAwIEwxLjYgMS42IEwwIDYgTC0xLjYgMS42IEwtNiAwIEwtMS42IC0xLjYgWiIvPjxwYXRoIGlkPSJtaW5pIiBkPSJNMCA2IEMtOSAtMSAtNiAtNyAwIC0zIEM2IC03IDkgLTEgMCA2IFoiLz48ZyBpZD0iZ3NoIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik01MiA2MiBDNDcgNTQgMjYgNTQgMjYgNjUgQzI2IDc2IDUyIDcyIDUyIDgzIEM1MiA5NCAzMCA5NCAyNCA4NiIvPjxwYXRoIGQ9Ik02OCAzMCBWOTIiLz48cGF0aCBkPSJNNjggNzIgQzY4IDYwIDc3IDU1IDg1IDU1IEM5NCA1NSAxMDAgNjEgMTAwIDcxIFY5MiIvPjwvZz48L2RlZnM+PGVsbGlwc2UgY3g9IjY0IiBjeT0iMTIzIiByeD0iMzQiIHJ5PSI0IiBmaWxsPSIjMDAwIiBvcGFjaXR5PSIwLjU1IiBmaWx0ZXI9InVybCgjYmx1cikiLz48Y2lyY2xlIGN4PSI2NCIgY3k9IjY0IiByPSI1NiIgZmlsbD0idXJsKCNvcmIpIi8+PGcgY2xpcC1wYXRoPSJ1cmwoI29jbGlwKSI+PGNpcmNsZSBjeD0iMjYiIGN5PSIyOCIgcj0iMzIiIGZpbGw9IiNjMDI2ZDMiIG9wYWNpdHk9IjAuNDUiIGZpbHRlcj0idXJsKCNibHVyMTApIi8+PGNpcmNsZSBjeD0iMTA2IiBjeT0iMTAyIiByPSIzNCIgZmlsbD0iIzI1NjNlYiIgb3BhY2l0eT0iMC41IiBmaWx0ZXI9InVybCgjYmx1cjEwKSIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjI0IiByPSIyMiIgZmlsbD0iI2ZmMmQ3NSIgb3BhY2l0eT0iMC4zMCIgZmlsdGVyPSJ1cmwoI2JsdXIxMCkiLz48ZyBmaWxsPSIjZmZmIj48Y2lyY2xlIGN4PSIyMCIgY3k9IjUwIiByPSIxLjIiIG9wYWNpdHk9IjAuOSIvPjxjaXJjbGUgY3g9IjM0IiBjeT0iMTYiIHI9IjEiIG9wYWNpdHk9IjAuOCIvPjxjaXJjbGUgY3g9IjUyIiBjeT0iMTAiIHI9IjAuOSIgb3BhY2l0eT0iMC43Ii8+PGNpcmNsZSBjeD0iODYiIGN5PSIxMiIgcj0iMS4yIiBvcGFjaXR5PSIwLjkiLz48Y2lyY2xlIGN4PSIxMTIiIGN5PSI0MCIgcj0iMSIgb3BhY2l0eT0iMC44Ii8+PGNpcmNsZSBjeD0iMTE2IiBjeT0iNzAiIHI9IjEuMyIgb3BhY2l0eT0iMC43Ii8+PGNpcmNsZSBjeD0iMTIiIGN5PSI4MiIgcj0iMSIgb3BhY2l0eT0iMC43Ii8+PGNpcmNsZSBjeD0iMzAiIGN5PSIxMDgiIHI9IjEuMiIgb3BhY2l0eT0iMC44Ii8+PGNpcmNsZSBjeD0iNjQiIGN5PSIxMTgiIHI9IjAuOSIgb3BhY2l0eT0iMC42Ii8+PGNpcmNsZSBjeD0iOTYiIGN5PSIxMTIiIHI9IjEiIG9wYWNpdHk9IjAuOCIvPjxjaXJjbGUgY3g9IjQ0IiBjeT0iMTEyIiByPSIwLjgiIG9wYWNpdHk9IjAuNiIvPjxjaXJjbGUgY3g9IjEwOCIgY3k9IjE2IiByPSIwLjkiIG9wYWNpdHk9IjAuNyIvPjwvZz48L2c+PGNpcmNsZSBjeD0iNjQiIGN5PSI2NCIgcj0iNTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNlZGdlKSIgc3Ryb2tlLXdpZHRoPSIyLjQiLz48ZyB0cmFuc2Zvcm09InJvdGF0ZSgtMTggNjQgNjYpIj48cGF0aCBkPSJNMTIgNjYgQTUyIDE0IDAgMCAxIDExNiA2NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI3JpbmdnKSIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC41NSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA2Mykgc2NhbGUoMC43KSB0cmFuc2xhdGUoLTY0IC02MykiPjx1c2UgeGxpbms6aHJlZj0iI2hlYXJ0IiBocmVmPSIjaGVhcnQiIGZpbGw9IiNmZjFmNTUiIG9wYWNpdHk9IjAuODUiIGZpbHRlcj0idXJsKCNibHVyMTApIi8+PHVzZSB4bGluazpocmVmPSIjaGVhcnQiIGhyZWY9IiNoZWFydCIgZmlsbD0idXJsKCNzaWRlKSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA2KSIvPjx1c2UgeGxpbms6aHJlZj0iI2hlYXJ0IiBocmVmPSIjaGVhcnQiIGZpbGw9InVybCgjcmVkKSIvPjxnIGNsaXAtcGF0aD0idXJsKCNoY2xpcCkiPjx1c2UgeGxpbms6aHJlZj0iI2hlYXJ0IiBocmVmPSIjaGVhcnQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzZhMDcyMCIgc3Ryb2tlLXdpZHRoPSIxMiIgb3BhY2l0eT0iMC41IiBmaWx0ZXI9InVybCgjYmx1cjUpIi8+PGVsbGlwc2UgY3g9IjMwIiBjeT0iMzAiIHJ4PSIyNCIgcnk9IjE0IiBmaWxsPSJ1cmwoI3NwZWMpIi8+PGVsbGlwc2UgY3g9Ijk4IiBjeT0iMjQiIHJ4PSIxMCIgcnk9IjYiIGZpbGw9InVybCgjc3BlYykiIG9wYWNpdHk9IjAuNiIgdHJhbnNmb3JtPSJyb3RhdGUoLTI1IDk4IDI0KSIvPjwvZz48dXNlIHhsaW5rOmhyZWY9IiNoZWFydCIgaHJlZj0iI2hlYXJ0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjc1IiBzdHJva2Utd2lkdGg9IjIuMiIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2NCA1Nykgc2NhbGUoMC41NSkgdHJhbnNsYXRlKC02MiAtNjEpIj48ZyBzdHJva2U9IiM1YTA1MTgiIHN0cm9rZS13aWR0aD0iMTUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgOCkiPjx1c2UgeGxpbms6aHJlZj0iI2dzaCIgaHJlZj0iI2dzaCIvPjwvZz48ZyBzdHJva2U9IiNhMzQ4MGEiIHN0cm9rZS13aWR0aD0iMTQiPjx1c2UgeGxpbms6aHJlZj0iI2dzaCIgaHJlZj0iI2dzaCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA2KSIvPjx1c2UgeGxpbms6aHJlZj0iI2dzaCIgaHJlZj0iI2dzaCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA0LjUpIi8+PHVzZSB4bGluazpocmVmPSIjZ3NoIiBocmVmPSIjZ3NoIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDMpIi8+PHVzZSB4bGluazpocmVmPSIjZ3NoIiBocmVmPSIjZ3NoIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEuNSkiLz48L2c+PHVzZSB4bGluazpocmVmPSIjZ3NoIiBocmVmPSIjZ3NoIiBzdHJva2U9IiNmZmQ0NWEiIHN0cm9rZS13aWR0aD0iMTMiLz48L2c+PGcgdHJhbnNmb3JtPSJyb3RhdGUoLTE4IDY0IDY2KSI+PHBhdGggZD0iTTEyIDY2IEE1MiAxNCAwIDAgMCAxMTYgNjYiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNyaW5nZykiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjEwNCIgY3k9Ijc1IiByPSIzLjQiIGZpbGw9IiNmZmZiZTAiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI0IiBjeT0iNzIiIHI9IjIiIGZpbGw9IiNmZmQ0NWEiIGZpbHRlcj0idXJsKCNnbG93KSIvPjwvZz48dXNlIHhsaW5rOmhyZWY9IiNzdGFyIiBocmVmPSIjc3RhciIgZmlsbD0iI2ZmZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTggMjgpIHNjYWxlKDEuNCkiLz48dXNlIHhsaW5rOmhyZWY9IiNzdGFyIiBocmVmPSIjc3RhciIgZmlsbD0iI2ZmZTA4YSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggMzYpIHNjYWxlKDEpIi8+PHVzZSB4bGluazpocmVmPSIjc3RhciIgaHJlZj0iI3N0YXIiIGZpbGw9IiNmZmYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDk0IDEwNCkgc2NhbGUoMC45KSIvPjx1c2UgeGxpbms6aHJlZj0iI21pbmkiIGhyZWY9IiNtaW5pIiBmaWxsPSIjZmY3YTlhIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMC43IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMCA5Nikgcm90YXRlKC0xNSkiLz48dXNlIHhsaW5rOmhyZWY9IiNtaW5pIiBocmVmPSIjbWluaSIgZmlsbD0iI2ZmZDFkYyIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjAuNyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTA4IDU2KSByb3RhdGUoMTUpIHNjYWxlKDAuOCkiLz48L3N2Zz4=
 // ==/UserScript==
 
 /*
@@ -28,7 +28,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.7.3';
+  const VERSION = '3.8.0';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -129,6 +129,10 @@
     calmMenu: false,
     accentOverride: '',   // v3.7.2: '' = the theme's own accent, otherwise a #rrggbb color
     themedScroll: true,   // v3.7.1: draw the menu's own themed scrollbar (off = the browser's scrollbar)
+    shortcutPrefix: 'alt-shift',   // v3.8.0: start of the default shortcuts
+    shortcutMap: {},               // v3.8.0: the user's changes: { actionId: { k: 'Alt+Shift+KeyD' | '', on: bool } }
+    shortcutHints: true,           // v3.8.0: key hints next to buttons
+    showHelp: true,                // v3.8.0: option descriptions in the menu
     side: 'left',
     fabY: 1,   // v3.5.5: vertical position of the button: 0 = top ... 1 = bottom (default: bottom corner)
     idle: 0.9,
@@ -156,8 +160,64 @@
     scale: ['s', 'm', 'l'],
     side: ['left', 'right'],
     autoReleaseMin: [1, 3, 5, 10, 30],
-    videoProbe: ['off', 'cache', 'auto']
+    videoProbe: ['off', 'cache', 'auto'],
+    shortcutPrefix: ['alt-shift', 'ctrl-alt', 'ctrl-shift']
   };
+
+  let scDirty = true;   // v3.8.0: the shortcut table must be rebuilt
+
+  /* ---- v3.8.0: keyboard shortcut basics (needed while the settings are read, so they live before everything else) ---- */
+
+  const SC_MODS = ['Ctrl', 'Alt', 'Shift', 'Meta'];
+  const SC_PREFIX = { 'alt-shift': 'Alt+Shift', 'ctrl-alt': 'Ctrl+Alt', 'ctrl-shift': 'Ctrl+Shift' };
+  const SC_IDS = ['menu', 'download', 'script', 'release', 'loadall', 'pause', 'selall', 'selnone', 'dlsel', 'save', 'saved', 'copy', 'emergency',
+    'help', 'tabhome', 'tabvideo', 'tabpage', 'tablook', 'tabtheme', 'tabdata', 'mode', 'nextskin'];
+  const SC_CODE_OK = /^(?:Key[A-Z]|Digit[0-9]|F(?:[1-9]|1[0-2])|Slash|Period|Comma|Semicolon|Quote|BracketLeft|BracketRight|Minus|Equal|Backquote|Backslash|Arrow(?:Left|Right|Up|Down)|Home|End|PageUp|PageDown|Insert|Delete|Enter|Space)$/;
+
+  /** 'Alt+Shift+KeyD' -> { mods: ['Alt','Shift'], code: 'KeyD' }, or null when it is not a well-formed combo. */
+  function comboParse(str) {
+    if (typeof str !== 'string' || str.length > 40) return null;
+    const parts = str.split('+');
+    const code = parts.pop();
+    if (!SC_CODE_OK.test(code)) return null;
+    const mods = [];
+    for (const part of parts) {
+      if (!SC_MODS.includes(part) || mods.includes(part)) return null;
+      mods.push(part);
+    }
+    return { mods, code };
+  }
+
+  /** Canonical spelling (modifiers in the order Ctrl, Alt, Shift, Meta), or '' when malformed. */
+  function comboNormalize(str) {
+    const c = comboParse(str);
+    return c ? SC_MODS.filter(m => c.mods.includes(m)).concat(c.code).join('+') : '';
+  }
+
+  /** A usable shortcut needs Ctrl, Alt or Meta (Shift alone would break normal typing). */
+  function comboValid(str) {
+    const n = comboNormalize(str);
+    return !!n && comboParse(n).mods.some(m => m === 'Ctrl' || m === 'Alt' || m === 'Meta');
+  }
+
+  /** settings.shortcutMap: only known actions, only valid combos ('' = deliberately not set), only booleans for `on`. */
+  function sanitizeShortcutMap(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (const id of SC_IDS) {
+      const entry = raw[id];
+      if (!entry || typeof entry !== 'object') continue;
+      const item = {};
+      if (typeof entry.k === 'string') {
+        if (entry.k === '') item.k = '';
+        else if (comboValid(entry.k)) item.k = comboNormalize(entry.k);
+      }
+      if (typeof entry.on === 'boolean') item.on = entry.on;
+      if ('k' in item || 'on' in item) out[id] = item;
+    }
+    return out;
+  }
+
 
   /* ======================================================================
    * 2b. SKIN REGISTRY (v3.7.0) - the whole theme system lives in this section.
@@ -180,6 +240,7 @@
    *            '.tab{...}' = inside this theme's menu, '&{...}' = the menu root, '&.calm .sheet{...}' = root + modifier,
    *            @media / @keyframes work. No comments inside, no nesting.
    *   pv       optional extra CSS for the small preview square (.pv .pvl .pvbar .pvsw .pvtab .pvcard .pvsb)
+   *   logo     optional logo variant of the floating button / header: shield (default), glass, term, brut, tile, sun, clay
    *   sb       optional CSS of the menu scrollbar (v3.7.1): style .vsb-rail (track) and .vsb-thumb (handle), e.g.
    *            '.vsb-rail,.vsb-thumb{width:8px}' - without it a theme gets a round thumb in its accent gradient
    * ==================================================================== */
@@ -302,7 +363,7 @@
   const STAR = 'polygon(50% 0,61% 20%,85% 15%,80% 39%,100% 50%,80% 61%,85% 85%,61% 80%,50% 100%,39% 80%,15% 85%,20% 61%,0 50%,20% 39%,15% 15%,39% 20%)';
 
   registerSkin({
-    id: 'aurora', group: 'special', name: { en: 'Aurora Glass', fa: '\u0634\u0641\u0642 \u0634\u06cc\u0634\u0647\u200c\u0627\u06cc' },
+    id: 'aurora', group: 'special', logo: 'glass', name: { en: 'Aurora Glass', fa: '\u0634\u0641\u0642 \u0634\u06cc\u0634\u0647\u200c\u0627\u06cc' },
     accent: '#a78bfa', accent2: '#22d3ee',
     tokens: {
       dark: { '--on': '#0a0c1f', '--bg': '#0f1226', '--bg2': '#171a3a', '--fg': '#f1f2ff', '--mut': '#adb3dd', '--bd': 'rgba(255,255,255,.17)', '--card': 'rgba(255,255,255,.08)' },
@@ -343,7 +404,7 @@
   });
 
   registerSkin({
-    id: 'terminal', group: 'special', name: { en: 'Neon Terminal', fa: '\u062a\u0631\u0645\u06cc\u0646\u0627\u0644 \u0646\u0626\u0648\u0646' },
+    id: 'terminal', group: 'special', logo: 'term', name: { en: 'Neon Terminal', fa: '\u062a\u0631\u0645\u06cc\u0646\u0627\u0644 \u0646\u0626\u0648\u0646' },
     accent: '#39ff14', accent2: '#39ff14',
     tokens: {
       dark: { '--on': '#021a02', '--bg': '#030703', '--bg2': '#091409', '--fg': '#b6ffa8', '--mut': '#58a853', '--bd': '#1d4d1d', '--card': 'rgba(57,255,20,.06)', '--act': '#39ff14' },
@@ -366,6 +427,9 @@
       .ttl{letter-spacing:1px}
       .ttl small::after{content:"\\258C";margin-inline-start:6px;color:var(--act);animation:shv-blink 1s steps(2) infinite}
       .logo{background:transparent;color:var(--act);border:1px solid var(--act);text-shadow:0 0 10px ${mixA('--ac', 70)}}
+      .fab,.logo{--lg1:var(--act);--lg2:var(--act);--lg3:var(--bg)}
+      .ttl small{letter-spacing:0}
+      .sckey,.chipbtn,.nrow,.emerg,.sced,.scask,.scsel,.codein,.errs,.kh{border-radius:2px}
       .tab{background:transparent;border:1px solid var(--bd)}
       .tab::before{content:"[ "}
       .tab::after{content:" ]"}
@@ -396,7 +460,7 @@
   });
 
   registerSkin({
-    id: 'brutal', group: 'special', name: { en: 'Neo-Brutal Pop', fa: '\u0628\u0631\u0648\u062a\u0627\u0644\u06cc\u0633\u062a \u0631\u0646\u06af\u06cc' },
+    id: 'brutal', group: 'special', logo: 'brut', name: { en: 'Neo-Brutal Pop', fa: '\u0628\u0631\u0648\u062a\u0627\u0644\u06cc\u0633\u062a \u0631\u0646\u06af\u06cc' },
     accent: '#ffd400', accent2: '#ff6b6b',
     tokens: {
       dark: { '--ink': '#f4f4f4', '--paper': '#1f1f27', '--on': '#111111', '--bg': '#15151a', '--bg2': '#15151a', '--fg': '#f4f4f4', '--mut': '#c4c4d0', '--bd': '#f4f4f4', '--card': '#1f1f27', '--b1': '#0f4a3a', '--b2': '#4a1d3a', '--b3': '#4c3f8f' },
@@ -414,6 +478,9 @@
       .fab{background:var(--ac2);color:#111;border:3px solid #111;box-shadow:0 0 0 2px #fff,4px 4px 0 2px #111}
       .fab:active{transform:translate(3px,3px);box-shadow:0 0 0 2px #fff,1px 1px 0 2px #111}
       .logo{background:var(--ac2);color:#111;border:3px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink)}
+      .fab,.logo{--lg1:#111;--lg2:var(--ac);--lg3:#111}
+      .sckey,.chipbtn,.nrow,.kh{border:2px solid var(--ink);border-radius:8px}
+      .sw.sm[data-on="1"]::after{inset-inline-start:19px}
       .x,.tab,.btn,.seg,.ib,.dlchip,.kbrow kbd{background:var(--paper);color:var(--ink);border:2.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink)}
       .dlchip,.kbrow kbd{box-shadow:none;border-width:2px}
       .dlchip{white-space:nowrap;padding:0 6px;border-radius:999px;font-weight:700}
@@ -453,7 +520,7 @@
   });
 
   registerSkin({
-    id: 'tile', group: 'special', name: { en: 'Lapis & Gold', fa: '\u06a9\u0627\u0634\u06cc \u0644\u0627\u062c\u0648\u0631\u062f \u0648 \u0632\u0631' },
+    id: 'tile', group: 'special', logo: 'tile', name: { en: 'Lapis & Gold', fa: '\u06a9\u0627\u0634\u06cc \u0644\u0627\u062c\u0648\u0631\u062f \u0648 \u0632\u0631' },
     accent: '#e9b949', accent2: '#40e0d0',
     tokens: {
       dark: { '--on': '#0a2744', '--bg': '#0a2744', '--bg2': '#12406b', '--fg': '#fbf3dc', '--mut': '#a8cde0', '--bd': 'rgba(233,185,73,.4)', '--card': 'rgba(64,224,208,.1)', '--act': '#f3cf6f', '--tab': '#cfe6f0', '--dlb': 'rgba(10,39,68,.92)', '--rail': '#061d36' },
@@ -472,7 +539,8 @@
       .sheet::before{content:"";position:absolute;inset:7px 7px 0;border:1px solid ${mixA('--ac', 50)};border-bottom:0;border-radius:40px 40px 0 0;pointer-events:none;z-index:5}
       .head{padding-top:24px}
       .fab{background:linear-gradient(135deg,var(--ac2),var(--ac));color:var(--on);border:2px solid color-mix(in srgb,var(--ac) 70%,#fff)}
-      .logo{width:44px;height:44px;border-radius:0;background:linear-gradient(135deg,var(--ac2),var(--ac));clip-path:${STAR}}
+      .logo{width:44px;height:44px;border-radius:0;background:none;--lg1:var(--ac);--lg2:var(--on);--lg3:var(--ac)}
+      .logo .ic{width:38px;height:38px}
       .tab{background:transparent;border:1px solid var(--bd);color:var(--tab)}
       .tab[aria-selected="true"],.btn.p{background:linear-gradient(color-mix(in srgb,var(--ac) 75%,#fff),color-mix(in srgb,var(--ac) 85%,#000));color:var(--on);border-color:color-mix(in srgb,var(--ac) 70%,#fff)}
       details.sec>summary::before{content:"\\2726";color:var(--act)}
@@ -494,7 +562,7 @@
   });
 
   registerSkin({
-    id: 'synth', group: 'special', name: { en: 'Synthwave', fa: '\u0633\u06cc\u0646\u062a\u200c\u0648\u06cc\u0648 \u063a\u0631\u0648\u0628' },
+    id: 'synth', group: 'special', logo: 'sun', name: { en: 'Synthwave', fa: '\u0633\u06cc\u0646\u062a\u200c\u0648\u06cc\u0648 \u063a\u0631\u0648\u0628' },
     accent: '#ff3cac', accent2: '#ff9a3c',
     tokens: {
       dark: { '--on': '#1b0036', '--bg': '#150030', '--bg2': '#2a0a55', '--fg': '#fff0fb', '--mut': '#cba2ee', '--bd': 'rgba(255,60,172,.38)', '--card': 'rgba(124,58,237,.16)', '--act': '#ffe14d', '--hi': '#ffe14d' },
@@ -509,7 +577,8 @@
       &[data-theme="dark"] .sheet{background:linear-gradient(180deg,${mixA('--ac', 16)},transparent 22%),linear-gradient(180deg,var(--bg2),var(--bg));box-shadow:0 0 0 1px var(--ac),0 0 28px ${mixA('--ac', 55)},0 0 90px rgba(124,58,237,.5)}
       &[data-theme="light"] .sheet{background:linear-gradient(180deg,${mixA('--ac2', 24)},transparent 26%),linear-gradient(180deg,var(--bg2),var(--bg));box-shadow:0 0 0 1px var(--ac),0 0 18px ${mixA('--ac', 35)}}
       .fab{background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 0 22px ${mixA('--ac', 80)},0 0 0 3px rgba(255,255,255,.14)}
-      .logo{border-radius:50%;background:linear-gradient(var(--hi),var(--ac));-webkit-mask:linear-gradient(#000 0 52%,transparent 52% 58%,#000 58% 70%,transparent 70% 76%,#000 76%);mask:linear-gradient(#000 0 52%,transparent 52% 58%,#000 58% 70%,transparent 70% 76%,#000 76%)}
+      .logo{background:none}
+      .fab,.logo{--lg1:var(--hi);--lg2:var(--ac);--lg3:var(--on)}
       .ttl{font-weight:900;background:linear-gradient(90deg,var(--hi),var(--ac),#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
       .tab[aria-selected="true"],.btn.p,.seg button[aria-pressed="true"]{background:linear-gradient(90deg,var(--ac),var(--ac2));color:var(--on);box-shadow:0 0 16px ${mixA('--ac', 60)}}
       .sw[data-on="1"],.cb[data-on="1"]{background:var(--ac);border-color:var(--ac);box-shadow:0 0 14px var(--ac)}
@@ -519,7 +588,6 @@
       &[data-theme="light"] .master{background:linear-gradient(135deg,${mixA('--ac', 25)},rgba(124,58,237,.16))}
       .toast{background:var(--bg);color:var(--act);border-color:var(--ac);box-shadow:0 0 18px ${mixA('--ac', 50)}}
       &[data-theme="light"] .toast{color:var(--fg);box-shadow:none}
-      &.calm .logo{-webkit-mask:none;mask:none}
       &.calm .sheet{box-shadow:0 0 0 1px var(--ac)}`,
     sb: `
       .vsb-rail,.vsb-thumb{width:7px;inset-inline-end:4px}
@@ -532,7 +600,7 @@
   });
 
   registerSkin({
-    id: 'clay', group: 'special', name: { en: 'Candy Clay', fa: '\u062e\u0645\u06cc\u0631 \u0646\u0631\u0645' },
+    id: 'clay', group: 'special', logo: 'clay', name: { en: 'Candy Clay', fa: '\u062e\u0645\u06cc\u0631 \u0646\u0631\u0645' },
     accent: '#6f77f0', accent2: '#565ee6',
     tokens: {
       light: { '--on': '#ffffff', '--bg': '#e9ecff', '--bg2': '#f4f5ff', '--fg': '#2b2f55', '--mut': '#5a5f8c', '--bd': 'transparent', '--card': '#eceeff',
@@ -556,7 +624,8 @@
       .logo,.x,.st,details.sec,.master,.btn,.dlbar,.dlbox,.seg,details.dlnote{border-radius:22px}
       .dlrow{border:0;border-top:1px solid var(--cl-line);box-shadow:none;background:transparent}
       .dlth{border:0;background:var(--cl-well);box-shadow:var(--cl-in)}
-      .tab,.dlchip{border-radius:999px}
+      .tab,.dlchip,.chipbtn{border-radius:999px}
+      .sckey,.kh,.nrow,.scsel{border:0;border-radius:10px;box-shadow:var(--cl-in)}
       .ib{border-radius:14px}
       .logo,.tab[aria-selected="true"],.btn.p,.seg button[aria-pressed="true"],.sw[data-on="1"],.cb[data-on="1"]{background:linear-gradient(145deg,var(--ac),var(--ac2));color:#fff}
       .master{background:linear-gradient(145deg,var(--cl-m1),var(--cl-m2))}
@@ -650,6 +719,7 @@
     }
     if (typeof out.accentOverride !== 'string' || !/^(#[0-9a-f]{6})?$/i.test(out.accentOverride)) out.accentOverride = '';
     out.accentOverride = out.accentOverride.toLowerCase();
+    out.shortcutMap = sanitizeShortcutMap(out.shortcutMap);
     // v3.7.0: settings saved by 3.6.x carry themeColor, those of 3.5.x accent / themePreset: both become a theme id
     if (!ENUMS.skin.includes(input.skin)) {
       let id = null;
@@ -694,6 +764,7 @@
   }
 
   function saveSettings() {
+    scDirty = true;
     try {
       localStorage.setItem(KEY, JSON.stringify(settings));
     } catch (_) {}
@@ -1125,7 +1196,6 @@
 
   const T = {
     en: {
-      brand: 'Ultra Lite',
       subtitle: `v${VERSION} \u00b7 Performance Control`,
       close: 'Close panel',
       open: 'Open Ultra Lite panel',
@@ -1133,16 +1203,12 @@
       // Tabs (v6: 7 tabs -> v3: 3 tabs with sections)
       tabHome: 'Overview',
       tabVideo: 'Video',
-      tabFrames: 'Frames',
-      tabPage: 'Page',
+      tabPage: 'Page & Frames',
       tabLook: 'Look',
       tabTheme: 'Theme',
       tabData: 'Data',
 
       // Overview sections
-      secStats: 'Page Status',
-      statPendingVideos: 'Locked Videos',
-      statPendingFrames: 'Locked Frames',
       statActiveVideos: 'Active Videos',
       statActiveFrames: 'Active Frames',
       emergencyDesc: 'In emergency mode, HTML videos pause and deferred player activation is blocked until disabled.',
@@ -1204,7 +1270,6 @@
       // Look
       secLang: 'Language',
       lang: 'Language',
-      secLook: 'Appearance',
       theme: 'Mode',
       tSys: 'System',
       tDark: 'Dark',
@@ -1217,7 +1282,6 @@
       left: 'Left',
       right: 'Right',
       idle: 'Idle button opacity',
-      secLayout: 'Layout',
       compact: 'Compact layout',
       calmMenu: 'Reduce menu motion',
       themedScroll: 'Themed scrollbar',
@@ -1353,7 +1417,7 @@
       secShortcuts: 'Keyboard shortcuts',
       scEnable: 'Enable keyboard shortcuts',
       scEnableD: 'Alt+Shift+L (open / close the menu) always works, even when this is off.',
-      scNote: 'Letters are physical keys: they work with the Persian layout as well.',
+      scNote: 'Shortcuts need a physical keyboard. They use the physical key, so they also work with the Persian layout. Esc always closes the menu and the floating button always works.',
       scMenu: 'Open / close the menu',
       scDownloadTab: 'Open the Download tab',
       scToggleScript: 'Turn the script On / Off',
@@ -1390,9 +1454,112 @@
       viaFetch: 'page',
       scSave: 'Save the selected videos',
       scSaved: 'Open / close the saved list',
+      expandAll: 'Expand all',
+      collapseAll: 'Collapse all',
+      secDetails: 'Details',
+      secNow: 'Loaded videos',
+      secPreset: 'Preset',
+      secFab: 'Floating button',
+      secMenu: 'Menu',
+      secSpace: 'Space and memory',
+      secCards: 'Lock card style',
+      secThemeCode: 'Theme code',
+      kpiVideos: 'Locked videos',
+      kpiFrames: 'Locked frames',
+      kpiSaved: 'Kept from loading (estimate)',
+      savedUnknown: '+{n} of unknown size',
+      savedNeedProbe: 'Turn on the size lookup (Look tab) to estimate the data you save.',
+      activeLine: 'Loaded now: {v} videos, {f} frames',
+      nowEmpty: 'No video is loaded right now.',
+      nowPlaying: 'playing',
+      nowPaused: 'paused',
+      nowPause: 'Pause',
+      nowLock: 'Lock again',
+      nowMore: '+{n} more',
+      emergBanner: 'Emergency lock is ON: nothing new will load.',
+      emergOff: 'Turn off',
+      stPreset: 'Preset applied: {name}',
+      preset_gentle: 'Gentle',
+      preset_balanced: 'Balanced',
+      preset_max: 'Max saving',
+      presetD_gentle: 'Locks videos but lets the page behave almost normally.',
+      presetD_balanced: 'The recommended mix of saving and comfort.',
+      presetD_max: 'Locks everything it can, audio too, and frees idle videos after 3 minutes.',
+      presetCustom: 'Custom: your own mix of options.',
+      fabNote: 'Drag the floating button to move it.',
+      showFabStatsD: 'Shows the number of locked items on the floating button.',
+      showHelp: 'Show option descriptions',
+      showHelpD: 'Off = a shorter menu (handy on a small screen).',
+      themeCodeCopy: 'Copy code',
+      themeCodeApply: 'Apply code',
+      themeCodeBad: 'This is not a valid theme code.',
+      themeCodeApplied: 'Theme applied.',
+      themeCodeNote: 'The code holds the theme, the mode and the accent color. Paste a code from another device to get the same look.',
+      saveFile: 'Save as file',
+      loadFile: 'Load from file',
+      stFileSaved: 'Settings file saved.',
+      spThumbs: 'Thumbnail cache',
+      spMeta: 'Video info cache',
+      spResume: 'Resume positions',
+      spClear: 'Clear',
+      spClearConfirm: 'Tap again to clear',
+      spCleared: 'Cleared.',
+      spSaved: 'Saved videos: {n} (they are kept)',
+      resetLayout: 'Reset menu layout',
+      resetLayoutConfirm: 'Tap again to reset',
+      layoutReset: 'Menu layout reset.',
+      whatsNew: 'What is new in 3.8.0',
+      wn1: 'Menu sections remember whether they are open or closed.',
+      wn2: 'Keyboard shortcuts can be changed or switched off one by one, and clashes are caught.',
+      wn3: 'A new logo and icons instead of emoji.',
+      wn4: 'A new Overview with the estimated data you save and the videos that are loaded.',
+      wn5: 'Frames moved into the Page tab, video presets, Backup first in Data with file backup.',
+      wn6: 'Faster on pages that add many videos; the menu is built only when it is opened.',
+      recentErrors: 'Recent errors',
+      noErrors: 'No errors recorded.',
+      scNotSet: 'Not set',
+      scPress: 'Press the keys',
+      scPressing: 'Press the keys now (Esc = cancel)...',
+      scBadKey: 'This key cannot be used.',
+      scNeedMod: 'A shortcut needs Alt, Ctrl or Meta (Shift alone is not enough).',
+      scApply: 'Apply',
+      scClear: 'Clear',
+      scResetOne: 'Back to default',
+      scNew: 'New shortcut',
+      scKey: 'Key',
+      scClash: '{k} is already used by "{a}". What now?',
+      scSwap: 'Swap: "{a}" gets the old shortcut',
+      scReplace: 'Replace: "{a}" loses its shortcut',
+      scCancel: 'Cancel',
+      scClashNow: 'Clashes with "{a}": this one will not run until one of them is changed.',
+      scReservedWarn: 'Saved. The browser may use this combination itself.',
+      scAltGrWarn: 'Saved. Ctrl+Alt acts as AltGr on some keyboard layouts.',
+      scPrefix: 'Default shortcuts start with',
+      scNoteAltShift: 'On Windows, Alt+Shift also switches the keyboard language; pick another start if that gets in the way.',
+      scNoteCtrlAlt: 'Ctrl+Alt is AltGr on some layouts (such presses are ignored).',
+      scNoteCtrlShift: 'The browser keeps several Ctrl+Shift keys for itself (private window, reopen tab...).',
+      scHints: 'Show key hints on buttons',
+      scHintsD: 'Small labels next to buttons (only with a mouse or a keyboard).',
+      scRestore: 'Restore all defaults',
+      scRestoreConfirm: 'Tap again to restore',
+      scRestored: 'Shortcuts restored.',
+      scCopyList: 'Copy the list',
+      scCopied: 'Copied.',
+      scOff: 'off',
+      scHelp: 'Show this shortcut list',
+      scTabHome: 'Open the Overview tab',
+      scTabVideo: 'Open the Video tab',
+      scTabPage: 'Open the Page tab',
+      scTabLook: 'Open the Look tab',
+      scTabTheme: 'Open the Theme tab',
+      scTabData: 'Open the Data tab',
+      scToggleMode: 'Switch light / dark',
+      scNextSkin: 'Next theme',
+      scNowDark: 'Dark',
+      scNowLight: 'Light',
+      showFabStats: 'Count badge'
     },
     fa: {
-      brand: '\u0627\u0648\u0644\u062a\u0631\u0627 \u0644\u0627\u06cc\u062a',
       subtitle: `v${VERSION} \u00b7 \u06a9\u0646\u062a\u0631\u0644 \u0639\u0645\u0644\u06a9\u0631\u062f`,
       close: '\u0628\u0633\u062a\u0646 \u067e\u0646\u0644',
       open: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u0645\u0646\u0648\u06cc \u0627\u0648\u0644\u062a\u0631\u0627 \u0644\u0627\u06cc\u062a',
@@ -1400,16 +1567,12 @@
       // Tabs
       tabHome: '\u0646\u0645\u0627\u06cc \u06a9\u0644\u06cc',
       tabVideo: '\u0648\u06cc\u062f\u06cc\u0648',
-      tabFrames: '\u0641\u0631\u06cc\u0645\u200c\u0647\u0627',
-      tabPage: '\u0635\u0641\u062d\u0647',
+      tabPage: '\u0635\u0641\u062d\u0647 \u0648 \u0641\u0631\u06cc\u0645\u200c\u0647\u0627',
       tabLook: '\u0638\u0627\u0647\u0631',
       tabTheme: '\u062a\u0645',
       tabData: '\u062f\u0627\u062f\u0647',
 
       // Overview
-      secStats: '\u0648\u0636\u0639\u06cc\u062a \u0635\u0641\u062d\u0647',
-      statPendingVideos: '\u0648\u06cc\u062f\u06cc\u0648\u06cc \u0642\u0641\u0644',
-      statPendingFrames: '\u0641\u0631\u06cc\u0645 \u0642\u0641\u0644',
       statActiveVideos: '\u0648\u06cc\u062f\u06cc\u0648\u06cc \u0641\u0639\u0627\u0644',
       statActiveFrames: '\u0641\u0631\u06cc\u0645 \u0641\u0639\u0627\u0644',
       emergencyDesc: '\u062f\u0631 \u062d\u0627\u0644\u062a \u0627\u0636\u0637\u0631\u0627\u0631\u06cc\u060c \u0648\u06cc\u062f\u0626\u0648\u0647\u0627\u06cc HTML \u0645\u06a9\u062b \u0645\u06cc\u200c\u0634\u0648\u0646\u062f \u0648 \u0641\u0639\u0627\u0644\u200c\u06a9\u0631\u062f\u0646 \u067e\u0644\u06cc\u0631\u0647\u0627\u06cc \u0645\u0639\u0648\u0642 \u062a\u0627 \u0632\u0645\u0627\u0646 \u062e\u0627\u0645\u0648\u0634\u200c\u06a9\u0631\u062f\u0646 \u0627\u06cc\u0646 \u062d\u0627\u0644\u062a \u0645\u062a\u0648\u0642\u0641 \u0645\u06cc\u200c\u0645\u0627\u0646\u062f.',
@@ -1471,7 +1634,6 @@
       // Look
       secLang: '\u0632\u0628\u0627\u0646',
       lang: '\u0632\u0628\u0627\u0646',
-      secLook: '\u0638\u0627\u0647\u0631',
       theme: '\u062d\u0627\u0644\u062a',
       tSys: '\u0633\u06cc\u0633\u062a\u0645',
       tDark: '\u062a\u06cc\u0631\u0647',
@@ -1484,7 +1646,6 @@
       left: '\u0686\u067e',
       right: '\u0631\u0627\u0633\u062a',
       idle: '\u0634\u0641\u0627\u0641\u06cc\u062a \u062f\u06a9\u0645\u0647 \u062f\u0631 \u062d\u0627\u0644\u062a \u0628\u06cc\u06a9\u0627\u0631\u06cc',
-      secLayout: '\u0686\u06cc\u062f\u0645\u0627\u0646',
       compact: '\u0686\u06cc\u062f\u0645\u0627\u0646 \u0641\u0634\u0631\u062f\u0647',
       calmMenu: '\u06a9\u0627\u0647\u0634 \u062d\u0631\u06a9\u062a \u0645\u0646\u0648',
       themedScroll: '\u0646\u0648\u0627\u0631 \u0627\u0633\u06a9\u0631\u0648\u0644 \u062a\u0645\u200c\u062f\u0627\u0631',
@@ -1619,7 +1780,7 @@
       secShortcuts: '\u0645\u06cc\u0627\u0646\u200c\u0628\u0631\u0647\u0627\u06cc \u0635\u0641\u062d\u0647\u200c\u06a9\u0644\u06cc\u062f',
       scEnable: '\u0641\u0639\u0627\u0644 \u0628\u0648\u062f\u0646 \u0645\u06cc\u0627\u0646\u200c\u0628\u0631\u0647\u0627',
       scEnableD: '\u0645\u06cc\u0627\u0646\u200c\u0628\u0631 Alt+Shift+L (\u0628\u0627\u0632 \u0648 \u0628\u0633\u062a\u0647 \u06a9\u0631\u062f\u0646 \u0645\u0646\u0648) \u0647\u0645\u06cc\u0634\u0647 \u06a9\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u062f\u060c \u062d\u062a\u06cc \u0648\u0642\u062a\u06cc \u0627\u06cc\u0646 \u06af\u0632\u06cc\u0646\u0647 \u062e\u0627\u0645\u0648\u0634 \u0627\u0633\u062a.',
-      scNote: '\u062d\u0631\u0648\u0641\u060c \u06a9\u0644\u06cc\u062f \u0641\u06cc\u0632\u06cc\u06a9\u06cc \u0647\u0633\u062a\u0646\u062f: \u0628\u0627 \u06a9\u06cc\u0628\u0648\u0631\u062f \u0641\u0627\u0631\u0633\u06cc \u0647\u0645 \u06a9\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u0646\u062f.',
+      scNote: '\u0645\u06cc\u0627\u0646\u0628\u0631\u0647\u0627 \u0635\u0641\u062d\u0647\u200c\u06a9\u0644\u06cc\u062f \u0641\u06cc\u0632\u06cc\u06a9\u06cc \u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0646\u062f. \u0627\u0632 \u06a9\u0644\u06cc\u062f \u0641\u06cc\u0632\u06cc\u06a9\u06cc \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u0645\u06cc\u200c\u06a9\u0646\u0646\u062f\u060c \u067e\u0633 \u0628\u0627 \u0686\u06cc\u062f\u0645\u0627\u0646 \u0641\u0627\u0631\u0633\u06cc \u0647\u0645 \u06a9\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u0646\u062f. Esc \u0647\u0645\u06cc\u0634\u0647 \u0645\u0646\u0648 \u0631\u0627 \u0645\u06cc\u200c\u0628\u0646\u062f\u062f \u0648 \u062f\u06a9\u0645\u0647\u0654 \u0634\u0646\u0627\u0648\u0631 \u0647\u0645\u06cc\u0634\u0647 \u06a9\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u062f.',
       scMenu: '\u0628\u0627\u0632 / \u0628\u0633\u062a\u0646 \u0645\u0646\u0648',
       scDownloadTab: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u0628\u062e\u0634 \u062f\u0627\u0646\u0644\u0648\u062f',
       scToggleScript: '\u0631\u0648\u0634\u0646 / \u062e\u0627\u0645\u0648\u0634 \u06a9\u0631\u062f\u0646 \u0627\u0633\u06a9\u0631\u06cc\u067e\u062a',
@@ -1656,6 +1817,110 @@
       viaFetch: '\u0635\u0641\u062d\u0647',
       scSave: '\u0630\u062e\u06cc\u0631\u0647\u200c\u06cc \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647',
       scSaved: '\u0628\u0627\u0632 / \u0628\u0633\u062a\u0646 \u0641\u0647\u0631\u0633\u062a \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647\u200c\u0647\u0627',
+      expandAll: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u0647\u0645\u0647',
+      collapseAll: '\u0628\u0633\u062a\u0646 \u0647\u0645\u0647',
+      secDetails: '\u062c\u0632\u0626\u06cc\u0627\u062a',
+      secNow: '\u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc\u200c\u0634\u062f\u0647',
+      secPreset: '\u067e\u06cc\u0634\u200c\u062a\u0646\u0638\u06cc\u0645',
+      secFab: '\u062f\u06a9\u0645\u0647\u0654 \u0634\u0646\u0627\u0648\u0631',
+      secMenu: '\u0645\u0646\u0648',
+      secSpace: '\u0641\u0636\u0627 \u0648 \u062d\u0627\u0641\u0638\u0647',
+      secCards: '\u0633\u0628\u06a9 \u06a9\u0627\u0631\u062a\u200c\u0647\u0627\u06cc \u0642\u0641\u0644',
+      secThemeCode: '\u06a9\u062f \u062a\u0645',
+      kpiVideos: '\u0648\u06cc\u062f\u06cc\u0648\u06cc \u0642\u0641\u0644\u200c\u0634\u062f\u0647',
+      kpiFrames: '\u0641\u0631\u06cc\u0645 \u0642\u0641\u0644\u200c\u0634\u062f\u0647',
+      kpiSaved: '\u062c\u0644\u0648\u06af\u06cc\u0631\u06cc\u200c\u0634\u062f\u0647 \u0627\u0632 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc (\u062a\u062e\u0645\u06cc\u0646\u06cc)',
+      savedUnknown: '+{n} \u0645\u0648\u0631\u062f \u0628\u0627 \u062d\u062c\u0645 \u0646\u0627\u0645\u0639\u0644\u0648\u0645',
+      savedNeedProbe: '\u0628\u0631\u0627\u06cc \u062a\u062e\u0645\u06cc\u0646 \u062f\u0627\u062f\u0647\u200c\u0627\u06cc \u06a9\u0647 \u0635\u0631\u0641\u0647\u200c\u062c\u0648\u06cc\u06cc \u0645\u06cc\u200c\u0634\u0648\u062f\u060c \u00ab\u0628\u0631\u0631\u0633\u06cc \u062d\u062c\u0645\u00bb \u0631\u0627 \u062f\u0631 \u062a\u0628 \u0638\u0627\u0647\u0631 \u0631\u0648\u0634\u0646 \u06a9\u0646.',
+      activeLine: '\u0647\u0645\u200c\u0627\u06a9\u0646\u0648\u0646 \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc\u200c\u0634\u062f\u0647: {v} \u0648\u06cc\u062f\u06cc\u0648\u060c {f} \u0641\u0631\u06cc\u0645',
+      nowEmpty: '\u0627\u0644\u0627\u0646 \u0647\u06cc\u0686 \u0648\u06cc\u062f\u06cc\u0648\u06cc\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.',
+      nowPlaying: '\u062f\u0631 \u062d\u0627\u0644 \u067e\u062e\u0634',
+      nowPaused: '\u0645\u062a\u0648\u0642\u0641',
+      nowPause: '\u062a\u0648\u0642\u0641',
+      nowLock: '\u0642\u0641\u0644 \u062f\u0648\u0628\u0627\u0631\u0647',
+      nowMore: '+{n} \u0645\u0648\u0631\u062f \u062f\u06cc\u06af\u0631',
+      emergBanner: '\u0642\u0641\u0644 \u0627\u0636\u0637\u0631\u0627\u0631\u06cc \u0631\u0648\u0634\u0646 \u0627\u0633\u062a: \u0686\u06cc\u0632 \u062a\u0627\u0632\u0647\u200c\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0646\u0645\u06cc\u200c\u0634\u0648\u062f.',
+      emergOff: '\u062e\u0627\u0645\u0648\u0634 \u06a9\u0646',
+      stPreset: '\u067e\u06cc\u0634\u200c\u062a\u0646\u0638\u06cc\u0645 \u0627\u0639\u0645\u0627\u0644 \u0634\u062f: {name}',
+      preset_gentle: '\u0645\u0644\u0627\u06cc\u0645',
+      preset_balanced: '\u0645\u062a\u0639\u0627\u062f\u0644',
+      preset_max: '\u0628\u06cc\u0634\u062a\u0631\u06cc\u0646 \u0635\u0631\u0641\u0647\u200c\u062c\u0648\u06cc\u06cc',
+      presetD_gentle: '\u0648\u06cc\u062f\u06cc\u0648\u0647\u0627 \u0631\u0627 \u0642\u0641\u0644 \u0645\u06cc\u200c\u06a9\u0646\u062f \u0648\u0644\u06cc \u0635\u0641\u062d\u0647 \u062a\u0642\u0631\u06cc\u0628\u0627\u064b \u0639\u0627\u062f\u06cc \u0631\u0641\u062a\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u062f.',
+      presetD_balanced: '\u062a\u0631\u06a9\u06cc\u0628 \u067e\u06cc\u0634\u0646\u0647\u0627\u062f\u06cc \u0635\u0631\u0641\u0647\u200c\u062c\u0648\u06cc\u06cc \u0648 \u0631\u0627\u062d\u062a\u06cc.',
+      presetD_max: '\u0647\u0631 \u0686\u0647 \u0628\u062a\u0648\u0627\u0646\u062f \u0642\u0641\u0644 \u0645\u06cc\u200c\u06a9\u0646\u062f\u060c \u0635\u062f\u0627 \u0647\u0645\u060c \u0648 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0628\u06cc\u06a9\u0627\u0631 \u0631\u0627 \u0628\u0639\u062f \u0627\u0632 \u06f3 \u062f\u0642\u06cc\u0642\u0647 \u0622\u0632\u0627\u062f \u0645\u06cc\u200c\u06a9\u0646\u062f.',
+      presetCustom: '\u0633\u0641\u0627\u0631\u0634\u06cc: \u062a\u0631\u06a9\u06cc\u0628 \u062f\u0644\u062e\u0648\u0627\u0647 \u062e\u0648\u062f\u062a \u0627\u0632 \u06af\u0632\u06cc\u0646\u0647\u200c\u0647\u0627.',
+      fabNote: '\u0628\u0631\u0627\u06cc \u062c\u0627\u0628\u0647\u200c\u062c\u0627\u06cc\u06cc\u060c \u062f\u06a9\u0645\u0647\u0654 \u0634\u0646\u0627\u0648\u0631 \u0631\u0627 \u0628\u06a9\u0634.',
+      showFabStatsD: '\u062a\u0639\u062f\u0627\u062f \u0645\u0648\u0627\u0631\u062f \u0642\u0641\u0644\u200c\u0634\u062f\u0647 \u0631\u0627 \u0631\u0648\u06cc \u062f\u06a9\u0645\u0647\u0654 \u0634\u0646\u0627\u0648\u0631 \u0646\u0634\u0627\u0646 \u0645\u06cc\u200c\u062f\u0647\u062f.',
+      showHelp: '\u0646\u0645\u0627\u06cc\u0634 \u062a\u0648\u0636\u06cc\u062d \u06af\u0632\u06cc\u0646\u0647\u200c\u0647\u0627',
+      showHelpD: '\u062e\u0627\u0645\u0648\u0634 = \u0645\u0646\u0648\u06cc \u06a9\u0648\u062a\u0627\u0647\u200c\u062a\u0631 (\u0628\u0631\u0627\u06cc \u0635\u0641\u062d\u0647\u0654 \u06a9\u0648\u0686\u06a9 \u0645\u0641\u06cc\u062f \u0627\u0633\u062a).',
+      themeCodeCopy: '\u06a9\u067e\u06cc \u06a9\u062f',
+      themeCodeApply: '\u0627\u0639\u0645\u0627\u0644 \u06a9\u062f',
+      themeCodeBad: '\u0627\u06cc\u0646 \u06a9\u062f \u062a\u0645 \u0645\u0639\u062a\u0628\u0631 \u0646\u06cc\u0633\u062a.',
+      themeCodeApplied: '\u062a\u0645 \u0627\u0639\u0645\u0627\u0644 \u0634\u062f.',
+      themeCodeNote: '\u06a9\u062f \u0634\u0627\u0645\u0644 \u062a\u0645\u060c \u062d\u0627\u0644\u062a \u0631\u0648\u0634\u0646/\u062a\u06cc\u0631\u0647 \u0648 \u0631\u0646\u06af \u062a\u0623\u06a9\u06cc\u062f \u0627\u0633\u062a. \u06a9\u062f \u062f\u0633\u062a\u06af\u0627\u0647 \u062f\u06cc\u06af\u0631 \u0631\u0627 \u0628\u0686\u0633\u0628\u0627\u0646 \u062a\u0627 \u0647\u0645\u0627\u0646 \u0638\u0627\u0647\u0631 \u0631\u0627 \u0628\u06af\u06cc\u0631\u06cc.',
+      saveFile: '\u0630\u062e\u06cc\u0631\u0647 \u062f\u0631 \u0641\u0627\u06cc\u0644',
+      loadFile: '\u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc \u0627\u0632 \u0641\u0627\u06cc\u0644',
+      stFileSaved: '\u0641\u0627\u06cc\u0644 \u062a\u0646\u0638\u06cc\u0645\u0627\u062a \u0630\u062e\u06cc\u0631\u0647 \u0634\u062f.',
+      spThumbs: '\u062d\u0627\u0641\u0638\u0647\u0654 \u062a\u0635\u0627\u0648\u06cc\u0631 \u0628\u0646\u062f\u0627\u0646\u06af\u0634\u062a\u06cc',
+      spMeta: '\u062d\u0627\u0641\u0638\u0647\u0654 \u0627\u0637\u0644\u0627\u0639\u0627\u062a \u0648\u06cc\u062f\u06cc\u0648',
+      spResume: '\u0646\u0642\u0637\u0647\u0654 \u0627\u062f\u0627\u0645\u0647\u0654 \u067e\u062e\u0634',
+      spClear: '\u067e\u0627\u06a9 \u06a9\u0646',
+      spClearConfirm: '\u0628\u0631\u0627\u06cc \u067e\u0627\u06a9\u200c\u06a9\u0631\u062f\u0646 \u062f\u0648\u0628\u0627\u0631\u0647 \u0644\u0645\u0633 \u06a9\u0646',
+      spCleared: '\u067e\u0627\u06a9 \u0634\u062f.',
+      spSaved: '\u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647: {n} (\u0646\u06af\u0647 \u062f\u0627\u0634\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f)',
+      resetLayout: '\u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u0686\u06cc\u062f\u0645\u0627\u0646 \u0645\u0646\u0648',
+      resetLayoutConfirm: '\u0628\u0631\u0627\u06cc \u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u062f\u0648\u0628\u0627\u0631\u0647 \u0644\u0645\u0633 \u06a9\u0646',
+      layoutReset: '\u0686\u06cc\u062f\u0645\u0627\u0646 \u0645\u0646\u0648 \u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u0634\u062f.',
+      whatsNew: '\u062a\u0627\u0632\u0647\u200c\u0647\u0627\u06cc \u06f3\u066b\u06f8\u066b\u06f0',
+      wn1: '\u06a9\u0627\u062f\u0631\u0647\u0627\u06cc \u0645\u0646\u0648 \u0628\u0647 \u06cc\u0627\u062f \u0645\u06cc\u200c\u0622\u0648\u0631\u0646\u062f \u06a9\u0647 \u0628\u0627\u0632 \u0628\u0648\u062f\u0646\u062f \u06cc\u0627 \u0628\u0633\u062a\u0647.',
+      wn2: '\u0645\u06cc\u0627\u0646\u0628\u0631\u0647\u0627\u06cc \u0635\u0641\u062d\u0647\u200c\u06a9\u0644\u06cc\u062f \u0642\u0627\u0628\u0644 \u062a\u063a\u06cc\u06cc\u0631 \u0648 \u062e\u0627\u0645\u0648\u0634\u200c\u06a9\u0631\u062f\u0646 \u062a\u06a9\u200c\u0628\u0647\u200c\u062a\u06a9\u200c\u0627\u0646\u062f \u0648 \u062a\u062f\u0627\u062e\u0644\u200c\u0647\u0627 \u06af\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f.',
+      wn3: '\u0644\u0648\u06af\u0648 \u0648 \u0622\u06cc\u06a9\u0648\u0646\u200c\u0647\u0627\u06cc \u062a\u0627\u0632\u0647 \u0628\u0647\u200c\u062c\u0627\u06cc \u0627\u06cc\u0645\u0648\u062c\u06cc.',
+      wn4: '\u0646\u0645\u0627\u06cc \u06a9\u0644\u06cc \u062a\u0627\u0632\u0647 \u0628\u0627 \u062f\u0627\u062f\u0647\u200c\u0627\u06cc \u06a9\u0647 \u0635\u0631\u0641\u0647\u200c\u062c\u0648\u06cc\u06cc \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc\u200c\u0634\u062f\u0647.',
+      wn5: '\u0641\u0631\u06cc\u0645\u200c\u0647\u0627 \u0628\u0647 \u062a\u0628 \u0635\u0641\u062d\u0647 \u0631\u0641\u062a\u0646\u062f\u060c \u067e\u06cc\u0634\u200c\u062a\u0646\u0638\u06cc\u0645\u200c\u0647\u0627\u06cc \u0648\u06cc\u062f\u06cc\u0648\u060c \u0648 \u067e\u0634\u062a\u06cc\u0628\u0627\u0646\u200c\u06af\u06cc\u0631\u06cc \u0628\u0627 \u0641\u0627\u06cc\u0644 \u062f\u0631 \u0627\u0628\u062a\u062f\u0627\u06cc \u062a\u0628 \u062f\u0627\u062f\u0647.',
+      wn6: '\u0633\u0631\u06cc\u0639\u200c\u062a\u0631 \u0631\u0648\u06cc \u0635\u0641\u062d\u0647\u200c\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0648\u06cc\u062f\u06cc\u0648\u06cc \u0632\u06cc\u0627\u062f \u0627\u0636\u0627\u0641\u0647 \u0645\u06cc\u200c\u06a9\u0646\u0646\u062f\u061b \u0645\u0646\u0648 \u0641\u0642\u0637 \u0647\u0646\u06af\u0627\u0645 \u0628\u0627\u0632\u0634\u062f\u0646 \u0633\u0627\u062e\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f.',
+      recentErrors: '\u0622\u062e\u0631\u06cc\u0646 \u062e\u0637\u0627\u0647\u0627',
+      noErrors: '\u062e\u0637\u0627\u06cc\u06cc \u062b\u0628\u062a \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.',
+      scNotSet: '\u062a\u0639\u06cc\u06cc\u0646 \u0646\u0634\u062f\u0647',
+      scPress: '\u06a9\u0644\u06cc\u062f\u0647\u0627 \u0631\u0627 \u0628\u0632\u0646',
+      scPressing: '\u0647\u0645\u06cc\u0646 \u062d\u0627\u0644\u0627 \u06a9\u0644\u06cc\u062f\u0647\u0627 \u0631\u0627 \u0628\u0632\u0646 (Esc = \u0644\u063a\u0648)...',
+      scBadKey: '\u0627\u06cc\u0646 \u06a9\u0644\u06cc\u062f \u0642\u0627\u0628\u0644 \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u0646\u06cc\u0633\u062a.',
+      scNeedMod: '\u0645\u06cc\u0627\u0646\u0628\u0631 \u0628\u0627\u06cc\u062f Alt \u06cc\u0627 Ctrl \u06cc\u0627 Meta \u062f\u0627\u0634\u062a\u0647 \u0628\u0627\u0634\u062f (Shift \u0628\u0647\u200c\u062a\u0646\u0647\u0627\u06cc\u06cc \u06a9\u0627\u0641\u06cc \u0646\u06cc\u0633\u062a).',
+      scApply: '\u0627\u0639\u0645\u0627\u0644',
+      scClear: '\u067e\u0627\u06a9 \u06a9\u0631\u062f\u0646',
+      scResetOne: '\u0628\u0627\u0632\u06af\u0634\u062a \u0628\u0647 \u067e\u06cc\u0634\u200c\u0641\u0631\u0636',
+      scNew: '\u0645\u06cc\u0627\u0646\u0628\u0631 \u062a\u0627\u0632\u0647',
+      scKey: '\u06a9\u0644\u06cc\u062f',
+      scClash: '{k} \u0642\u0628\u0644\u0627\u064b \u0628\u0631\u0627\u06cc \u00ab{a}\u00bb \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u0634\u062f\u0647. \u0686\u0647 \u06a9\u0646\u0645\u061f',
+      scSwap: '\u062c\u0627\u0628\u0647\u200c\u062c\u0627\u06cc\u06cc: \u00ab{a}\u00bb \u0645\u06cc\u0627\u0646\u0628\u0631 \u0642\u0628\u0644\u06cc \u0631\u0627 \u0645\u06cc\u200c\u06af\u06cc\u0631\u062f',
+      scReplace: '\u062c\u0627\u06cc\u06af\u0632\u06cc\u0646\u06cc: \u00ab{a}\u00bb \u0645\u06cc\u0627\u0646\u0628\u0631\u0634 \u0631\u0627 \u0627\u0632 \u062f\u0633\u062a \u0645\u06cc\u200c\u062f\u0647\u062f',
+      scCancel: '\u0627\u0646\u0635\u0631\u0627\u0641',
+      scClashNow: '\u0628\u0627 \u00ab{a}\u00bb \u062a\u062f\u0627\u062e\u0644 \u062f\u0627\u0631\u062f: \u062a\u0627 \u06cc\u06a9\u06cc \u0627\u0632 \u0622\u0646\u200c\u0647\u0627 \u0639\u0648\u0636 \u0646\u0634\u0648\u062f \u0627\u06cc\u0646 \u06cc\u06a9\u06cc \u0627\u062c\u0631\u0627 \u0646\u0645\u06cc\u200c\u0634\u0648\u062f.',
+      scReservedWarn: '\u0630\u062e\u06cc\u0631\u0647 \u0634\u062f. \u0645\u0645\u06a9\u0646 \u0627\u0633\u062a \u0645\u0631\u0648\u0631\u06af\u0631 \u062e\u0648\u062f\u0634 \u0627\u0632 \u0627\u06cc\u0646 \u062a\u0631\u06a9\u06cc\u0628 \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u06a9\u0646\u062f.',
+      scAltGrWarn: '\u0630\u062e\u06cc\u0631\u0647 \u0634\u062f. Ctrl+Alt \u0631\u0648\u06cc \u0628\u0639\u0636\u06cc \u0686\u06cc\u062f\u0645\u0627\u0646\u200c\u0647\u0627 \u0647\u0645\u0627\u0646 AltGr \u0627\u0633\u062a.',
+      scPrefix: '\u0645\u06cc\u0627\u0646\u0628\u0631\u0647\u0627\u06cc \u067e\u06cc\u0634\u200c\u0641\u0631\u0636 \u0634\u0631\u0648\u0639 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f \u0628\u0627',
+      scNoteAltShift: '\u062f\u0631 \u0648\u06cc\u0646\u062f\u0648\u0632 Alt+Shift \u0632\u0628\u0627\u0646 \u0635\u0641\u062d\u0647\u200c\u06a9\u0644\u06cc\u062f \u0631\u0627 \u0647\u0645 \u0639\u0648\u0636 \u0645\u06cc\u200c\u06a9\u0646\u062f\u061b \u0627\u06af\u0631 \u0645\u0632\u0627\u062d\u0645 \u0634\u062f \u0634\u0631\u0648\u0639 \u062f\u06cc\u06af\u0631\u06cc \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646.',
+      scNoteCtrlAlt: 'Ctrl+Alt \u0631\u0648\u06cc \u0628\u0639\u0636\u06cc \u0686\u06cc\u062f\u0645\u0627\u0646\u200c\u0647\u0627 \u0647\u0645\u0627\u0646 AltGr \u0627\u0633\u062a (\u0686\u0646\u06cc\u0646 \u0641\u0634\u0627\u0631\u0647\u0627\u06cc\u06cc \u0646\u0627\u062f\u06cc\u062f\u0647 \u06af\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f).',
+      scNoteCtrlShift: '\u0645\u0631\u0648\u0631\u06af\u0631 \u0686\u0646\u062f \u062a\u0631\u06a9\u06cc\u0628 Ctrl+Shift \u0631\u0627 \u0628\u0631\u0627\u06cc \u062e\u0648\u062f\u0634 \u0646\u06af\u0647 \u0645\u06cc\u200c\u062f\u0627\u0631\u062f (\u067e\u0646\u062c\u0631\u0647\u0654 \u062e\u0635\u0648\u0635\u06cc\u060c \u0628\u0627\u0632\u06a9\u0631\u062f\u0646 \u062a\u0628 \u0628\u0633\u062a\u0647\u200c\u0634\u062f\u0647 \u0648...).',
+      scHints: '\u0646\u0645\u0627\u06cc\u0634 \u0631\u0627\u0647\u0646\u0645\u0627\u06cc \u06a9\u0644\u06cc\u062f \u0631\u0648\u06cc \u062f\u06a9\u0645\u0647\u200c\u0647\u0627',
+      scHintsD: '\u0628\u0631\u0686\u0633\u0628\u200c\u0647\u0627\u06cc \u06a9\u0648\u0686\u06a9 \u06a9\u0646\u0627\u0631 \u062f\u06a9\u0645\u0647\u200c\u0647\u0627 (\u0641\u0642\u0637 \u0628\u0627 \u0645\u0627\u0648\u0633 \u06cc\u0627 \u0635\u0641\u062d\u0647\u200c\u06a9\u0644\u06cc\u062f).',
+      scRestore: '\u0628\u0627\u0632\u06af\u0634\u062a \u0647\u0645\u0647 \u0628\u0647 \u067e\u06cc\u0634\u200c\u0641\u0631\u0636',
+      scRestoreConfirm: '\u0628\u0631\u0627\u06cc \u0628\u0627\u0632\u06af\u0631\u062f\u0627\u0646\u06cc \u062f\u0648\u0628\u0627\u0631\u0647 \u0644\u0645\u0633 \u06a9\u0646',
+      scRestored: '\u0645\u06cc\u0627\u0646\u0628\u0631\u0647\u0627 \u0628\u0627\u0632\u06af\u0631\u062f\u0627\u0646\u062f\u0647 \u0634\u062f.',
+      scCopyList: '\u06a9\u067e\u06cc \u0641\u0647\u0631\u0633\u062a',
+      scCopied: '\u06a9\u067e\u06cc \u0634\u062f.',
+      scOff: '\u062e\u0627\u0645\u0648\u0634',
+      scHelp: '\u0646\u0645\u0627\u06cc\u0634 \u0647\u0645\u06cc\u0646 \u0641\u0647\u0631\u0633\u062a \u0645\u06cc\u0627\u0646\u0628\u0631\u0647\u0627',
+      scTabHome: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u062a\u0628 \u0646\u0645\u0627\u06cc \u06a9\u0644\u06cc',
+      scTabVideo: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u062a\u0628 \u0648\u06cc\u062f\u06cc\u0648',
+      scTabPage: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u062a\u0628 \u0635\u0641\u062d\u0647',
+      scTabLook: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u062a\u0628 \u0638\u0627\u0647\u0631',
+      scTabTheme: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u062a\u0628 \u062a\u0645',
+      scTabData: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u062a\u0628 \u062f\u0627\u062f\u0647',
+      scToggleMode: '\u062a\u0639\u0648\u06cc\u0636 \u0631\u0648\u0634\u0646 / \u062a\u06cc\u0631\u0647',
+      scNextSkin: '\u062a\u0645 \u0628\u0639\u062f\u06cc',
+      scNowDark: '\u062a\u06cc\u0631\u0647',
+      scNowLight: '\u0631\u0648\u0634\u0646',
+      showFabStats: '\u0646\u0634\u0627\u0646 \u0639\u062f\u062f\u06cc \u062f\u06a9\u0645\u0647'
     }
   };
 
@@ -1759,7 +2024,7 @@
     try { host = new URL(url, location.href).host; } catch (_) {}
     const text = err && err.message ? err.message : String(err == null ? '' : err);
     diagLog.push({ t: new Date().toISOString().slice(11, 19), stage, host, err: text.slice(0, 160) });
-    while (diagLog.length > 25) diagLog.shift();
+    while (diagLog.length > 30) diagLog.shift();
   }
 
   /** The page's own media requests carry this Referer; hosts with hot-link protection need it for the manager's requests too.
@@ -2388,6 +2653,17 @@
    * videoProbe === 'auto' (v3.5.4), where a card in view may get one or two tiny Range requests (see the
    * probe section). 'off' (default) requests nothing and does not read the cache; 'cache' only reads it.
    */
+  /** v3.8.0: all the size / position reads of a burst of new videos happen first, then all the writes (no layout thrash). */
+  const geomCache = new WeakMap();
+  function prefetchGeometry(videos) {
+    if (!settings.instantLock || videos.length < 2) return;
+    for (const video of videos) {
+      if (video.isConnected && !videoStates.has(video) && !geomCache.has(video)) {
+        try { geomCache.set(video, videoGeometry(video)); } catch (_) {}
+      }
+    }
+  }
+
   function commitVideoDefer(video) {
     if (!settings.enabled || !lockEnabledFor(video)) return;
     if (!video.isConnected || videoStates.has(video) || unsafeVideos.has(video)) return;
@@ -2428,9 +2704,10 @@
       inView: false,
       holdUntil: 0,         // v3.6.1: after "Unlock & Load All" playback is held until the user touches the page
       unlockedAt: 0,
-      ...videoGeometry(video)
+      ...(geomCache.get(video) || videoGeometry(video))
     };
 
+    geomCache.delete(video);
     videoStates.set(video, entry);
     state.mediaEntries.add(entry);
     insertPlaceholder(entry);
@@ -3640,7 +3917,16 @@
     clearRepeatedCards();
   }
 
+  /** v3.8.0: the 15 s tick only runs while "free idle videos" is on. */
+  let autoReleaseTimer = 0;
+  function syncAutoReleaseTimer() {
+    const want = !!(settings.enabled && settings.autoRelease);
+    if (want && !autoReleaseTimer) autoReleaseTimer = window.setInterval(autoReleaseTick, AUTO_RELEASE_INTERVAL_MS);
+    else if (!want && autoReleaseTimer) { clearInterval(autoReleaseTimer); autoReleaseTimer = 0; }
+  }
+
   function applyAll() {
+    syncAutoReleaseTimer();
     const root = document.documentElement;
     if (!root) return;
 
@@ -3694,7 +3980,7 @@
       'showVideoIndex', 'showVideoInfo', 'invertedNeumorphic', 'showPoster',
       'lang', 'skin', 'theme', 'scale', 'side', 'compact', 'videoProbe',
       'shortcuts', 'blockPopups', 'lazyImages', 'asyncDecode', 'showPlaceholders',
-      'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin', 'themedScroll', 'accentOverride'
+      'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin', 'themedScroll', 'accentOverride', 'shortcutMap', 'shortcutPrefix', 'shortcutHints', 'showHelp', 'showFabStats'
     ]);
 
     if (TRIVIAL_KEYS.has(key)) {
@@ -3866,7 +4152,9 @@
     else if (root instanceof HTMLSourceElement) handleSourceElement(root);
 
     if (!root.querySelectorAll) return;
-    root.querySelectorAll(settings.lockAudio ? 'video, audio' : 'video').forEach(deferVideo);
+    const vids = root.querySelectorAll(settings.lockAudio ? 'video, audio' : 'video');
+    prefetchGeometry(vids);
+    vids.forEach(deferVideo);
     root.querySelectorAll('iframe').forEach(deferFrame);
     root.querySelectorAll('source').forEach(handleSourceElement);
   }
@@ -3997,7 +4285,16 @@
       }
     }
 
-    for (const node of collapseRoots(added)) {
+    const roots = Array.from(collapseRoots(added));
+    if (settings.instantLock && roots.length > 1) {
+      const all = [];
+      for (const node of roots) {
+        if (node instanceof HTMLMediaElement) all.push(node);
+        if (node.querySelectorAll) for (const v of node.querySelectorAll(settings.lockAudio ? 'video, audio' : 'video')) all.push(v);
+      }
+      prefetchGeometry(all);
+    }
+    for (const node of roots) {
       scanMedia(node);
       queueVisualScan(node);
     }
@@ -4054,6 +4351,8 @@
       downloads: dlLog,
       thumbs: { ...thumbStats, cached: thumbCache.size, rescueQueued: rescueCount, idb: idbHealth, canvasBlocked: thumbsBlocked(), why: safeThumbWhy, live: liveThumbs.size, liveDead: liveDead.size, liveActive },
       saved: { count: saved.size },
+      selfCheck: selfCheck(),
+      layout: uiState,
       settings: safeSettings
     }, null, 1);
   }
@@ -6465,7 +6764,7 @@
     .sheet {
       position: fixed; z-index: ${Z_INDEX_PANEL}; left: 0; right: 0; bottom: 0; margin: 0 auto;
       width: min(100%, 560px); height: min(86vh, 760px); height: min(86dvh, 760px);
-      display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; overflow: hidden;
+      display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; overflow: hidden;
       background: linear-gradient(180deg, var(--bg2), var(--bg)); border: 1px solid var(--bd); border-bottom: 0;
       border-radius: 22px 22px 0 0; box-shadow: 0 -14px 50px rgba(0,0,0,.5);
       transform: translateY(105%); visibility: hidden;
@@ -6666,7 +6965,69 @@
     /* v3.7.0: "Reduce menu motion" also switches off the heavy effects of the themes (blur, glow animation, scanlines) */
     .calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-  `;
+  
+
+    /* ===== v3.8.0 ===== */
+    .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .ic { width: 1em; height: 1em; display: block; flex: none; }
+    .fab, .logo { --lg1: var(--on); --lg2: color-mix(in srgb, var(--on) 62%, transparent); --lg3: var(--ac); }
+    .fab .ic { width: 30px; height: 30px; margin: auto; }
+    .logo .ic { width: 27px; height: 27px; }
+    .x .ic { width: 15px; height: 15px; }
+    .cb .ic { width: 68%; height: 68%; }
+    .fab.emerg { box-shadow: 0 0 0 3px #ef4444, 0 6px 18px rgba(239,68,68,.45); }
+    .secbar { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: -6px; }
+    .lnk { all: unset; cursor: pointer; box-sizing: border-box; min-height: 32px; display: inline-flex; align-items: center; font-size: max(11px, .84em); font-weight: 650; color: var(--mut); padding: 4px 8px; }
+    .lnk:hover, .lnk:focus-visible { color: var(--fg); text-decoration: underline; }
+    .tabs.fl { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px); mask-image: linear-gradient(to right, transparent 0, #000 24px); }
+    .tabs.fr { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 24px); mask-image: linear-gradient(to left, transparent 0, #000 24px); }
+    .tabs.fl.fr { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%); }
+    .tab:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+    .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kpis .st.wide { grid-column: 1 / -1; }
+    .kpis .st.wide b { font-size: 1.5em; }
+    .kpinote:empty { display: none; }
+    .emerg { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.55); }
+    .emerg b { flex: 1; }
+    .qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .qgrid .btn { margin: 0; }
+    .qgrid .btn.p { grid-column: 1 / -1; }
+    .kh { margin-inline-start: 8px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--bd); background: var(--card); color: var(--mut); font: 700 max(11px, .8em) ui-monospace, Menlo, monospace; }
+    .now { display: grid; gap: 6px; }
+    .nrow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); }
+    .nrow .sp { flex: 1; }
+    .nrow .btn { padding: 6px 10px; margin: 0; font-size: .86em; }
+    .scrow { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px 10px; padding: 8px; border-top: 1px solid var(--bd); }
+    .scrow.dim .sclabel, .scrow.dim .sckey { opacity: .55; }
+    .scrow > .note, .scrow > .sced, .scrow > .scask { grid-column: 1 / -1; }
+    .sclabel { font-weight: 650; min-width: 0; }
+    .sckey { all: unset; cursor: pointer; box-sizing: border-box; min-height: 32px; display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--bd); background: var(--card); color: var(--fg);
+      font: 700 max(11px, .84em) ui-monospace, Menlo, monospace; white-space: nowrap; direction: ltr; }
+    .sckey.none { color: var(--mut); font-weight: 500; font-family: inherit; }
+    .sckey.bad { border-color: #ef4444; color: #ef4444; }
+    .sckey[aria-expanded="true"] { outline: 2px solid var(--fg); outline-offset: 1px; }
+    .sw.sm { width: 50px; height: 30px; border-radius: 15px; }
+    .sw.sm::after { top: 3px; width: 24px; height: 24px; inset-inline-start: 3px; }
+    .sw.sm[data-on="1"]::after { inset-inline-start: 23px; }
+    .btn.p .kh { color: inherit; background: transparent; border-color: currentColor; opacity: .8; }
+    .sced, .scask { display: grid; gap: 8px; padding: 10px; border-radius: 14px; border: 1px dashed var(--bd); background: var(--card); }
+    .scask { border-style: solid; border-color: #f59e0b; }
+    .scrowx { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .scprev { font: 800 1.05em ui-monospace, Menlo, monospace; direction: ltr; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chipbtn { all: unset; cursor: pointer; box-sizing: border-box; min-height: 34px; display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--bd); background: var(--card); font-weight: 650; font-size: max(11px, .86em); }
+    .chipbtn[aria-pressed="true"] { background: var(--ac); color: var(--on); border-color: transparent; }
+    .scsel { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 5px 8px; min-height: 34px; }
+    .note.warn { color: #ef4444; }
+    .sprow { display: flex; align-items: center; gap: 10px; padding: 8px; border-top: 1px solid var(--bd); }
+    .sprow .sptx { flex: 1; min-width: 0; }
+    .sprow .cnt { font-weight: 800; min-width: 2ch; text-align: center; }
+    .sprow .btn { margin: 0; padding: 6px 12px; }
+    .filein { display: none; }
+    .wn { margin: 6px 0; padding-inline-start: 18px; display: grid; gap: 4px; }
+    .errs { max-height: 160px; overflow: auto; margin: 4px 0 0; padding: 8px; border-radius: 10px; border: 1px solid var(--bd); background: var(--card); white-space: pre-wrap; word-break: break-word; font: 500 max(11px, .8em) ui-monospace, Menlo, monospace; direction: ltr; text-align: left; }
+    .codein { font: 700 .9em ui-monospace, Menlo, monospace; color: var(--fg); background: var(--card); border: 1px solid var(--bd); border-radius: 10px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
+`;
 
   let toastTimer = 0;
   function toast(message) {
@@ -6723,6 +7084,7 @@
     ui.sheet.setAttribute('dir', dir);
     ui.toast.setAttribute('dir', dir);
     ui.fab.setAttribute('aria-label', t('open'));
+    for (const use of ui.logoUses) { const href = '#i-' + logoName(); if (use.getAttribute('href') !== href) use.setAttribute('href', href); }
     ui.close.setAttribute('aria-label', t('close'));
     applyPageTheme();
   }
@@ -6735,13 +7097,210 @@
     const ui = state.ui;
     if (!ui) return;
     ui.root.style.setProperty('--fab-y', String(settings.fabY));
-    ui.fab.className = 'fab ' + (settings.side === 'left' ? 'l' : 'r') + (state.open ? ' open' : '') + (settings.enabled ? '' : ' off');
+    ui.fab.className = 'fab ' + (settings.side === 'left' ? 'l' : 'r') + (state.open ? ' open' : '') + (settings.enabled ? '' : ' off') + (state.emergency ? ' emerg' : '');
   }
 
   /* ---- builders ---- */
 
-  function section(title, ...rows) {
-    return h('details', { class: 'sec', open: '' }, h('summary', { text: title }), h('div', { class: 'sec-body' }, ...rows));
+  /* ======================================================================
+   * 16c. Icons (v3.8.0): one SVG sprite inside the menu instead of emoji / text glyphs, which look different on every phone.
+   * The logo comes in one variant per theme (see `logo` in the skin registry) and takes its colors from CSS variables.
+   * ==================================================================== */
+
+  function svgEl(tag, attrs, ...kids) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const k of Object.keys(attrs || {})) el.setAttribute(k, attrs[k]);
+    if (kids.length) el.append(...kids);
+    return el;
+  }
+
+  /** A shape colored by a CSS variable (set through CSSOM, so it also works on pages with a strict style policy). */
+  function shape(tag, attrs, fill, extra) {
+    const el = svgEl(tag, attrs);
+    if (fill) el.style.setProperty('fill', fill);
+    if (extra) for (const k of Object.keys(extra)) el.style.setProperty(k, extra[k]);
+    return el;
+  }
+
+  const BOLT = 'M13.4 6.2 8 13.4h3.4l-.9 4.4 5.5-7.2h-3.5l.9-4.4z';
+  const STAR16 = 'M12 2l1.9 4.1 4.4-.9-.9 4.4L22 12l-3.6 2.4.9 4.4-4.4-.9L12 22l-1.9-4.1-4.4.9.9-4.4L2 12l3.6-2.4-.9-4.4 4.4.9z';
+
+  /** Logo variants: --lg1 = main shape, --lg2 = second tone, --lg3 = the bolt / detail. */
+  const LOGOS = {
+    shield: () => [
+      shape('path', { d: 'M12 2 4 5.2v6.2c0 4.8 3.4 8.6 8 10.6 4.6-2 8-5.8 8-10.6V5.2L12 2z' }, 'var(--lg1)'),
+      shape('path', { d: 'M12 2v20c4.6-2 8-5.8 8-10.6V5.2L12 2z' }, 'var(--lg2)'),
+      shape('path', { d: BOLT }, 'var(--lg3)')
+    ],
+    term: () => [
+      shape('rect', { x: '2.5', y: '3.5', width: '19', height: '17', rx: '3.2' }, 'none', { stroke: 'var(--lg1)', 'stroke-width': '1.8' }),
+      shape('path', { d: 'M7 9l3.6 3L7 15' }, 'none', { stroke: 'var(--lg1)', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+      shape('path', { d: 'M12.6 15.4h4.6' }, 'none', { stroke: 'var(--lg1)', 'stroke-width': '2', 'stroke-linecap': 'round' })
+    ],
+    tile: () => [
+      shape('path', { d: STAR16 }, 'var(--lg1)'),
+      shape('circle', { cx: '12', cy: '12', r: '6.2' }, 'var(--lg2)'),
+      shape('path', { d: BOLT }, 'var(--lg3)')
+    ],
+    sun: () => [
+      shape('circle', { cx: '12', cy: '12', r: '10' }, 'var(--lg1)'),
+      shape('path', { d: 'M2.3 14h19.4a10 10 0 0 1-.7 3H3a10 10 0 0 1-.7-3zM4 19h16a10 10 0 0 1-2 2.4H6A10 10 0 0 1 4 19z' }, 'var(--lg2)'),
+      shape('path', { d: BOLT }, 'var(--lg3)')
+    ],
+    brut: () => [
+      shape('rect', { x: '3', y: '3', width: '18', height: '18', rx: '3.5' }, 'var(--lg2)', { stroke: 'var(--lg1)', 'stroke-width': '2.2' }),
+      shape('path', { d: 'M13.9 4.8 6.6 13.6h4.7l-1 5.8 7.2-9.2h-4.6z' }, 'var(--lg1)')
+    ],
+    glass: () => [
+      shape('circle', { cx: '9.6', cy: '12', r: '7.4' }, 'var(--lg1)', { opacity: '.85' }),
+      shape('circle', { cx: '14.4', cy: '12', r: '7.4' }, 'var(--lg2)', { opacity: '.8' }),
+      shape('path', { d: BOLT }, 'var(--lg3)')
+    ],
+    clay: () => [
+      shape('rect', { x: '2.5', y: '2.5', width: '19', height: '19', rx: '8' }, 'var(--lg1)'),
+      shape('ellipse', { cx: '9', cy: '7.2', rx: '4.2', ry: '2.2' }, 'var(--lg2)', { opacity: '.45' }),
+      shape('path', { d: BOLT }, 'var(--lg3)')
+    ]
+  };
+
+  const STROKE_ICONS = { check: 'M5 12.6l4.3 4.3L19 7.2', x: 'M6 6l12 12M18 6 6 18' };
+
+  function buildSprite() {
+    const root = svgEl('svg', { width: '0', height: '0', class: 'sprite', 'aria-hidden': 'true', focusable: 'false' });
+    const sym = (id, ...kids) => root.append(svgEl('symbol', { id, viewBox: '0 0 24 24' }, ...kids));
+    for (const name of Object.keys(STROKE_ICONS)) {
+      sym('i-' + name, shape('path', { d: STROKE_ICONS[name] }, 'none', { stroke: 'currentColor', 'stroke-width': '3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    }
+    for (const name of Object.keys(LOGOS)) sym('i-logo-' + name, ...LOGOS[name]());
+    return root;
+  }
+
+  /** <svg><use href="#i-name"/></svg>; `.use` is kept so the logo can be swapped per theme. */
+  function useIcon(name, cls) {
+    const svg = svgEl('svg', { class: 'ic' + (cls ? ' ' + cls : ''), viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+    const use = svgEl('use');
+    use.setAttribute('href', '#i-' + name);
+    svg.append(use);
+    svg.use = use;
+    return svg;
+  }
+
+  function logoName() {
+    const sk = currentSkin();
+    return 'logo-' + (sk.logo && LOGOS[sk.logo] ? sk.logo : 'shield');
+  }
+
+
+  /* ======================================================================
+   * 16a. Menu memory (v3.8.0): which sections are open, the last tab, the scroll position of each tab.
+   * It is only about looks, so it is kept apart from the settings (it is not part of a backup).
+   * ==================================================================== */
+
+  const UI_KEY = KEY + ':ui';
+  /** Sections that start closed (long or rarely needed). Everything else starts open; only deviations are stored. */
+  const SEC_CLOSED_BY_DEFAULT = new Set(['home.details', 'look.meta', 'data.space', 'data.shortcuts', 'data.about', 'theme.code']);
+  const TAB_IDS = ['home', 'download', 'video', 'page', 'look', 'theme', 'data'];
+
+  const uiState = (() => {
+    const base = { sec: {}, tab: 'home', scroll: {} };
+    try {
+      const raw = JSON.parse(localStorage.getItem(UI_KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        if (raw.sec && typeof raw.sec === 'object') {
+          for (const id of Object.keys(raw.sec).slice(0, 80)) if (/^[a-z]+\.[a-z0-9-]+$/.test(id)) base.sec[id] = raw.sec[id] ? 1 : 0;
+        }
+        if (typeof raw.tab === 'string') base.tab = raw.tab === 'frames' ? 'page' : raw.tab;
+        if (!TAB_IDS.includes(base.tab)) base.tab = 'home';
+        if (raw.scroll && typeof raw.scroll === 'object') {
+          for (const id of TAB_IDS) { const n = Number(raw.scroll[id]); if (Number.isFinite(n) && n > 0 && n < 1e6) base.scroll[id] = Math.round(n); }
+        }
+      }
+    } catch (_) {}
+    return base;
+  })();
+
+  let uiSaveTimer = 0;
+  function saveUiState() {
+    clearTimeout(uiSaveTimer);
+    uiSaveTimer = window.setTimeout(() => {
+      try { localStorage.setItem(UI_KEY, JSON.stringify(uiState)); } catch (err) { dbg('ui-state', err); }
+    }, 400);
+  }
+
+  function isSecOpen(id) { return id in uiState.sec ? !!uiState.sec[id] : !SEC_CLOSED_BY_DEFAULT.has(id); }
+
+  function setSecOpen(id, open) {
+    if (open === !SEC_CLOSED_BY_DEFAULT.has(id)) delete uiState.sec[id]; else uiState.sec[id] = open ? 1 : 0;
+    saveUiState();
+  }
+
+  function resetUiState() {
+    uiState.sec = {};
+    uiState.scroll = {};
+    uiState.tab = 'home';
+    saveUiState();
+  }
+
+  /** Short error log for the Diagnostics text: replaces the old silent catch blocks on the paths that matter. */
+  function dbg(stage, err) { diagNote(stage, '', err); }
+
+  /** What this browser / manager allows; part of the Diagnostics text so a bug report shows the cause at once. */
+  function selfCheck() {
+    const out = { charset: document.characterSet, sample: '\u0641\u0627\u0631\u0633\u06cc \u26a1 \u2713' };
+    try {
+      const k = KEY + ':probe';
+      localStorage.setItem(k, '1');
+      out.localStorage = localStorage.getItem(k) === '1' ? 'ok' : 'read failed';
+      localStorage.removeItem(k);
+    } catch (err) { out.localStorage = 'blocked: ' + String((err && err.name) || err); }
+    out.indexedDB = idbHealth;
+    out.colorMix = !!(window.CSS && CSS.supports && CSS.supports('color', 'color-mix(in srgb, red, blue)'));
+    out.shadowDom = typeof Element.prototype.attachShadow === 'function';
+    out.resizeObserver = typeof ResizeObserver === 'function';
+    out.clipboard = !!(navigator.clipboard && navigator.clipboard.writeText);
+    out.touch = (() => { try { return window.matchMedia('(pointer: coarse)').matches; } catch (_) { return false; } })();
+    return out;
+  }
+
+  /**
+   * A menu section. `id` is a stable key ("tab.name"), its open / closed state is remembered (see above).
+   * `rows` are nodes, or ONE function returning an array of nodes: such a section is only built when it is opened.
+   */
+  function section(id, title, ...rows) {
+    const lazy = rows.length === 1 && typeof rows[0] === 'function';
+    const body = h('div', { class: 'sec-body' });
+    const summary = h('summary', { text: title });
+    const det = h('details', { class: 'sec', 'data-sec': id }, summary, body);
+    let built = false;
+    det.__build = () => {
+      if (built) return;
+      built = true;
+      body.append(...(lazy ? rows[0]() : rows));
+    };
+    if (isSecOpen(id)) { det.open = true; det.__build(); } else if (!lazy) det.__build();
+    summary.addEventListener('click', () => {
+      const willOpen = !det.open;
+      if (willOpen) det.__build();
+      setSecOpen(id, willOpen);
+    });
+    return det;
+  }
+
+  /** "Expand all / Collapse all" strip shown above tabs with several sections. */
+  function sectionBar() {
+    const all = open => {
+      const ui = state.ui;
+      if (!ui) return;
+      for (const det of ui.body.querySelectorAll('details.sec')) {
+        det.open = open;
+        if (open && det.__build) det.__build();
+        setSecOpen(det.getAttribute('data-sec'), open);
+      }
+      ui.sb.refresh();
+    };
+    return h('div', { class: 'secbar' },
+      h('button', { class: 'lnk', type: 'button', text: t('expandAll'), onclick: () => all(true) }),
+      h('button', { class: 'lnk', type: 'button', text: t('collapseAll'), onclick: () => all(false) }));
   }
 
   function activate(node, fn) {
@@ -6754,9 +7313,9 @@
   function checkRow(key, label, desc, options) {
     const o = options || {};
     const checked = o.checked !== undefined ? o.checked : !!settings[key];
-    const box = h('span', { class: 'cb', 'aria-hidden': 'true', 'data-on': checked ? '1' : '0', text: '\u2713' });
+    const box = h('span', { class: 'cb', 'aria-hidden': 'true', 'data-on': checked ? '1' : '0' }, useIcon('check'));
     const row = h('div', { class: 'row' + (o.dim ? ' dim' : ''), role: 'checkbox', tabindex: '0', 'aria-checked': String(checked) },
-      h('div', { class: 'tx' }, h('b', { text: label }), desc ? h('small', { text: desc }) : null), box);
+      h('div', { class: 'tx' }, h('b', { text: label }), desc && settings.showHelp ? h('small', { text: desc }) : null), box);
     activate(row, () => (o.onToggle ? o.onToggle(!checked) : setOpt(key, !settings[key])));
     return row;
   }
@@ -6812,113 +7371,200 @@
 
   const dim = () => ({ dim: !settings.enabled });
 
+  /* ---- v3.8.0: Overview ---- */
+
+  /** What the locks keep from loading right now: the sizes the lookup already knows (an estimate, never exact). */
+  function savings() {
+    let bytes = 0;
+    let known = 0;
+    let unknown = 0;
+    for (const entry of state.mediaEntries) {
+      if (entry.kind !== 'video' || entry.loaded || entry.audio || !entry.element || !entry.element.isConnected) continue;
+      if (entry.videoSize > 0) { bytes += entry.videoSize; known++; } else unknown++;
+    }
+    return { bytes, known, unknown };
+  }
+
+  function loadedVideos() {
+    const list = [];
+    for (const entry of state.mediaEntries) {
+      if (entry.kind === 'video' && entry.loaded && entry.element && entry.element.isConnected) list.push(entry);
+    }
+    return list;
+  }
+
+  function nowSignature() {
+    return loadedVideos().slice(0, 6).map(e => e.videoIndex + (e.element.paused ? 'p' : 'r')).join(',') + '|' + loadedVideos().length;
+  }
+
+  /** The list of loaded videos with a Pause / Lock-again button each. */
+  function nowList() {
+    const box = h('div', { class: 'now' });
+    box.sig = nowSignature();
+    const list = loadedVideos();
+    if (!list.length) { box.append(h('div', { class: 'note', text: t('nowEmpty') })); return box; }
+    for (const entry of list.slice(0, 6)) {
+      const playing = !entry.element.paused;
+      box.append(h('div', { class: 'nrow' },
+        h('b', { text: '#' + (entry.videoIndex || '?') }),
+        h('span', { class: 'dlchip' + (playing ? '' : ' unk'), text: t(playing ? 'nowPlaying' : 'nowPaused') }),
+        h('span', { class: 'sp' }),
+        playing ? h('button', { class: 'btn', type: 'button', text: t('nowPause'), onclick: () => { safePause(entry.element); scheduleUIUpdate(); } }) : null,
+        h('button', { class: 'btn', type: 'button', text: t('nowLock'), onclick: () => { releaseVideoEntry(entry, true); scheduleUIUpdate(); } })));
+    }
+    if (list.length > 6) box.append(h('div', { class: 'note', text: t('nowMore', { n: list.length - 6 }) }));
+    return box;
+  }
+
+  function refreshNow() {
+    const ui = state.ui;
+    if (!ui || !state.open || state.activeTab !== 'home') return;
+    const old = ui.body.querySelector('.now');
+    if (old && old.sig !== nowSignature()) old.replaceWith(nowList());
+  }
+
   function buildHome() {
     const f = document.createDocumentFragment();
     f.append(masterSwitch(false));
 
-    const mk = (id, label) => h('div', { class: 'st' }, h('b', { 'data-k': id, text: '0' }), h('span', { text: label }));
-    f.append(h('div', { class: 'stats' },
-      mk('pendingVideos', t('statPendingVideos')), mk('activeVideos', t('statActiveVideos')),
-      mk('pendingFrames', t('statPendingFrames')), mk('activeFrames', t('statActiveFrames'))));
+    if (state.emergency) {
+      f.append(h('div', { class: 'emerg', role: 'alert' }, h('b', { text: t('emergBanner') }),
+        h('button', { class: 'btn', type: 'button', text: t('emergOff'), onclick: () => { setEmergency(false); renderAll(); } })));
+    }
+
+    const kpi = (key, label, cls) => h('div', { class: 'st' + (cls ? ' ' + cls : '') }, h('b', { 'data-k': key, text: '0' }), h('span', { text: label }));
+    f.append(h('div', { class: 'kpis' }, kpi('pendingVideos', t('kpiVideos')), kpi('pendingFrames', t('kpiFrames')), kpi('savedBytes', t('kpiSaved'), 'wide')));
+    f.append(h('div', { class: 'note kpinote', 'data-k': 'savedNote', text: '' }));
+
+    f.append(section('home.now', t('secNow'), h('div', { class: 'pad' }, h('div', { class: 'note', 'data-k': 'activeLine', text: '' }), nowList())));
+
+    f.append(section('home.quick', t('secQuick'),
+      h('div', { class: 'pad' },
+        h('div', { class: 'qgrid' },
+          withHint(h('button', { class: 'btn p', type: 'button', text: t('pauseAll'), onclick: pauseAllMedia }), 'pause'),
+          withHint(confirmButton(t('releaseBtn'), () => {
+            const c = releaseCandidates();
+            if (!c.length) { setStatus('stNoRelease'); return null; }
+            return t('releaseConfirm', { v: c.filter(e => e.kind === 'video').length, f: c.filter(e => e.kind === 'frame').length });
+          }, releaseInactiveNow), 'release'),
+          withHint(confirmButton(t('loadAllBtn'), () => {
+            if (state.emergency) { setStatus('stEmergencyBlocked', null, true); return null; }
+            const n = lockedVideoEntries().length;
+            if (!n) { setStatus('stNoLocked', null, true); return null; }
+            return t(n > LOAD_ALL_WARN_OVER ? 'loadAllConfirmMany' : 'loadAllConfirm', { n });
+          }, loadAllVideos), 'loadall'),
+          h('button', { class: 'btn', type: 'button', text: t('reload'), onclick: () => location.reload() }))),
+      checkRow('emergency', t('emergency'), t('emergencyDesc'), { checked: state.emergency, onToggle: v => { setEmergency(v); renderAll(); } })));
 
     const kv = h('div', { class: 'kv' });
-    for (const [id, label] of [['popups', 'popupsBlocked'], ['resources', 'resources'], ['cleanedEntries', 'cleaned'], ['detachedEntries', 'detached'], ['probeStat', 'probeTraffic']]) {
+    for (const [id, label] of [['activeVideos', 'statActiveVideos'], ['activeFrames', 'statActiveFrames'], ['popups', 'popupsBlocked'], ['resources', 'resources'],
+      ['cleanedEntries', 'cleaned'], ['detachedEntries', 'detached'], ['probeStat', 'probeTraffic']]) {
       kv.append(h('span', { text: t(label) }), h('span', { 'data-k': id, text: '-' }));
     }
-    f.append(section(t('secStats'), kv));
-
-    f.append(section(t('secQuick'),
-      h('div', { class: 'pad' },
-        h('button', { class: 'btn p', type: 'button', text: t('pauseAll'), onclick: pauseAllMedia }),
-        confirmButton(t('releaseBtn'), () => {
-          const c = releaseCandidates();
-          if (!c.length) { setStatus('stNoRelease'); return null; }
-          return t('releaseConfirm', { v: c.filter(e => e.kind === 'video').length, f: c.filter(e => e.kind === 'frame').length });
-        }, releaseInactiveNow),
-        confirmButton(t('loadAllBtn'), () => {
-          if (state.emergency) { setStatus('stEmergencyBlocked', null, true); return null; }
-          const n = lockedVideoEntries().length;
-          if (!n) { setStatus('stNoLocked', null, true); return null; }
-          return t(n > LOAD_ALL_WARN_OVER ? 'loadAllConfirmMany' : 'loadAllConfirm', { n });
-        }, loadAllVideos),
-        h('button', { class: 'btn', type: 'button', text: t('reload'), onclick: () => location.reload() })),
-      checkRow('emergency', t('emergency'), t('emergencyDesc'), { checked: state.emergency, onToggle: v => { setEmergency(v); renderAll(); } })));
+    f.append(section('home.details', t('secDetails'), kv));
     return f;
+  }
+
+  /* ---- Video presets ---- */
+
+  const VIDEO_PRESETS = {
+    gentle: { lockVideo: true, instantLock: false, showPoster: true, noAutoplay: true, autoPause: false, singlePlayback: false, resumePosition: true, pauseHidden: false, lockAudio: false, autoRelease: false },
+    balanced: { lockVideo: true, instantLock: true, showPoster: true, noAutoplay: true, autoPause: true, singlePlayback: true, resumePosition: true, pauseHidden: false, lockAudio: false, autoRelease: false, autoReleaseMin: 5 },
+    max: { lockVideo: true, instantLock: true, showPoster: false, noAutoplay: true, autoPause: true, singlePlayback: true, resumePosition: true, pauseHidden: true, lockAudio: true, autoRelease: true, autoReleaseMin: 3 }
+  };
+
+  function currentPreset() {
+    for (const id of Object.keys(VIDEO_PRESETS)) {
+      const p = VIDEO_PRESETS[id];
+      if (Object.keys(p).every(k => settings[k] === p[k])) return id;
+    }
+    return '';
+  }
+
+  function applyPreset(id) {
+    const p = VIDEO_PRESETS[id];
+    if (!p) return;
+    Object.assign(settings, p);
+    saveSettings();
+    applyAll();
+    setStatus('stPreset', { name: t('preset_' + id) }, true);
   }
 
   function buildVideo() {
     const f = document.createDocumentFragment();
     const d = dim();
-    f.append(section(t('secTap'),
+    const cur = currentPreset();
+    f.append(section('video.preset', t('secPreset'), h('div', { class: 'pad' },
+      segment('', cur, [['gentle', t('preset_gentle')], ['balanced', t('preset_balanced')], ['max', t('preset_max')]], v => applyPreset(v)),
+      h('div', { class: 'note', text: cur ? t('presetD_' + cur) : t('presetCustom') }))));
+    f.append(section('video.tap', t('secTap'),
       checkRow('lockVideo', t('lockVideo'), t('lockVideoD'), d),
       checkRow('instantLock', t('instantLock'), t('instantLockD'), d),
       checkRow('showPoster', t('showPoster'), t('showPosterD'), d)));
-    f.append(section(t('secPlayback'),
+    f.append(section('video.playback', t('secPlayback'),
       checkRow('noAutoplay', t('noAutoplay'), t('noAutoplayD'), d),
       checkRow('autoPause', t('autoPause'), t('autoPauseD'), d),
       checkRow('singlePlayback', t('singlePlayback'), t('singlePlaybackD'), d),
       checkRow('resumePosition', t('resumePosition'), t('resumePositionD'), d),
       checkRow('pauseHidden', t('pauseHidden'), t('pauseHiddenD'), d)));
-    f.append(section(t('secAudio'), checkRow('lockAudio', t('lockAudio'), t('lockAudioD'), d)));
+    f.append(section('video.audio', t('secAudio'), checkRow('lockAudio', t('lockAudio'), t('lockAudioD'), d)));
     const memory = [checkRow('autoRelease', t('autoRelease'), t('autoReleaseD'), d)];
     if (settings.autoRelease) {
       memory.push(h('div', { class: 'pad' }, segment(t('afterMin'), settings.autoReleaseMin,
         ENUMS.autoReleaseMin.map(n => [n, t('min', { n })]), v => setOpt('autoReleaseMin', v))));
     }
-    f.append(section(t('secMemory'), ...memory));
+    f.append(section('video.memory', t('secMemory'), ...memory));
     return f;
   }
 
-  function buildFrames() {
-    const f = document.createDocumentFragment();
-    const d = dim();
-    f.append(section(t('secFrames'),
-      checkRow('lockFrames', t('lockFrames'), t('lockFramesD'), d),
-      checkRow('lockSameSite', t('lockSameSite'), t('lockSameSiteD'), d)));
-    f.append(section(t('secShield'), checkRow('blockPopups', t('blockPopups'), t('blockPopupsD'), d)));
-    return f;
-  }
+  /* ---- Page & Frames (the old Frames tab lives here now) ---- */
 
   function buildPage() {
     const f = document.createDocumentFragment();
     const d = dim();
-    f.append(section(t('secImages'),
+    f.append(section('page.frames', t('secFrames'),
+      checkRow('lockFrames', t('lockFrames'), t('lockFramesD'), d),
+      checkRow('lockSameSite', t('lockSameSite'), t('lockSameSiteD'), d)));
+    f.append(section('page.shield', t('secShield'), checkRow('blockPopups', t('blockPopups'), t('blockPopupsD'), d)));
+    f.append(section('page.images', t('secImages'),
       checkRow('lazyImages', t('lazyImages'), t('lazyImagesD'), d),
       checkRow('asyncDecode', t('asyncDecode'), t('asyncDecodeD'), d)));
-    f.append(section(t('secMotion'),
+    f.append(section('page.motion', t('secMotion'),
       checkRow('calmMotion', t('calmMotion'), t('calmMotionD'), d),
       checkRow('flatEffects', t('flatEffects'), t('flatEffectsD'), d)));
-    f.append(section(t('secRender'), checkRow('smartCards', t('smartCards'), t('smartCardsD'), d)));
+    f.append(section('page.render', t('secRender'), checkRow('smartCards', t('smartCards'), t('smartCardsD'), d)));
     return f;
   }
+
+  /* ---- Look ---- */
 
   function buildLook() {
     const f = document.createDocumentFragment();
 
-    f.append(section(t('secLang'), h('div', { class: 'pad' },
+    f.append(section('look.lang', t('secLang'), h('div', { class: 'pad' },
       segment(t('lang'), settings.lang, [['en', 'English'], ['fa', '\u0641\u0627\u0631\u0633\u06cc']], v => setOpt('lang', v)))));
 
     const range = h('input', { type: 'range', min: '0.3', max: '1', step: '0.05', value: String(settings.idle),
       oninput: event => { settings.idle = Number(event.target.value); applyUITheme(); },
       onchange: () => saveSettings() });
-
-    f.append(section(t('secLook'), h('div', { class: 'pad' },
-      segment(t('scale'), settings.scale, [['s', t('sS')], ['m', t('sM')], ['l', t('sL')]], v => setOpt('scale', v)),
+    f.append(section('look.fab', t('secFab'), h('div', { class: 'pad' },
       segment(t('side'), settings.side, [['left', t('left')], ['right', t('right')]], v => setOpt('side', v)),
-      h('div', { class: 'col' }, h('div', { class: 'lbl', text: t('idle') }), range))));
+      h('div', { class: 'col' }, h('div', { class: 'lbl', text: t('idle') }), range),
+      checkRow('showFabStats', t('showFabStats'), t('showFabStatsD')),
+      h('div', { class: 'note', text: t('fabNote') }))));
 
-    // v3.4.0: Video Metadata & Inverted Neumorphic
-    f.append(section(t('secVideoMeta'), h('div', { class: 'pad' },
+    f.append(section('look.menu', t('secMenu'), h('div', { class: 'pad' },
+      segment(t('scale'), settings.scale, [['s', t('sS')], ['m', t('sM')], ['l', t('sL')]], v => setOpt('scale', v)),
+      checkRow('compact', t('compact'), ''),
+      checkRow('showHelp', t('showHelp'), t('showHelpD')),
+      checkRow('themedScroll', t('themedScroll'), t('themedScrollD')),
+      checkRow('calmMenu', t('calmMenu'), ''))));
+
+    f.append(section('look.meta', t('secVideoMeta'), h('div', { class: 'pad' },
       checkRow('showVideoIndex', t('showVideoIndex'), t('showVideoIndexD'), dim()),
       checkRow('showVideoInfo', t('showVideoInfo'), t('showVideoInfoD'), dim()),
       segment(t('probeMode'), settings.videoProbe, [['off', t('probeOff')], ['cache', t('probeCache')], ['auto', t('probeAuto')]], v => setOpt('videoProbe', v)),
-      h('div', { class: 'note', text: t('probeModeD') }),
-      checkRow('invertedNeumorphic', t('invertedNeumorphic'), t('invertedNeumorphicD'), dim()))));
-
-    f.append(section(t('secLayout'),
-      checkRow('compact', t('compact'), ''),
-      checkRow('themedScroll', t('themedScroll'), t('themedScrollD')),
-      checkRow('calmMenu', t('calmMenu'), '')));
+      h('div', { class: 'note', text: t('probeModeD') }))));
     return f;
   }
 
@@ -6945,22 +7591,100 @@
     return legacy();
   }
 
+  /* ---- Data tab (v3.8.0): Backup first, then space, shortcuts and About ---- */
+
+  function applyImportedText(text) {
+    try {
+      Object.assign(settings, sanitize(JSON.parse(text), { ...DEFAULTS }));
+      saveSettings();
+      applyAll();
+      setStatus('stImported', null, true);
+      return true;
+    } catch (_) { setStatus('stBadJson', null, true); return false; }
+  }
+
+  function saveBackupFile() {
+    try {
+      const blob = new Blob([JSON.stringify(settings, null, 1)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'shahvani-ultra-lite-settings.json';
+      (document.body || document.documentElement).appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 8000);
+      setStatus('stFileSaved', null, true);
+    } catch (err) { dbg('backup-file', err); setStatus('stBadJson', null, true); }
+  }
+
+  function idbCountStore(store) {
+    return idbInit().then(db => new Promise(resolve => {
+      if (!db || !db.objectStoreNames.contains(store)) { resolve(0); return; }
+      const req = db.transaction(store).objectStore(store).count();
+      req.onsuccess = () => resolve(req.result || 0);
+      req.onerror = () => resolve(0);
+    })).catch(() => 0);
+  }
+
+  function idbClearStore(store) {
+    return idbInit().then(db => new Promise((resolve, reject) => {
+      if (!db || !db.objectStoreNames.contains(store)) { resolve(); return; }
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = tx.onabort = () => reject(tx.error);
+    }));
+  }
+
+  /** "Space and memory": what the script keeps on this device, with a clear button for each kind. */
+  function buildSpace() {
+    return section('data.space', t('secSpace'), () => {
+      const rows = [];
+      const add = (label, store, after) => {
+        const count = h('span', { class: 'cnt', text: '...' });
+        idbCountStore(store).then(n => { count.textContent = String(n); });
+        rows.push(h('div', { class: 'sprow' }, h('span', { class: 'sptx', text: label }), count,
+          confirmButton(t('spClear'), () => t('spClearConfirm'), () => {
+            idbClearStore(store).then(() => { count.textContent = '0'; if (after) after(); setStatus('spCleared', null, true); }).catch(err => dbg('clear-' + store, err));
+          }, 'd')));
+      };
+      add(t('spThumbs'), 'thumbnails', () => { try { thumbCache.clear(); } catch (_) {} });
+      add(t('spMeta'), 'videoMetadata');
+      add(t('spResume'), 'resumePositions');
+      rows.push(h('div', { class: 'pad' },
+        h('div', { class: 'note', text: t('spSaved', { n: saved.size }) }),
+        confirmButton(t('resetLayout'), () => t('resetLayoutConfirm'), () => { resetUiState(); renderAll(); setStatus('layoutReset', null, true); }, 'd')));
+      return rows;
+    });
+  }
+
+  function recentErrorsText() {
+    const lines = diagLog.slice(-8).map(e => [e.t || '', e.stage || '', e.host || '', e.err || ''].filter(Boolean).join(' | '));
+    return lines.length ? lines.join('\n') : t('noErrors');
+  }
+
   function buildData() {
     const f = document.createDocumentFragment();
     const area = h('textarea', { dir: 'ltr', spellcheck: 'false', placeholder: t('jsonHint') });
+    const picker = h('input', { type: 'file', accept: '.json,application/json', class: 'filein', 'aria-label': t('loadFile'),
+      onchange: () => {
+        const file = picker.files && picker.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { applyImportedText(String(reader.result || '')); picker.value = ''; };
+        reader.onerror = () => setStatus('stBadJson', null, true);
+        reader.readAsText(file);
+      } });
 
-    f.append(buildShortcuts());
-    f.append(section(t('secBackup'), h('div', { class: 'pad' }, area,
+    f.append(section('data.backup', t('secBackup'), h('div', { class: 'pad' }, area,
       h('div', { class: 'two' },
         h('button', { class: 'btn', type: 'button', text: t('exportB'), onclick: () => { area.value = JSON.stringify(settings, null, 1); area.select(); } }),
-        h('button', { class: 'btn', type: 'button', text: t('importB'), onclick: () => {
-          try {
-            Object.assign(settings, sanitize(JSON.parse(area.value), { ...DEFAULTS }));
-            saveSettings();
-            applyAll();
-            setStatus('stImported', null, true);
-          } catch (_) { setStatus('stBadJson', null, true); }
-        } })),
+        h('button', { class: 'btn', type: 'button', text: t('importB'), onclick: () => applyImportedText(area.value) })),
+      h('div', { class: 'two' },
+        h('button', { class: 'btn', type: 'button', text: t('saveFile'), onclick: saveBackupFile }),
+        h('button', { class: 'btn', type: 'button', text: t('loadFile'), onclick: () => picker.click() })),
+      picker,
       h('button', { class: 'btn', type: 'button', text: t('copyDiag'), onclick: () => {
         const text = diagnosticsText();
         copyText(text).then(() => setStatus('diagCopied', null, true)).catch(() => { area.value = text; area.select(); });
@@ -6972,9 +7696,47 @@
         setStatus('stReset', null, true);
       }, 'd'))));
 
-    f.append(section(t('secAbout'), h('div', { class: 'pad' },
-      h('b', { text: 'Shahvani Ultra Lite ' + VERSION }), h('div', { class: 'note', text: t('aboutText') }))));
+    f.append(buildSpace());
+    f.append(buildShortcuts());
+
+    f.append(section('data.about', t('secAbout'), () => [h('div', { class: 'pad' },
+      h('b', { text: 'Shahvani Ultra Lite ' + VERSION }),
+      h('div', { class: 'note', text: t('aboutText') }),
+      h('div', { class: 'lbl', text: t('whatsNew') }),
+      h('ul', { class: 'wn' }, ...['wn1', 'wn2', 'wn3', 'wn4', 'wn5', 'wn6'].map(k => h('li', { text: t(k) }))),
+      h('div', { class: 'lbl', text: t('recentErrors') }),
+      h('pre', { class: 'errs', text: recentErrorsText() }))]));
     return f;
+  }
+
+  /* ---- Theme tab extras (v3.8.0) ---- */
+
+  function cardStyleSection() {
+    return section('theme.cards', t('secCards'), h('div', { class: 'pad' },
+      checkRow('invertedNeumorphic', t('invertedNeumorphic'), t('invertedNeumorphicD'), dim())));
+  }
+
+  /** A short text that carries the whole look: SHV1:theme:mode:accent ('-' = the theme's own accent). */
+  function themeCode() { return 'SHV1:' + settings.skin + ':' + settings.theme + ':' + (settings.accentOverride || '-'); }
+
+  function applyThemeCode(raw) {
+    const m = /^SHV1:([a-z0-9-]+):(system|dark|light):(#[0-9a-fA-F]{6}|-)$/.exec(String(raw || '').trim());
+    if (!m || !SKINS[m[1]]) { toast(t('themeCodeBad')); return; }
+    setOpt('skin', m[1]);
+    setOpt('theme', m[2]);
+    setOpt('accentOverride', m[3] === '-' ? '' : m[3].toLowerCase());
+    toast(t('themeCodeApplied'));
+  }
+
+  function themeCodeSection() {
+    return section('theme.code', t('secThemeCode'), () => {
+      const input = h('input', { type: 'text', class: 'codein', dir: 'ltr', spellcheck: 'false', value: themeCode(), 'aria-label': t('secThemeCode') });
+      return [h('div', { class: 'pad' }, input,
+        h('div', { class: 'two' },
+          h('button', { class: 'btn', type: 'button', text: t('themeCodeCopy'), onclick: () => copyText(themeCode()).then(() => toast(t('scCopied'))).catch(() => { input.select(); }) }),
+          h('button', { class: 'btn p', type: 'button', text: t('themeCodeApply'), onclick: () => applyThemeCode(input.value) })),
+        h('div', { class: 'note', text: t('themeCodeNote') }))];
+    });
   }
 
   /* ---- v3.7.0: Theme tab ---- */
@@ -6998,7 +7760,7 @@
   function skinGroup(group, titleKey) {
     const boxes = Object.keys(SKINS).map(id => SKINS[id]).filter(sk => sk.group === group).map(skinBox);
     if (!boxes.length) return null;
-    return section(t(titleKey), h('div', { class: 'tgrid' + (group === 'classic' ? ' sm' : '') }, ...boxes));
+    return section('theme.' + group, t(titleKey), h('div', { class: 'tgrid' + (group === 'classic' ? ' sm' : '') }, ...boxes));
   }
 
   /** v3.7.2: accent color row: Auto (the theme's own), the classic colors, and a free color picker. */
@@ -7024,7 +7786,7 @@
     const custom = h('label', { class: 'adot cust', 'aria-pressed': String(isCustom), title: t('accentCustom') }, isCustom ? '\u2713' : '+', input);
     if (isCustom) custom.style.setProperty('background', cur);
     row.append(custom);
-    return section(t('secAccent'), row);
+    return section('theme.accent', t('secAccent'), row);
   }
 
   function buildTheme() {
@@ -7033,49 +7795,55 @@
     const single = sk.modes.length === 1;
     const modeSeg = segment('', settings.theme, [['system', t('tSys')], ['dark', t('tDark')], ['light', t('tLight')]], v => setOpt('theme', v));
     if (single) modeSeg.classList.add('off');
-    f.append(section(t('secSkinMode'), h('div', { class: 'pad' }, modeSeg,
+    f.append(section('theme.mode', t('secSkinMode'), h('div', { class: 'pad' }, modeSeg,
       single ? h('div', { class: 'note', text: t(sk.modes[0] === 'dark' ? 'skinOnlyDark' : 'skinOnlyLight') }) : null)));
     f.append(skinGroup('special', 'secSkinSpecial'));
     f.append(skinGroup('classic', 'secSkinClassic'));
     f.append(accentSection());
+    f.append(cardStyleSection());
+    f.append(themeCodeSection());
     f.append(h('div', { class: 'note', text: t('skinNote') }));
     f.append(h('button', { class: 'btn', type: 'button', text: t('skinReset'), onclick: () => { if (settings.skin !== 'classic') setOpt('skin', 'classic'); if (settings.accentOverride) setOpt('accentOverride', ''); } }));
     return f;
   }
 
   const TABS = [
-    ['home', 'tabHome', buildHome], ['download', 'tabDownload', buildDownload], ['video', 'tabVideo', buildVideo], ['frames', 'tabFrames', buildFrames],
+    ['home', 'tabHome', buildHome], ['download', 'tabDownload', buildDownload], ['video', 'tabVideo', buildVideo],
     ['page', 'tabPage', buildPage], ['look', 'tabLook', buildLook], ['theme', 'tabTheme', buildTheme], ['data', 'tabData', buildData]
   ];
 
-  function renderAll() {
+  function switchTab(id) {
     const ui = state.ui;
     if (!ui) return;
-    if (!state.open || state.activeTab !== 'download') liveReleaseAll();
+    uiState.scroll[state.activeTab] = Math.round(ui.body.scrollTop);
+    state.activeTab = id;
+    state.savedView = false;
+    uiState.tab = id;
+    saveUiState();
+    renderAll();
+    ui.body.scrollTop = uiState.scroll[id] || 0;
+  }
 
-    const tabsScroll = ui.tabs.scrollLeft;
-    ui.tabs.textContent = '';
-    for (const [id, key] of TABS) {
-      ui.tabs.append(h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(state.activeTab === id), text: tabLabel(id, key), 'data-tab': id,
-        onclick: () => { state.activeTab = id; state.savedView = false; renderAll(); ui.body.scrollTop = 0; } }));
+  /** Soft edges on the tab strip tell that more tabs are hidden on that side. */
+  function updateTabFade() {
+    const ui = state.ui;
+    if (!ui) return;
+    const el = ui.tabs;
+    const max = el.scrollWidth - el.clientWidth;
+    let left = 0;
+    let right = 0;
+    if (max > 2) {
+      const sl = el.scrollLeft;
+      if (getComputedStyle(el).direction === 'rtl') { left = max + sl; right = -sl; } else { left = sl; right = max - sl; }
     }
-    ui.tabs.scrollLeft = tabsScroll;
-    {
-      const sel = ui.tabs.querySelector('[aria-selected="true"]');
-      if (sel) {
-        const box = ui.tabs.getBoundingClientRect();
-        const r = sel.getBoundingClientRect();
-        if (box.width > 0 && (r.left < box.left || r.right > box.right)) ui.tabs.scrollBy({ left: r.left < box.left ? r.left - box.left - 12 : r.right - box.right + 12, behavior: 'auto' });
-      }
-    }
+    el.classList.toggle('fl', left > 2);
+    el.classList.toggle('fr', right > 2);
+  }
 
-    const scrollTop = ui.body.scrollTop;
-    ui.body.textContent = '';
-    const tab = TABS.find(item => item[0] === state.activeTab) || TABS[0];
-    ui.body.append(tab[2]());
-    ui.body.scrollTop = scrollTop;
-    if (state.open) ui.sb.refresh();
-
+  /** The cheap part of a refresh (looks, header, badge): all that is needed while the menu is closed. */
+  function renderChrome() {
+    const ui = state.ui;
+    if (!ui) return;
     ui.headSwitch.setAttribute('data-on', settings.enabled ? '1' : '0');
     ui.headSwitch.setAttribute('aria-checked', String(settings.enabled));
     ui.headSwitch.setAttribute('aria-label', t('master'));
@@ -7084,14 +7852,52 @@
     updatePanelNow();
   }
 
+  /** v3.8.0: while the menu is closed only the chrome is refreshed; the content is built when it opens. */
+  function renderAll() {
+    const ui = state.ui;
+    if (!ui) return;
+    scCancelCapture();
+    if (!state.open || state.activeTab !== 'download') liveReleaseAll();
+    if (!state.open) { renderChrome(); return; }
+
+    const tabsScroll = ui.tabs.scrollLeft;
+    ui.tabs.textContent = '';
+    for (const [id, key] of TABS) {
+      const on = state.activeTab === id;
+      ui.tabs.append(h('button', { class: 'tab', type: 'button', role: 'tab', 'aria-selected': String(on), tabindex: on ? '0' : '-1', text: tabLabel(id, key), 'data-tab': id,
+        onclick: () => switchTab(id) }));
+    }
+    ui.tabs.scrollLeft = tabsScroll;
+    {
+      const sel = ui.tabs.querySelector('[aria-selected="true"]');
+      if (sel) {
+        const box = ui.tabs.getBoundingClientRect();
+        const r = sel.getBoundingClientRect();
+        if (box.width > 0 && (r.left < box.left || r.right > box.right)) ui.tabs.scrollBy({ left: r.left < box.left ? r.left - box.left - 12 : r.right - box.right + 12, behavior: 'auto' });
+        if (state.focusTab) { state.focusTab = false; sel.focus({ preventScroll: true }); }
+      }
+    }
+    updateTabFade();
+
+    const scrollTop = ui.body.firstChild ? ui.body.scrollTop : (uiState.scroll[state.activeTab] || 0);
+    ui.body.textContent = '';
+    const tab = TABS.find(item => item[0] === state.activeTab) || TABS[0];
+    ui.body.append(tab[2]());
+    if (ui.body.querySelectorAll('details.sec').length >= 3) ui.body.prepend(sectionBar());
+    ui.body.scrollTop = scrollTop;
+    ui.sb.refresh();
+    renderChrome();
+  }
+
   function updatePanelNow() {
     const ui = state.ui;
     if (!ui) return;
 
     const stats = collectStats();
     const pending = stats.pendingVideos + stats.pendingFrames;
-    ui.badge.textContent = pending ? String(Math.min(99, pending)) : '';
+    ui.badge.textContent = settings.showFabStats && pending ? String(Math.min(99, pending)) : '';
     ui.fab.classList.toggle('off', !settings.enabled);
+    ui.fab.classList.toggle('emerg', !!state.emergency);
     ui.foot.textContent = t(state.status.key, state.status.vars);
 
     if (!state.open || state.activeTab !== 'home') return;
@@ -7103,10 +7909,15 @@
       cleanedEntries: stats.cleanedEntries, detachedEntries: stats.detachedEntries,
       probeStat: state.probeCount ? `${state.probeCount} \u00b7 ${formatSize(state.probeBytes) || '0 KB'}` : '0'
     };
+    const sv = savings();
+    values.savedBytes = sv.bytes > 0 ? '\u2248 ' + (formatSize(sv.bytes) || '0 KB') : '-';
+    values.savedNote = sv.unknown ? (sv.bytes === 0 && probeMode() === 'off' ? t('savedNeedProbe') : t('savedUnknown', { n: sv.unknown })) : '';
+    values.activeLine = t('activeLine', { v: stats.activeVideos, f: stats.activeFrames });
     ui.body.querySelectorAll('[data-k]').forEach(node => {
       const value = values[node.getAttribute('data-k')];
       if (value !== undefined) node.textContent = String(value);
     });
+    refreshNow();
   }
 
   function scheduleUIUpdate() {
@@ -7125,7 +7936,15 @@
     ui.sheet.classList.toggle('on', state.open);
     ui.scrim.classList.toggle('on', state.open);
     ui.fab.classList.toggle('open', state.open);
-    if (state.open) renderAll(); else { liveReleaseAll(); ui.sb.detach(); }
+    if (state.open) renderAll();
+    else {
+      liveReleaseAll();
+      ui.sb.detach();
+      scCancelCapture();
+      uiState.scroll[state.activeTab] = Math.round(ui.body.scrollTop);
+      saveUiState();
+      try { const ae = ui.shadow.activeElement; if (ae && ui.sheet.contains(ae)) ui.fab.focus({ preventScroll: true }); } catch (_) {}
+    }
   }
 
   /**
@@ -7231,14 +8050,16 @@
 
     const root = h('div', { class: 'root' });
     const badge = h('span', { class: 'badge' });
-    const fab = h('button', { class: 'fab ' + (settings.side === 'left' ? 'l' : 'r'), type: 'button' }, '\u26a1', badge);
+    const fabIcon = useIcon(logoName(), 'lg');
+    const logoIcon = useIcon(logoName(), 'lg');
+    const fab = h('button', { class: 'fab ' + (settings.side === 'left' ? 'l' : 'r'), type: 'button' }, fabIcon, badge);
     const scrim = h('div', { class: 'scrim', onclick: () => toggleSheet(false) });
-    const close = h('button', { class: 'x', type: 'button', text: '\u2715', onclick: () => toggleSheet(false) });
+    const close = h('button', { class: 'x', type: 'button', onclick: () => toggleSheet(false) }, useIcon('x'));
     const subtitle = h('small');
     const headSwitch = h('span', { class: 'sw', role: 'switch', tabindex: '0', 'data-on': '1' });
     activate(headSwitch, () => setOpt('enabled', !settings.enabled));
     const head = h('div', { class: 'head' },
-      h('div', { class: 'logo', text: '\u26a1' }),
+      h('div', { class: 'logo' }, logoIcon),
       h('div', { class: 'ttl' }, 'Shahvani', subtitle),
       headSwitch, close);
     const tabs = h('div', { class: 'tabs', role: 'tablist' });
@@ -7250,10 +8071,10 @@
     const sheet = h('div', { class: 'sheet', role: 'dialog' }, head, tabs, bw, foot);
     const toastEl = h('div', { class: 'toast', role: 'status' });
 
-    root.append(fab, scrim, sheet, toastEl);
+    root.append(buildSprite(), fab, scrim, sheet, toastEl);
     shadow.append(style, pvStyle, skinStyle, root);
 
-    state.ui = { host, root, fab, badge, scrim, sheet, tabs, body, foot, subtitle, close, headSwitch, toast: toastEl, skinStyle, skinId: '', sb };
+    state.ui = { host, root, fab, badge, scrim, sheet, tabs, body, foot, subtitle, close, headSwitch, toast: toastEl, skinStyle, skinId: '', sb, shadow, logoUses: [fabIcon.use, logoIcon.use] };
 
     let drag = null;
     fab.addEventListener('pointerdown', event => {
@@ -7279,8 +8100,23 @@
     fab.addEventListener('pointercancel', () => { drag = null; });
     fab.addEventListener('click', event => { if (event.detail === 0) toggleSheet(); });
 
+    tabs.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      const ids = TABS.map(item => item[0]);
+      let i = ids.indexOf(state.activeTab);
+      if (event.key === 'Home') i = 0;
+      else if (event.key === 'End') i = ids.length - 1;
+      else i = (i + ((event.key === 'ArrowRight') === (settings.lang !== 'fa') ? 1 : -1) + ids.length) % ids.length;
+      event.preventDefault();
+      state.focusTab = true;
+      switchTab(ids[i]);
+    });
+    let fadeFrame = 0;
+    tabs.addEventListener('scroll', () => { if (!fadeFrame) fadeFrame = requestAnimationFrame(() => { fadeFrame = 0; updateTabFade(); }); }, { passive: true });
+
     document.documentElement.appendChild(host);
-    renderAll();
+    state.activeTab = uiState.tab;
+    renderChrome();   // the content is built when the menu is opened for the first time
   }
 
   /* ======================================================================
@@ -7290,6 +8126,8 @@
 
   function openTab(id) {
     if (!state.ui) return;
+    uiState.tab = id;
+    saveUiState();
     if (state.open && state.activeTab === id && !state.savedView) { toggleSheet(false); return; }
     state.activeTab = id;
     state.savedView = false;
@@ -7340,43 +8178,354 @@
     if (state.open) renderAll();
   }
 
-  // [physical key, letter shown, label key, action, always works (even when shortcuts are switched off)]
-  const SHORTCUTS = [
-    ['KeyL', 'L', 'scMenu', () => toggleSheet(), true],
-    ['KeyD', 'D', 'scDownloadTab', () => openTab('download')],
-    ['KeyE', 'E', 'scToggleScript', toggleScript],
-    ['KeyR', 'R', 'scRelease', () => releaseInactiveNow(true)],
-    ['KeyU', 'U', 'scLoadAll', loadAllVideos],
-    ['KeyP', 'P', 'scPause', pauseAllMedia],
-    ['KeyA', 'A', 'scSelectAll', () => shortcutSelect(true)],
-    ['KeyN', 'N', 'scDeselectAll', () => shortcutSelect(false)],
-    ['KeyG', 'G', 'scDownload', shortcutDownload],
-    ['KeyS', 'S', 'scSave', shortcutSave],
-    ['KeyB', 'B', 'scSaved', shortcutSaved],
-    ['KeyC', 'C', 'scCopy', shortcutCopy],
-    ['KeyX', 'X', 'scEmergency', shortcutEmergency]
+  function shortcutHelp() {
+    setSecOpen('data.shortcuts', true);
+    state.activeTab = 'data';
+    state.savedView = false;
+    uiState.tab = 'data';
+    if (state.open) { renderAll(); const det = state.ui.body.querySelector('[data-sec="data.shortcuts"]'); if (det) det.scrollIntoView({ block: 'start' }); } else toggleSheet(true);
+  }
+
+  function shortcutMode() {
+    setOpt('theme', resolvedTheme() === 'dark' ? 'light' : 'dark');
+    toast(t(resolvedTheme() === 'dark' ? 'scNowDark' : 'scNowLight'));
+  }
+
+  function shortcutNextSkin() {
+    const ids = Object.keys(SKINS);
+    const next = ids[(ids.indexOf(settings.skin) + 1) % ids.length];
+    setOpt('skin', next);
+    const sk = SKINS[next];
+    toast((sk.name[settings.lang] || sk.name.en));
+  }
+
+  // [id, default physical key ('' = none), label key, action, works even while the master shortcuts switch is off]
+  const SC_ACTIONS = [
+    ['menu', 'KeyL', 'scMenu', () => toggleSheet(), true],
+    ['download', 'KeyD', 'scDownloadTab', () => openTab('download')],
+    ['script', 'KeyE', 'scToggleScript', toggleScript],
+    ['release', 'KeyR', 'scRelease', () => releaseInactiveNow(true)],
+    ['loadall', 'KeyU', 'scLoadAll', loadAllVideos],
+    ['pause', 'KeyP', 'scPause', pauseAllMedia],
+    ['selall', 'KeyA', 'scSelectAll', () => shortcutSelect(true)],
+    ['selnone', 'KeyN', 'scDeselectAll', () => shortcutSelect(false)],
+    ['dlsel', 'KeyG', 'scDownload', shortcutDownload],
+    ['save', 'KeyS', 'scSave', shortcutSave],
+    ['saved', 'KeyB', 'scSaved', shortcutSaved],
+    ['copy', 'KeyC', 'scCopy', shortcutCopy],
+    ['emergency', 'KeyX', 'scEmergency', shortcutEmergency],
+    ['help', 'Slash', 'scHelp', shortcutHelp],
+    ['tabhome', '', 'scTabHome', () => openTab('home')],
+    ['tabvideo', '', 'scTabVideo', () => openTab('video')],
+    ['tabpage', '', 'scTabPage', () => openTab('page')],
+    ['tablook', '', 'scTabLook', () => openTab('look')],
+    ['tabtheme', '', 'scTabTheme', () => openTab('theme')],
+    ['tabdata', '', 'scTabData', () => openTab('data')],
+    ['mode', '', 'scToggleMode', shortcutMode],
+    ['nextskin', '', 'scNextSkin', shortcutNextSkin]
   ];
+  const SC_BY_ID = {};
+  for (const item of SC_ACTIONS) SC_BY_ID[item[0]] = item;
+
+  /** Combos the browser or the system usually keeps for itself: allowed, but the user is warned. */
+  const SC_RESERVED = new Set(['Ctrl+KeyW', 'Ctrl+KeyT', 'Ctrl+KeyN', 'Ctrl+KeyR', 'Ctrl+KeyF', 'Ctrl+KeyL', 'Ctrl+KeyD', 'Ctrl+KeyH', 'Ctrl+KeyJ', 'Ctrl+KeyK',
+    'Ctrl+KeyO', 'Ctrl+KeyP', 'Ctrl+KeyS', 'Ctrl+KeyU', 'Ctrl+KeyA', 'Ctrl+KeyC', 'Ctrl+KeyV', 'Ctrl+KeyX', 'Ctrl+KeyZ', 'Ctrl+KeyY', 'Ctrl+KeyB', 'Ctrl+KeyG',
+    'Ctrl+Shift+KeyN', 'Ctrl+Shift+KeyT', 'Ctrl+Shift+KeyW', 'Ctrl+Shift+KeyR', 'Ctrl+Shift+KeyP', 'Ctrl+Shift+KeyI', 'Ctrl+Shift+KeyJ', 'Ctrl+Shift+KeyK',
+    'Ctrl+Shift+KeyD', 'Ctrl+Shift+KeyA', 'Ctrl+Shift+KeyB', 'Ctrl+Shift+KeyC', 'Ctrl+Shift+KeyE', 'Ctrl+Shift+KeyS', 'Ctrl+Shift+Delete',
+    'Alt+F4', 'Alt+ArrowLeft', 'Alt+ArrowRight', 'Alt+Home', 'Ctrl+F5', 'Ctrl+Shift+F5']);
+
+  let scIndex = new Map();      // combo -> action id (enabled actions only; the first one wins)
+  let scClashes = new Map();    // action id -> id of the action that already owns its combo
+  let scEditing = '';           // action whose editor is open
+  let scAsk = null;             // { id, combo, clash }: a conflict waiting for the user's decision
+  let scCancel = null;          // stops a running "press the keys" capture
+
+  function scPrefixCombo(code) { return code ? (SC_PREFIX[settings.shortcutPrefix] || SC_PREFIX['alt-shift']) + '+' + code : ''; }
+
+  /** The effective setting of one action: combo ('' = not set), on / off, and whether the user changed the key. */
+  function scState(id) {
+    const ov = settings.shortcutMap && settings.shortcutMap[id];
+    const custom = !!(ov && typeof ov.k === 'string');
+    return { id, combo: custom ? ov.k : scPrefixCombo(SC_BY_ID[id][1]), on: !(ov && ov.on === false), custom };
+  }
+
+  function scRebuild() {
+    scDirty = false;
+    scIndex = new Map();
+    scClashes = new Map();
+    for (const item of SC_ACTIONS) {
+      const st = scState(item[0]);
+      if (!st.combo || !st.on) continue;
+      const owner = scIndex.get(st.combo);
+      if (owner) scClashes.set(item[0], owner); else scIndex.set(st.combo, item[0]);
+    }
+  }
+
+  function comboFromEvent(e) {
+    let code = e.code || '';
+    if (!code && /^[a-z]$/i.test(e.key || '')) code = 'Key' + e.key.toUpperCase();
+    if (!SC_CODE_OK.test(code)) return '';
+    const mods = [];
+    if (e.ctrlKey) mods.push('Ctrl');
+    if (e.altKey) mods.push('Alt');
+    if (e.shiftKey) mods.push('Shift');
+    if (e.metaKey) mods.push('Meta');
+    return mods.concat(code).join('+');
+  }
+
+  function codeLabel(code) {
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+    if (/^Digit\d$/.test(code)) return code.slice(5);
+    const map = { Slash: '/', Period: '.', Comma: ',', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`',
+      Backslash: '\\', ArrowLeft: '\u2190', ArrowRight: '\u2192', ArrowUp: '\u2191', ArrowDown: '\u2193', PageUp: 'PgUp', PageDown: 'PgDn' };
+    return map[code] || code;
+  }
+
+  function comboLabel(combo) {
+    const c = comboParse(combo);
+    return c ? c.mods.concat(codeLabel(c.code)).join('+') : '';
+  }
+
+  /** Can `combo` be given to action `id`? clash = another enabled action that already uses it. */
+  function scCheck(id, combo) {
+    if (!combo) return { ok: true, clash: null };
+    if (!comboValid(combo)) return { ok: false, reason: 'scNeedMod' };
+    let clash = null;
+    for (const item of SC_ACTIONS) {
+      if (item[0] === id) continue;
+      const st = scState(item[0]);
+      if (st.on && st.combo === combo) { clash = item[0]; break; }
+    }
+    const mods = comboParse(combo).mods;
+    return { ok: true, clash, reserved: SC_RESERVED.has(combo), altgr: mods.includes('Ctrl') && mods.includes('Alt') && !mods.includes('Meta') };
+  }
+
+  function scWrite(map) {
+    const clean = sanitizeShortcutMap(map);
+    scDirty = true;
+    setOpt('shortcutMap', clean);
+  }
+
+  /** Give `combo` to `id`. A clashing action either takes over the combo `id` had (mode 'swap') or becomes "not set". */
+  function scAssign(id, combo, mode) {
+    const map = Object.assign({}, settings.shortcutMap);
+    const mine = scState(id);
+    const chk = scCheck(id, combo);
+    if (chk.clash) map[chk.clash] = Object.assign({}, map[chk.clash], { k: mode === 'swap' ? mine.combo : '' });
+    map[id] = Object.assign({}, map[id], { k: combo });
+    scWrite(map);
+  }
+
+  function scToggleOn(id) {
+    const st = scState(id);
+    const map = Object.assign({}, settings.shortcutMap);
+    if (st.on) { map[id] = Object.assign({}, map[id], { on: false }); scWrite(map); return; }
+    const clash = scCheck(id, st.combo).clash;
+    if (clash) { scAsk = { id, combo: st.combo, clash, enabling: true }; scEditing = id; scRepaint(); return; }
+    map[id] = Object.assign({}, map[id], { on: true });
+    scWrite(map);
+  }
+
+  function scCommit(id, combo) {
+    const chk = scCheck(id, combo);
+    if (!chk.ok) { toast(t(chk.reason)); return; }
+    if (chk.clash) { scAsk = { id, combo, clash: chk.clash }; scRepaint(); return; }
+    if (chk.reserved) toast(t('scReservedWarn')); else if (chk.altgr) toast(t('scAltGrWarn'));
+    scAssign(id, combo, 'replace');
+    scEditing = '';
+  }
+
+  function scResolve(choice) {
+    const ask = scAsk;
+    scAsk = null;
+    if (!ask || choice === 'cancel') { scRepaint(); return; }
+    if (ask.enabling) {
+      const map = Object.assign({}, settings.shortcutMap);
+      map[ask.clash] = Object.assign({}, map[ask.clash], { k: '' });
+      map[ask.id] = Object.assign({}, map[ask.id], { on: true });
+      scWrite(map);
+    } else scAssign(ask.id, ask.combo, choice);
+    scEditing = '';
+  }
+
+  function scResetOne(id) {
+    const map = Object.assign({}, settings.shortcutMap);
+    delete map[id];
+    scWrite(map);
+    scEditing = '';
+  }
+
+  function scRestoreAll() {
+    settings.shortcutMap = {};
+    settings.shortcutPrefix = 'alt-shift';
+    scDirty = true;
+    saveSettings();
+    scEditing = '';
+    scAsk = null;
+    renderAll();
+    toast(t('scRestored'));
+  }
+
+  /** Listens for the next key press (for the editor's "press the keys" button). done(combo | null = cancelled | undefined = unsupported key). */
+  function scBeginCapture(done) {
+    scCancelCapture();
+    const onKey = e => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.key === 'Escape') { finish(); done(null); return; }
+      if (['Control', 'Alt', 'Shift', 'Meta', 'AltGraph', 'OS'].includes(e.key)) return;
+      if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { finish(); done(''); return; }
+      const combo = comboFromEvent(e);
+      finish();
+      done(combo || undefined);
+    };
+    const finish = () => { window.removeEventListener('keydown', onKey, true); scCancel = null; };
+    window.addEventListener('keydown', onKey, true);
+    scCancel = finish;
+  }
+
+  function scCancelCapture() { if (scCancel) scCancel(); }
+
+  let scRepaint = () => {};     // set by the open shortcuts section
 
   function installShortcuts() {
     if (!IS_TOP) return;
+    scRebuild();
     window.addEventListener('keydown', event => {
+      if (scCancel) return;   // the editor is waiting for a key
       if (event.key === 'Escape' && state.open) { toggleSheet(false); return; }
-      if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey || event.repeat) return;
-      const code = event.code || (/^[a-z]$/i.test(event.key || '') ? 'Key' + event.key.toUpperCase() : '');
-      const item = SHORTCUTS.find(entry => entry[0] === code);
-      if (!item || (!settings.shortcuts && !item[4])) return;
+      if ((!event.altKey && !event.ctrlKey && !event.metaKey) || event.repeat || event.isComposing) return;
+      if (event.getModifierState && event.getModifierState('AltGraph')) return;   // AltGr types characters on some layouts
+      if (scDirty) scRebuild();
+      const id = scIndex.get(comboFromEvent(event));
+      if (!id) return;
+      const item = SC_BY_ID[id];
+      if (!settings.shortcuts && !item[4]) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       try { item[3](); } catch (err) { diagNote('shortcut', '', err); }
     }, true);
   }
 
+  /** Small key hint for a button (only where a physical keyboard is likely). */
+  function withHint(node, id) {
+    const st = scState(id);
+    if (!settings.shortcutHints || !st.combo || !st.on) return node;
+    node.title = comboLabel(st.combo);
+    try { if (!window.matchMedia('(pointer: fine)').matches) return node; } catch (_) { return node; }
+    if (!node.refresh) node.append(h('kbd', { class: 'kh', text: comboLabel(st.combo) }));
+    return node;
+  }
+
+  const SC_KEY_CHOICES = (() => {
+    const list = [];
+    for (let i = 0; i < 26; i++) list.push('Key' + String.fromCharCode(65 + i));
+    for (let i = 0; i < 10; i++) list.push('Digit' + i);
+    for (let i = 1; i <= 12; i++) list.push('F' + i);
+    return list.concat(['Slash', 'Period', 'Comma', 'Semicolon', 'Quote', 'BracketLeft', 'BracketRight', 'Minus', 'Equal', 'Backquote', 'Backslash',
+      'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Insert', 'Delete', 'Enter', 'Space']);
+  })();
+
+  /** The editor of one shortcut: press the keys, or pick modifiers + key (works with an on-screen keyboard too). */
+  function scEditor(id) {
+    const st = scState(id);
+    const cur = comboParse(st.combo) || { mods: [], code: 'KeyA' };
+    let mods = cur.mods.slice();
+    let code = cur.code;
+    const box = h('div', { class: 'sced' });
+    const preview = h('div', { class: 'scprev' });
+    const modBtns = SC_MODS.map(m => h('button', { class: 'chipbtn', type: 'button', text: m, onclick: () => {
+      mods = mods.includes(m) ? mods.filter(x => x !== m) : mods.concat(m);
+      refresh();
+    } }));
+    const select = h('select', { class: 'scsel', 'aria-label': t('scKey'), onchange: () => { code = select.value; refresh(); } },
+      ...SC_KEY_CHOICES.map(c => h('option', { value: c, text: codeLabel(c) })));
+    select.value = SC_KEY_CHOICES.includes(code) ? code : 'KeyA';
+    const draft = () => comboNormalize(SC_MODS.filter(m => mods.includes(m)).concat(code).join('+'));
+    const refresh = () => {
+      modBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(mods.includes(SC_MODS[i]))));
+      select.value = SC_KEY_CHOICES.includes(code) ? code : select.value;
+      preview.textContent = comboLabel(draft()) || '-';
+    };
+    const press = h('button', { class: 'btn', type: 'button', text: t('scPress'), onclick: () => {
+      press.textContent = t('scPressing');
+      scBeginCapture(res => {
+        press.textContent = t('scPress');
+        if (res === null) return;
+        if (res === undefined) { toast(t('scBadKey')); return; }
+        if (res === '') { scCommit(id, ''); return; }
+        const c = comboParse(res);
+        if (c) { mods = c.mods; code = c.code; refresh(); }
+      });
+    } });
+    box.append(
+      h('div', { class: 'scrowx' }, h('span', { class: 'lbl', text: t('scNew') }), preview),
+      press,
+      h('div', { class: 'chips' }, ...modBtns, select),
+      h('div', { class: 'two' },
+        h('button', { class: 'btn p', type: 'button', text: t('scApply'), onclick: () => scCommit(id, draft()) }),
+        h('button', { class: 'btn', type: 'button', text: t('scClear'), onclick: () => scCommit(id, '') })),
+      st.custom || !st.on ? h('button', { class: 'btn', type: 'button', text: t('scResetOne'), onclick: () => scResetOne(id) }) : null);
+    refresh();
+    return box;
+  }
+
+  function scAskBox() {
+    const ask = scAsk;
+    const other = t(SC_BY_ID[ask.clash][2]);
+    const box = h('div', { class: 'scask', role: 'alertdialog' },
+      h('div', { text: t('scClash', { k: comboLabel(ask.combo), a: other }) }));
+    const btns = h('div', { class: 'two' });
+    if (!ask.enabling) btns.append(h('button', { class: 'btn p', type: 'button', text: t('scSwap', { a: other }), onclick: () => scResolve('swap') }));
+    btns.append(h('button', { class: ask.enabling ? 'btn p' : 'btn', type: 'button', text: t('scReplace', { a: other }), onclick: () => scResolve('replace') }),
+      h('button', { class: 'btn', type: 'button', text: t('scCancel'), onclick: () => scResolve('cancel') }));
+    box.append(btns);
+    return box;
+  }
+
+  function scRow(item) {
+    const id = item[0];
+    const st = scState(id);
+    const clash = scClashes.get(id);
+    const chip = h('button', { class: 'sckey' + (st.combo ? '' : ' none') + (clash ? ' bad' : ''), type: 'button', 'aria-expanded': String(scEditing === id),
+      text: st.combo ? comboLabel(st.combo) : t('scNotSet'),
+      onclick: () => { scAsk = null; scEditing = scEditing === id ? '' : id; scRepaint(); } });
+    const sw = h('span', { class: 'sw sm', role: 'switch', tabindex: '0', 'aria-label': t(item[2]), 'aria-checked': String(st.on), 'data-on': st.on ? '1' : '0' });
+    activate(sw, () => scToggleOn(id));
+    const row = h('div', { class: 'scrow' + (st.on ? '' : ' dim') + (scEditing === id ? ' open' : '') },
+      h('span', { class: 'sclabel', text: t(item[2]) }), chip, sw);
+    if (clash) row.append(h('div', { class: 'note warn', text: t('scClashNow', { a: t(SC_BY_ID[clash][2]) }) }));
+    if (scEditing === id) row.append(scAsk && scAsk.id === id ? scAskBox() : scEditor(id));
+    return row;
+  }
+
+  function scListText() {
+    return SC_ACTIONS.map(item => { const st = scState(item[0]); return t(item[2]) + ': ' + (st.combo ? comboLabel(st.combo) : t('scNotSet')) + (st.on ? '' : ' (' + t('scOff') + ')'); }).join('\n');
+  }
+
   function buildShortcuts() {
-    const rows = SHORTCUTS.map(item => h('div', { class: 'kbrow' }, h('span', { text: t(item[2]) }), h('kbd', { text: 'Alt+Shift+' + item[1] })));
-    return section(t('secShortcuts'),
-      checkRow('shortcuts', t('scEnable'), t('scEnableD')),
-      ...rows,
-      h('div', { class: 'note', text: t('scNote') }));
+    return section('data.shortcuts', t('secShortcuts'), () => {
+      const host = h('div', { class: 'scwrap' });
+      const paint = () => {
+        scRebuild();
+        host.textContent = '';
+        const noteKey = { 'alt-shift': 'scNoteAltShift', 'ctrl-alt': 'scNoteCtrlAlt', 'ctrl-shift': 'scNoteCtrlShift' }[settings.shortcutPrefix] || 'scNoteAltShift';
+        host.append(
+          checkRow('shortcuts', t('scEnable'), t('scEnableD')),
+          checkRow('shortcutHints', t('scHints'), t('scHintsD')),
+          h('div', { class: 'pad' },
+            segment(t('scPrefix'), settings.shortcutPrefix, [['alt-shift', 'Alt+Shift'], ['ctrl-alt', 'Ctrl+Alt'], ['ctrl-shift', 'Ctrl+Shift']], v => setOpt('shortcutPrefix', v)),
+            h('div', { class: 'note', text: t(noteKey) })),
+          ...SC_ACTIONS.map(scRow),
+          h('div', { class: 'pad' },
+            confirmButton(t('scRestore'), () => t('scRestoreConfirm'), scRestoreAll, 'd'),
+            h('button', { class: 'btn', type: 'button', text: t('scCopyList'), onclick: () => copyText(scListText()).then(() => toast(t('scCopied'))).catch(() => {}) }),
+            h('div', { class: 'note', text: t('scNote') })));
+      };
+      scRepaint = paint;
+      paint();
+      return [host];
+    });
   }
 
   /* ======================================================================
@@ -7434,7 +8583,7 @@
     else document.addEventListener('DOMContentLoaded', createPanel, { once: true });
     installShortcuts();
 
-    window.setInterval(autoReleaseTick, AUTO_RELEASE_INTERVAL_MS);
+    syncAutoReleaseTimer();
 
     try {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: light)');
@@ -7447,7 +8596,7 @@
 
   if (window.__SHV_TEST__) {
     Object.assign(window.__SHV_TEST__, {
-      state, settings, T, DEFAULTS, applyAll, setOpt, getUI: () => state.ui, diagnosticsText,
+      state, settings, T, DEFAULTS, applyAll, setOpt, getUI: () => state.ui, diagnosticsText, switchTab, uiState, resetUiState, isSecOpen, SC_ACTIONS, scState, scCheck, scAssign, scToggleOn, scResolve, scRebuild, scResetOne, scRestoreAll, comboNormalize, comboValid, comboFromEvent, comboLabel, sanitizeShortcutMap, sanitize, savings, prefetchGeometry, selfCheck, openTab, toggleSheet, savedApply: applyImportedText, getSc: () => ({ index: scIndex, clashes: scClashes, ask: scAsk }), setScAsk: v => { scAsk = v; }, VIDEO_PRESETS, currentPreset, applyPreset, themeCode, applyThemeCode,
       videoStates, activateVideo, releaseInactiveNow, hashKey, videoKeyUrl, isLockedMedia,
       selection, downloadRows, linkInfo, copyRecs, downloadRecs, loadAllVideos, SKINS, registerSkin, scopeCss, skinCss, currentSkin, pageVars, resolvedTheme,
       thumbCache, dlInfo, fetchRowInfo, holdBlocksPlay, releaseVideoEntry, lockedVideoEntries, idbGetThumbs, idbGetVideoMetaMany, updatePlaceholderInfo, probeSession, missingInfoRecs, refreshRows, saveVideoCache, GM_FN, fileNameOf, storeThumb, probeVideo, headInfo, runDownloadJob, verifyStoredThumbs, liveThumbs, liveDead, wantLive, thumbsBlocked, captureAny, thumbWhy, dlQ, retryFailed, pruneSelection, canvasState, queueRescue, hydrateRows, saved, savedSel, savedThumbs, saveRec, toggleSaved, unsaveKey, savedList, idbSaveThumb, lsThumbs, lsSavedThumbs, dlLog, thumbStats, openSaved, buildSaved, buildDownload, renderAll, selectionTotals, infoEligible, autoRowInfo, diagLog,

@@ -1,29 +1,118 @@
-# Changelog
+# Shahvani Ultra Lite — Changelog
 
-## [3.7.3] - 2026-12-01 — Fix: garbled text and icons on some Android phones
+## 3.8.0 — Remembered menu, customizable shortcuts, new logo, new Overview, faster
+
+### Menu memory
+- **Every menu section remembers whether it is open or closed** — across page reloads, other pages of the site, and closing / opening the menu.
+  Long, rarely used sections (Keyboard shortcuts, Space and memory, About, Details, Theme code, Video info) start **closed**; you only store the difference.
+  Before, every re-render opened all sections again (even after changing one option).
+- The menu also remembers the **last tab** and the **scroll position of each tab**.
+- *Expand all / Collapse all* above tabs with several sections, and **Reset menu layout** in Data.
+- Closed long sections are not even built until you open them.
+- This memory is kept apart from the settings (it is not part of a backup).
+
+### Keyboard shortcuts (Data tab) — fully customizable
+- Every action has its own **on / off switch** and its own **key**; tap the key to edit it.
+- Edit by **pressing the keys**, or with the picker (Ctrl / Alt / Shift / Meta chips + a key list) that also works with an on-screen keyboard. Esc cancels, Backspace clears.
+- **Conflicts are caught**: if the combination is already used, you are asked: **Swap** (the other action gets the old shortcut of the one you are changing), **Replace** (the other loses its shortcut) or **Cancel**. Enabling an action whose key is taken asks the same.
+  Imported or older data with a clash is shown with a red mark and the second action does not run.
+- Guards: a shortcut needs Alt, Ctrl or Meta (Shift alone would break typing); Esc is reserved for closing the menu; warnings for combos browsers usually keep (Ctrl+W, Ctrl+T, ...) and for Ctrl+Alt (AltGr);
+  AltGr presses, key repeat and IME composition are ignored; capture mode never triggers actions; the shortcut table is rebuilt only when settings change.
+- **Start of the default keys** can be changed for all at once: Alt+Shift (default; it also switches the language on Windows), Ctrl+Alt or Ctrl+Shift. Your own keys are not affected.
+- New actions (no key until you give one): open each tab, switch light / dark, next theme. New key **Alt+Shift+/** opens this list.
+- **Key hints** on buttons (only with a mouse or keyboard), *Restore all defaults*, *Copy the list*.
+- The menu button and Esc always work; the floating button always works.
+- Moved in Data: **Backup is first**, then Space and memory, Keyboard shortcuts, About.
+
+### New logo and icons
+- The lightning emoji is gone. One **SVG sprite** gives a shield-with-bolt logo, plus a **variant per theme**: glass drops (Aurora), `>_` (Terminal), chunky bolt (Brutal), eight-point star (Lapis & Gold), striped sun (Synthwave), soft blob (Clay). Colors follow the theme and the accent color.
+- Used on the floating button and in the header; the check mark and the close button are SVG too. The floating button shows a red ring in emergency mode. The same logo is the script icon (`@icon`).
+
+### Overview (redesigned)
+- Status switch, then **locked videos**, **locked frames** and **estimated data kept from loading** (from the sizes the lookup already knows; unknown ones are counted separately; says when the lookup is off).
+- An emergency banner with a button to turn it off.
+- **Loaded videos**: each with Pause and Lock again.
+- **Quick actions** as a grid with key hints; the technical counters moved into **Details** (closed by default).
+
+### Other tabs
+- **Frames merged into Page**: the tab is now *Page & Frames* (7 tabs). An old saved "Frames" tab opens Page.
+- **Video presets**: Gentle / Balanced / Max saving (shows *Custom* when your mix differs).
+- **Look** regrouped: Language, Floating button (side, opacity, **count badge** — the setting finally works), Menu (text size, compact, themed scrollbar, reduce motion, **show option descriptions** to shorten the menu), Video info.
+- **Theme**: *Lock card style* (moved from Look) and **Theme code** (copy / apply a short `SHV1:...` code with theme, mode and accent).
+- **Data**: *Backup* gains **Save as file / Load from file**; new **Space and memory** (clear thumbnail cache, video info cache, resume positions) and **What is new** + **Recent errors** in About; Diagnostics gains a self-check (storage, IndexedDB, browser features) and the menu layout.
+
+### Performance
+- **Bursts of new videos**: all layout reads happen before all writes. 800 videos added at once: 944 ms -> about 200 ms; 100 videos no longer produce a long task.
+- **Start-up**: only the floating button is built at start; the menu is built when first opened (about 126 ms -> about 30 ms on a 60-video page in the test browser).
+- The 15 s auto-release timer only runs while the option is on. No timers while the menu is closed.
+
+### Accessibility
+- Tab buttons: arrow keys, Home and End (RTL aware); focus returns to the floating button when the menu closes; soft edges show that more tabs are hidden.
+
+### Fixed
+- **Header could be wider than the screen** in the Terminal theme in English (the close button was cut off): the sheet grid column can now shrink.
+- Sections no longer re-open themselves when you change an option.
+- Tap targets of the new small controls are at least 30 px.
+
+### Under the hood
+- The source is still 100% ASCII (see 3.7.3). Lint is clean (only 10 harmless style notes); a few silent `catch` blocks on the new paths now write to the error log.
+- Test hook `__SHV_TEST__` gained the new functions.
+
+### Not in this version
+- Download tab changes, settings search, pinned "My controls", haptics (left out on request).
+
+### Checked
+- Layout audit again over 392 + 1,764 combinations (320x568 / 412x860 / 1280x800, EN / FA, text sizes, 7 themes x dark / light, 7 tabs with every section expanded): nothing overflows, clips, is tiny or too small to tap.
+- Shortcut engine: validation, real key presses, custom keys, disabled actions, master switch, prefix change, swap / replace, restore, capture with Esc. Persistence: reload restores tab, sections and scroll; settings changes do not re-open sections.
+
+---
+
+## خلاصهٔ فارسی (۳٫۸٫۰)
+- **حافظهٔ منو:** باز یا بسته بودن هر کادر (و آخرین تب و محل اسکرول) با رفرش، رفتن به صفحه‌های دیگر سایت و بستن و باز کردن منو حفظ می‌شود. کادرهای بلند (میانبرها، فضا و حافظه، دربارهٔ اسکریپت، جزئیات) پیش‌فرض بسته‌اند و تا باز نشوند ساخته نمی‌شوند. «باز/بستن همه» و «بازنشانی چیدمان» هم هست.
+- **میانبرهای کاملاً قابل تنظیم:** برای هر عملیات سوئیچ روشن/خاموش و کلید دلخواه (با فشردن کلیدها یا انتخاب‌گر لمسی)؛ تداخل با پرسش «جابه‌جایی / جایگزینی / انصراف» که در جابه‌جایی، عملیات تداخل‌دار میانبر قبلی را می‌گیرد؛ شروع پیش‌فرض (Alt+Shift، Ctrl+Alt یا Ctrl+Shift)؛ عملیات تازه (رفتن به هر تب، تعویض روشن/تیره، تم بعدی)؛ راهنمای کلید روی دکمه‌ها؛ هشدار برای ترکیب‌های مرورگر؛ بازگشت به پیش‌فرض و کپی فهرست.
+- **ترتیب تب داده:** پشتیبان‌گیری اول (با ذخیره/بارگذاری فایل)، بعد فضا و حافظه، بعد میانبرها، بعد دربارهٔ اسکریپت.
+- **لوگو و آیکون تازه:** سپر با رعد به‌جای ایموجی، با یک نسخهٔ جدا برای هر تم؛ آیکون ✓ و ✕ هم SVG شدند؛ حلقهٔ قرمز در حالت قفل اضطراری.
+- **نمای کلی تازه:** ویدیو و فریم قفل‌شده، حجم تخمینیِ جلوگیری‌شده از بارگذاری، فهرست ویدیوهای بارگذاری‌شده با «توقف» و «قفل دوباره»، شبکهٔ عملیات سریع، و جزئیات فنی در کادر بستهٔ «جزئیات».
+- **تب‌ها:** فریم‌ها در «صفحه و فریم‌ها» ادغام شد؛ پیش‌تنظیم‌های ویدیو (ملایم/متعادل/بیشترین صرفه‌جویی)؛ تب ظاهر دوباره گروه‌بندی شد و «نشان عددی دکمه» حالا کار می‌کند؛ در تب تم «سبک کارت‌های قفل» و «کد تم» اضافه شد.
+- **سرعت:** اضافه‌شدن ۸۰۰ ویدیو یک‌جا از ۹۴۴ به حدود ۲۰۰ میلی‌ثانیه؛ شروع اسکریپت حدود ۴ برابر سریع‌تر؛ تایمر آزادسازی فقط وقتی لازم است.
+- **باگ:** در تم ترمینال انگلیسی سربرگ از صفحه بیرون می‌زد و دکمهٔ بستن نیمه‌بریده بود؛ رفع شد.
+- **انجام نشد (طبق خواسته):** تغییرات تب دانلود، جستجوی تنظیمات، «کنترل‌های من»، لرزش.
+
+---
+
+## 3.7.3 — Fix: garbled text and icons on some Android phones
 
 ### Fixed
 - **Menu text and icons shown as unreadable letters** (Persian and English, the lightning-bolt button too) on some phones.
-  - Cause: the script file contained raw UTF-8 text (Persian words, the lightning bolt, check marks, arrows). When a browser reads an unlabeled script file it guesses the encoding from the phone's language. On a Persian-locale Firefox for Android the guess can be an Arabic-script legacy encoding (windows-1256), so every non-ASCII character was decoded wrongly: the bolt became a few letters and the Persian text became nonsense. It happens when the script is installed from a file or link; it did not happen on the phone that got the script by editing an existing install (pasted text is already decoded).
-  - Fix: the whole source is now **100% ASCII**. Every Persian letter, icon and symbol is written as a `\uXXXX` escape, so it reads the same under any encoding (UTF-8, windows-1252, windows-1256, ...).
-  - Reproduced and checked: the 3.7.2 file loaded as windows-1256 or windows-1252 showed garbled text; the 3.7.3 file shows the same correct text under all three decodings.
-  - Verified that nothing else changed: 3,328 strings, 88 template literals and 38 regular expressions are identical to 3.7.2 (AST comparison; regular expressions compared on all 65,536 BMP characters). Menu, themes, scrollbar and accent color behave as before.
+  - Cause: the script file contained raw UTF-8 text (Persian words, the lightning bolt, check marks, arrows). When a browser
+    reads an unlabeled script file it guesses the encoding from the phone's language. On a Persian-locale
+    Firefox for Android the guess can be an Arabic-script legacy encoding (windows-1256), so every non-ASCII character was decoded wrongly:
+    the bolt became a few letters and the Persian text became nonsense. It happens when the script is installed from a file
+    or link; it did not happen on the phone that got the script by editing an existing install (pasted text is already decoded).
+  - Fix: the whole source is now **100% ASCII**. Every Persian letter, icon and symbol is written as a `\uXXXX` escape, so it reads
+    the same under any encoding (UTF-8, windows-1252, windows-1256, ...).
+  - Reproduced and checked: the 3.7.2 file loaded as windows-1256 or windows-1252 showed garbled text; the 3.7.3 file shows the same
+    correct text under all three decodings.
+  - Verified that nothing else changed: 3,328 strings, 88 template literals and 38 regular expressions are identical to 3.7.2
+    (AST comparison; regular expressions compared on all 65,536 BMP characters). Menu, themes, scrollbar and accent color behave as before.
 
 ### Notes
-- A comment right under the metadata block explains this, because a future edit that pastes raw Persian text into the file would bring the bug back. New non-ASCII text must be written as `\uXXXX`.
-- If a phone still shows garbled text after updating, remove the script completely in Tampermonkey and install 3.7.3 again (an old copy can stay cached).
+- A comment right under the metadata block explains this, because a future edit that pastes raw Persian text into the file would
+  bring the bug back. New non-ASCII text must be written as `\uXXXX`.
+- If a phone still shows garbled text after updating, remove the script completely in Tampermonkey and install 3.7.3 again
+  (an old copy can stay cached).
 
 ---
 
 ## خلاصهٔ فارسی (۳٫۷٫۳)
-- مشکل «حروف و آیکون‌های ناخوانا» روی بعضی گوشی‌ها رفع شد: فایل اسکریپت متن خام UTF-8 داشت و فایرفاکس اندروید با زبان فارسی گاهی رمزگذاری را اشتباه (ویندوز-۱۲۵۶) حدس می‌زد؛ در نتیجه ⚡ و فارسی به حروف بی‌معنی تبدیل می‌شد.
+- مشکل «حروف و آیکون‌های ناخوانا» روی sommige گوشی‌ها رفع شد: فایل اسکریپت متن خام UTF-8 داشت و فایرفاکس اندروید با زبان فارسی گاهی رمزگذاری را اشتباه (ویندوز-۱۲۵۶) حدس می‌زد؛ در نتیجه ⚡ و فارسی به حروف بی‌معنی تبدیل می‌شد.
 - حالا کل فایل فقط ASCII است و همهٔ حروف و آیکون‌ها با `\uXXXX` نوشته شده‌اند، پس با هر رمزگذاری یکسان خوانده می‌شود.
 - هیچ رفتار دیگری تغییر نکرده است (۳٬۳۲۸ رشته، ۸۸ قالب و ۳۸ عبارت باقاعده با نسخهٔ قبل یکسان‌اند).
 - اگر بعد از به‌روزرسانی هنوز ناخوانا بود: اسکریپت را کامل از Tampermonkey حذف و ۳٫۷٫۳ را دوباره نصب کن.
 
 ---
 
-## [3.7.2] - 2026-12-01 — Readability, light/dark versions of every theme, custom accent
+## 3.7.2 — Readability, light/dark versions of every theme, custom accent
 
 ### Added
 - **Light and dark version of every special theme.** The Light / Dark / System selector in the Theme tab now works for all of them:
@@ -68,12 +157,13 @@
 
 ---
 
-## [3.7.1] - 2026-11-30 — Themed scrollbars
+## 3.7.1 — Themed scrollbars
 
 The menu now draws its own scrollbar instead of the browser's, and every theme has its own.
 
 ### Added
-- **Menu scrollbar** (rail + thumb) for the scrolling area of the menu. The real scrolling stays native (touch, mouse wheel, keyboard, momentum); the bar only draws the position and adds:
+- **Menu scrollbar** (rail + thumb) for the scrolling area of the menu. The real scrolling stays native
+  (touch, mouse wheel, keyboard, momentum); the bar only draws the position and adds:
   - drag the thumb to scroll fast, tap the rail to page up / down;
   - a larger invisible touch area around the thumb (finger friendly), minimum thumb length 40px;
   - auto-hide about 1.2 s after scrolling stops; shown while the mouse is over the menu on desktop;
@@ -91,7 +181,8 @@ The menu now draws its own scrollbar instead of the browser's, and every theme h
 - Text areas now use a thin accent-colored scrollbar.
 
 ### Changed
-- Theme registry: new optional field `sb` (CSS for `.vsb-rail` / `.vsb-thumb`) and `.pvsb` for the preview. A theme without `sb` automatically gets the round accent-gradient thumb, so token-only themes need nothing extra.
+- Theme registry: new optional field `sb` (CSS for `.vsb-rail` / `.vsb-thumb`) and `.pvsb` for the preview.
+  A theme without `sb` automatically gets the round accent-gradient thumb, so token-only themes need nothing extra.
 - With *Reduce menu motion*: no fade, glow is removed, and the bar stays visible while the content scrolls (nothing flickers).
 - The scroll area is now wrapped in a `.bw` container (the scrollbar sits inside it).
 
@@ -114,7 +205,7 @@ The menu now draws its own scrollbar instead of the browser's, and every theme h
 
 ---
 
-## [3.7.0] - 2026-11-30 — Theme system
+## 3.7.0 — Theme system
 
 A new **Theme** tab (between *Look* and *Data*) with a registry-based theme engine.
 Settings are migrated automatically; nothing the user configured is lost.
@@ -155,6 +246,17 @@ Settings are migrated automatically; nothing the user configured is lost.
 2. Give it a new `id`, `name`, `modes`, `accent` (and `accent2` for gradients).
 3. Set the `tokens` you want (`--bg --bg2 --fg --mut --bd --card --on`), optionally `page`, `css`, `pv`.
 4. Done: it appears in the Theme tab automatically.
+
+---
+
+## خلاصهٔ فارسی (۳٫۷٫۰)
+- تب جدید «تم» بین «ظاهر» و «داده» با مربع‌های پیش‌نمایش و اعمال فوری.
+- ۶ تم ویژه: شفق شیشه‌ای، ترمینال نئون، بروتالیست رنگی، کاشی لاجورد و زر، سینت‌ویو غروب، خمیر نرم.
+- ۸ رنگ قدیمی در گروه «کلاسیک رنگی» حفظ شد؛ بخش «رنگ تم» حذف شد و تنظیمات قدیمی خودکار منتقل می‌شوند.
+- انتخاب روشن/تیره/سیستم به تب تم رفت؛ تم‌های تک‌حالته آن را قفل می‌کنند.
+- کارت‌های قفل روی سایت هم رنگ تم را می‌گیرند.
+- «کاهش حرکت منو» افکت‌های سنگین تم‌ها (blur، درخشش، خطوط اسکن) را خاموش می‌کند.
+- افزودن تم جدید فقط یک بلوک `registerSkin` است.
 
 ---
 
@@ -270,9 +372,9 @@ All 16 issues from the v3.6.6 code review have been fixed. No new features added
 - diagnostics: `thumbs.unpainted` تعداد تلاش‌هایی را نشان می‌دهد که چون فریم هنوز نقاشی نشده بود به تعویق افتاد.
 
 ### رفع اشکال ۴: هنوز در اندروید تامبنیل نمی‌آمد (حتی چند دقیقه بعد از بارگذاری کامل)
-- **ریشه (محتمل‌ترین):** فایرفاکس اندروید برای ویدیوی «بارگذاری‌شده» اغلب فقط **متادیتا** را می‌گیرد. مدت‌زمان معلوم است ولی `readyState` روی ۱ می‌ماند و هیچ فریمی دیکود نمی‌شود. رویداد `loadeddata` هرگز نمی‌آید و چیزی برای کشیدن روی canvas نیست. به همین دلیل صبر کردن هم کمکی نمی‌کرد. این در تست شبیه‌سازی‌شده بازتولید و رفع شد.
+- **ریشه (محتمل‌ترین):** فایرفاکس اندروید برای ویدیوی «بارگذاری‌شده» اغلب فقط **متادیتا** را می‌گیرد. مدت‌زمان معلوم است ولی `readyState` روی ۱ می‌ماند و هیچ فریمی دیکود نمی‌شود. رویداد `loadeddata` هرگز نمی‌آید و چیزی برای کشیدن روی canvas نیست. این در تست شبیه‌سازی‌شده بازتولید و رفع شد.
 - **اصلاح‌ها:**
-  - ویدیوی بازشده‌ای که فقط متادیتا دارد، پس از ۱.۵ ثانیه (یا همان لحظه‌ی باز کردن تب دانلود) با یک **seek کوتاه** (حدود ثانیه‌ی ۱ تا ۳) مجبور به دیکود یک فریم می‌شود. فریم گرفته می‌شود و جای پخش به حالت قبل برمی‌گردد.
+  - ویدیوی بازشده‌ای که فقط متادیتا دارد، پس از ۱.۵ ثانیه (یا همان لحظه‌ی باز کردن تب دانلود) با یک **seek کوتاه** (حدود ثانیه‌ی ۱ تا ۳) مجبور به دیکود یک فریم می‌شود. فریم گرفته می‌شود و جای پخش به حالت قبل برمی‌گردند.
   - فقط برای ویدیویی انجام می‌شود که خودت بازش کرده‌ای (متادیتا یا داده دارد)، فقط یک بار برای هر ویدیو، یکی‌یکی، و هرگز وقتی ویدیو در حال پخش است. فقط داده‌ی همان ناحیه‌ی ویدیو گرفته می‌شود.
   - شرط `mozPaintedFrames` فقط برای canvas آلوده (قابل‌خواندن‌نبودن) اعمال می‌شود. canvas قابل‌خواندن بعد از کشیدن برای سیاهی بررسی می‌شود. پیش‌تر این شرط ممکن بود روی اندروید کل ساخت تامبنیل را قفل کند.
   - فریم نهایی که یک بار گرفته شد (در حافظه یا ذخیره‌شده)، با seek بازگشت یا رویدادهای بعدی عوض نمی‌شود.
