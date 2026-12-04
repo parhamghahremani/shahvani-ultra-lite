@@ -1,8 +1,8 @@
 # Project Status — Shahvani Ultra Lite
 
 **Last Updated**: 2026-12-04  
-**Current Version**: 3.8.1 (menu polish: removed Expand/Collapse, removed key hints from buttons, Quick Actions single column matching Pause All size, removed Show key hints setting)  
-**Git Commit**: Working tree has v3.8.1 integrated, uncommited  
+**Current Version**: 3.8.2 (thumbnail cache lookup: optional display of cached thumbnails from IndexedDB in Download tab, Saved tab, and lock cards — off by default)  
+**Git Commit**: Working tree has v3.8.2 integrated, uncommited  
 **GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, pushed 2026-12-01)
 
 ---
@@ -11,7 +11,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.8.1 | 2026-12-04 | **Current** | Menu polish: removed Expand/Collapse strip, removed key badges from buttons (tooltips only), Quick Actions one column all matching Pause All size (Pause All, Release, Unlock & Load All Videos, Reload), removed Show key hints setting; layout audit passes |
+| 3.8.2 | 2026-12-04 | **Current** | Thumbnail cache lookup: new `thumbnailProbe` setting (off/cache/auto). Cache-only mode shows stored thumbnails in Download tab, Saved tab, and lock card placeholders. Off by default. UI in Look → Video Metadata. Adds `getThumbFromDB()` helper. |
+| 3.8.1 | 2026-12-04 | Archived | Menu polish: removed Expand/Collapse strip, removed key badges from buttons (tooltips only), Quick Actions one column all matching Pause All size (Pause All, Release, Unlock & Load All Videos, Reload), removed Show key hints setting; layout audit passes |
 | 3.8.0 | 2026-12-04 | Archived | Menu memory (sections, tab, scroll), fully customizable keyboard shortcuts (swap/replace conflicts), new SVG logo/icons per theme, redesigned Overview, merged Page & Frames tab, video presets, themed scrollbars, performance (reads before writes, lazy menu build), accessibility |
 | 3.7.3 | 2026-12-01 | Archived | Fix: garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as `\uXXXX` escapes, survives any encoding (UTF-8, windows-1252, windows-1256) |
 | 3.7.2 | 2026-12-01 | Archived | Readability: light/dark variants for all 6 special themes, custom accent color (Auto/8 classics/picker), min 11px text, light-mode contrast fixes, narrow-screen download rows, CSP-safe colors |
@@ -50,7 +51,7 @@
 ## File Inventory
 
 ### Source
-- `src/shahvani-ultra-lite.user.js` — **v3.8.1** (~453KB)
+- `src/shahvani-ultra-lite.user.js` — **v3.8.2** (~453KB)
 
 ### Version Archives (`versions/`)
 | File | Size | Date |
@@ -81,13 +82,14 @@
 | v3.7.3.user.js | ~390KB | 2026-12-01 |
 | v3.8.0.user.js | ~453KB | 2026-12-04 |
 | v3.8.1.user.js | ~453KB | 2026-12-04 |
+| v3.8.2.user.js | ~453KB | 2026-12-04 |
 
 ### Backups (`backups/`)
 | Type | Files | Verified |
 |------|-------|----------|
-| Releases (ZIP) | v3.5.0–v3.8.1 | ✅ SHA256 recorded |
-| Git Bundles | v3.5.1–v3.8.1 | ✅ `git bundle verify` OK |
-| Pre-Change | v3.5.0–v3.8.0 | ✅ |
+| Releases (ZIP) | v3.5.0–v3.8.2 | ✅ SHA256 recorded |
+| Git Bundles | v3.5.1–v3.8.2 | ✅ `git bundle verify` OK |
+| Pre-Change | v3.5.0–v3.8.1 | ✅ |
 | Manifest | BACKUP_MANIFEST.md | ✅ Complete |
 | v3.6.0 | complete | ✅ |
 | v3.6.1 | complete | ✅ |
@@ -103,6 +105,7 @@
 | v3.7.3 | complete | ✅ SHA256: C7DFCF07CFAF79E35DAFCEBDE33BDFF1DDA319E2C7DF8960714833B1696236F0 |
 | v3.8.0 | complete | ✅ SHA256: 79C1E4B8C8FE5C80E34C5C2C97FD4243EDC19761779EA2E707388421B493A218 |
 | v3.8.1 | complete | ✅ SHA256: 6D22309A8889AF061EF52974CA2743C3CACD1A1B4337E1E3284C9B11D85D6825 |
+| v3.8.2 | complete | ✅ SHA256: 55AF9E04061040F65263E21B32B438BA99041FE31239E3D1AB182F7E1D0B9CF9 |
 
 ### Documentation (`docs/`)
 | File | Status |
@@ -151,8 +154,8 @@ Changes not staged for commit:
 	new file:   versions/v3.8.0.user.js
 ```
 
-**Last commit**: `945ff19` — "v3.7.3: Fix garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as \uXXXX escapes"
-**Tag**: `v3.8.0` (points to 383ae54)
+**Last commit**: `49df277` — "v3.8.1: Menu polish — removed Expand/Collapse strip, removed key badges from buttons (tooltips only), Quick Actions one column all matching Pause All size, removed Show key hints setting"
+**Tag**: `v3.8.1` (points to 49df277)
 
 ---
 
@@ -160,9 +163,9 @@ Changes not staged for commit:
 
 | Test | Status | Notes |
 |------|--------|-------|
-| Syntax check (`node --check`) | ✅ Pass | v3.8.1 |
+| Syntax check (`node --check`) | ✅ Pass | v3.8.2 |
 | Build (`node build.js`) | ⏳ Skipped | build.js removed from cleanup |
-| Manual test (Firefox + TM) | ⏳ Pending | v3.8.1 needs manual verification |
+| Manual test (Firefox + TM) | ⏳ Pending | v3.8.2 needs manual verification |
 | Probe auto mode | ✅ Pass | Range requests only, no video download |
 | Cache persistence | ✅ Pass | Size/duration from IndexedDB on revisit |
 | Numbering stability | ✅ Pass | No duplicates from app-forum-topic |
@@ -189,6 +192,7 @@ Changes not staged for commit:
 - **v3.7.2 pushed to GitHub: 2026-12-01**
 - **v3.7.3 pushed to GitHub: 2026-12-01**
 - **v3.8.0 pushed to GitHub: 2026-12-04**
+- **v3.8.1 pushed to GitHub: 2026-12-04**
 
 ---
 

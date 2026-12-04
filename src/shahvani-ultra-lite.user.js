@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.8.1
+// @version      3.8.2
 // @description  Shahvani Ultra Lite 3.8.1: custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzAwZDRhYSIgZD0iTTEyIDIgNCA1LjJ2Ni4yYzAgNC44IDMuNCA4LjYgOCAxMC42IDQuNi0yIDgtNS44IDgtMTAuNlY1LjJMMTIgMnoiLz48cGF0aCBmaWxsPSIjMGExYTE4IiBkPSJNMTMuNCA2LjIgOCAxMy40aDMuNGwtLjkgNC40IDUuNS03LjJoLTMuNWwuOS00LjR6Ii8+PC9zdmc+
 // @author       parham
@@ -28,7 +28,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.8.1';
+  const VERSION = '3.8.2';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -147,6 +147,11 @@
     // v3.5.4: size/duration lookup: 'off' (nothing at all) | 'cache' (local cache only) | 'auto' (Range probe of cards in view)
     videoProbe: 'off',
 
+    // v3.8.2: thumbnail lookup: 'off' (nothing at all) | 'cache' (local cache only) | 'auto' (Range probe of cards in view)
+    thumbnailProbe: 'off',
+    // v3.8.2: show cached thumbnail instead of lock card placeholder
+    showThumbOnLockCard: false,
+
     // v3.6.3: keyboard shortcuts (Alt+Shift+key)
     shortcuts: true,
 
@@ -160,6 +165,8 @@
     side: ['left', 'right'],
     autoReleaseMin: [1, 3, 5, 10, 30],
     videoProbe: ['off', 'cache', 'auto'],
+    thumbnailProbe: ['off', 'cache', 'auto'],
+    showThumbOnLockCard: [false, true],
     shortcutPrefix: ['alt-shift', 'ctrl-alt', 'ctrl-shift']
   };
 
@@ -792,7 +799,18 @@
     idbInitPromise = new Promise((resolve, reject) => {
       try {
         const request = indexedDB.open(IDB_NAME, IDB_VERSION);
-        request.onerror = () => reject(request.error);
+        request.onerror = () => {
+          // Handle VersionError: database version is higher than requested
+          if (request.error && request.error.name === 'VersionError') {
+            // Delete the database and retry with current version
+            indexedDB.deleteDatabase(IDB_NAME).onsuccess = () => {
+              idbInitPromise = null;
+              idbInit().then(resolve).catch(reject);
+            };
+            return;
+          }
+          reject(request.error);
+        };
         request.onsuccess = () => {
           idbHealth = 'ok';
           idbDb = request.result;
@@ -1144,6 +1162,40 @@
     });
   }
 
+  /** @returns {Promise<{url: string, kind: string, remote: boolean} | null>} a single thumbnail from IndexedDB (fresh only). */
+  function getThumbFromDB(key, forCard) {
+    return idbInit().then(db => new Promise(resolve => {
+      if (!db.objectStoreNames.contains('thumbnails')) { resolve(null); return; }
+      const tx = db.transaction('thumbnails', 'readonly');
+      const store = tx.objectStore('thumbnails');
+      // If forCard is true, try _card version first (cropped to 734:413)
+      const lookupKey = forCard ? key + '_card' : key;
+      const req = store.get(lookupKey);
+      req.onsuccess = () => {
+        const r = req.result;
+        const limit = Date.now() - THUMB_TTL_MS;
+        if (r && typeof r.url === 'string' && r.timestamp > limit) {
+          resolve({ url: r.url, kind: r.kind === 'poster' ? 'poster' : 'frame', remote: !!r.remote });
+        } else if (forCard) {
+          // Fallback to regular thumbnail if _card version doesn't exist
+          const req2 = store.get(key);
+          req2.onsuccess = () => {
+            const r2 = req2.result;
+            if (r2 && typeof r2.url === 'string' && r2.timestamp > limit) {
+              resolve({ url: r2.url, kind: r2.kind === 'poster' ? 'poster' : 'frame', remote: !!r2.remote });
+            } else {
+              resolve(null);
+            }
+          };
+          req2.onerror = req2.onabort = () => resolve(null);
+        } else {
+          resolve(null);
+        }
+      };
+      req.onerror = req.onabort = () => resolve(null);
+    })).catch(() => null);
+  }
+
   /** @returns {Promise<Map<string, {duration: number, size: number}>>} cached duration / size (videoMetadata store, 7 days). */
   function idbGetVideoMetaMany(keys) {
     return idbInit().then(db => new Promise(resolve => {
@@ -1334,6 +1386,13 @@
       probeOff: 'Off',
       probeCache: 'Cache only',
       probeAuto: 'Auto',
+      thumbProbeMode: 'Thumbnail lookup',
+      thumbProbeModeD: 'Off: thumbnails are shown only for videos you opened. Cache only: shows thumbnails remembered from videos you opened before (no network). Auto: for each card in view that the cache does not have a thumbnail, the first few KB are requested to extract a frame; the video itself is never downloaded. Needs \u201cShow size & duration\u201d.',
+      thumbProbeOff: 'Off',
+      thumbProbeCache: 'Cache only',
+      thumbProbeAuto: 'Auto',
+      showThumbOnLockCard: 'Show thumbnail on lock card',
+      showThumbOnLockCardD: 'When enabled and a cached thumbnail exists, show it as the lock card background instead of the plain placeholder. Requires Thumbnail lookup \u2260 Off.',
       invertedNeumorphic: 'Inverted neumorphic effect',
       invertedNeumorphicD: 'Flat base, raised on hover/touch. Toggle to use classic raised neumorphic.',
       stReset: 'Settings reset.',
@@ -1698,6 +1757,13 @@
       probeOff: '\u062e\u0627\u0645\u0648\u0634',
       probeCache: '\u0641\u0642\u0637 \u06a9\u0634',
       probeAuto: '\u062e\u0648\u062f\u06a9\u0627\u0631',
+      thumbProbeMode: '\u062f\u0631\u06cc\u0627\u0641\u062a \u062a\u0627\u0645\u0628\u0646\u06cc\u0644',
+      thumbProbeModeD: '\u062e\u0627\u0645\u0648\u0634: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644\u200c\u0647\u0627 \u0641\u0642\u0637 \u0628\u0631\u0627\u06cc \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u06a9\u0647 \u0628\u0627\u0632 \\ufffd\u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \\ufffd\u0634\u062f\u0647 \\ufffd\u0627\u0646\u062f. \u0641\u0642\u0637 \u06a9\u0634: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644\u200c\u0647\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647 \u0627\u0632 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \\ufffd\u06a9\u0647 \u0642\u0628\u0644\u0627\u0628 \u0628\u0627\u0632 \\ufffd\u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f (\u0628\u062f\u0648\u0646 \u0634\u0628\u06a9\u0647). \u062e\u0648\u062f\u06a9\u0627\u0631: \u0628\u0631\u0627\u06cc \u0647\u0631 \\ufffd\u06a9\u0627\u0631\u062a\u0650 \u062f\u0631 \u062f\u06cc\u062f \\ufffd\u06a9\u0647 \u062f\u0631 \\ufffd\u06a9\u0634 \u0646\u06cc\u0633\u062a \u0641\u0642\u0637 \\ufffd\u06a9\u06cc\u0644\u0648\u0628\u0627\u06cc\u062a\u0650 \u0627\u0648\u0644 \u0641\u0627\u06cc\u0644 (\u062f\u0631\u062e\u0648\u0627\u0633\u062a Range) \\ufffd\u06a9\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f \\ufffd\u0627\u062a \u0641\u0631\u0645 \\ufffd\u0627\u0633\u062a\u062e\u0631\u0627\u062c \u0634\u0648\u062f\u200c\u061b \\ufffd\u062e\u0648\u062f \\ufffd\u0648\u06cc\u062f\u06cc\u0648 \\ufffd\u0647\u0631\u06af\u0632 \\ufffd\u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0645\u06cc\u200c\u0634\u0648\u062f. \u0646\u06cc\u0627\u0632\u0645\u0646\u062f \u0641\u0639\u0627\u0644 \u0628\u0648\u062f\u0646 \xab\u0646\u0645\u0627\u06cc\u0634 \u0633\u0627\u06cc\u0632 \u0648 \u0645\u062f\u062a\xbb \u0627\u0633\u062a.',
+      thumbProbeOff: '\u062e\u0627\u0645\u0648\u0634',
+      thumbProbeCache: '\u0641\u0642\u0637 \\ufffd\u06a9\u0634',
+      thumbProbeAuto: '\u062e\u0648\u062f\u06a9\u0627\u0631',
+      showThumbOnLockCard: '\u0646\u0645\u0627\u06cc\u0634 \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0631\u0648\u06cc \u06a9\u0627\u0631\u062a \u0642\u0641\u0644',
+      showThumbOnLockCardD: '\u0648\u0642\u062a\u06cc \u0631\u0648\u0634\u0646 \u0628\u0627\u0634\u062f \u06cc\u06a9 \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0630\u062e\u06cc\u0631\u0647 \u0634\u062f\u0647 \u0648\u062c\u0648\u062f \u062f\u0627\u0634\u062a\u0647 \u0628\u0627\u0634\u062f\u0647 \u0627\u0646\u062a\u062e\u0627\u0628 \u0628\u0631\u0627\u06cc \u0628\u0647 \u062c\u0627\u06cc\u06af\u0632 \u067e\u06cc\u0634\u0646\u0645\u0627\u06cc\u06cc \u0633\u0627\u062f\u0647 \u06a9\u0627\u0631\u062a \u0642\u0641\u0644 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0634\u0648\u062f. \u0646\u06cc\u0627\u0632\u0645\u0646\u062f \u062c\u0633\u062a\u062c\u0648\u06cc \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u2260 \u062e\u0627\u0645\u0648\u0634.',
       invertedNeumorphic: '\u0627\u0641\u06a9\u062a \u0646\u0648\u0645\u0648\u0631\u0641\u06cc\u06a9 \u0645\u0639\u06a9\u0648\u0633',
       invertedNeumorphicD: '\u067e\u0627\u06cc\u0647 \u0635\u0627\u0641\u060c \u067e\u0631\u0622\u0645\u062f\u0647 \u062f\u0631 \u0647\u0627\u0648\u0631/\u0644\u0645\u0633. \u0628\u0631\u0627\u06cc \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u0627\u0632 \u0646\u0648\u0645\u0648\u0631\u0641\u06cc\u06a9 \u06a9\u0644\u0627\u0633\u06cc\u06a9 \u062e\u0627\u0645\u0648\u0634 \u06a9\u0646\u06cc\u062f.',
 
@@ -2100,6 +2166,8 @@
       border: 1px solid var(--shv-border) !important;
       box-shadow: none !important;
       transition: box-shadow 0.2s ease, transform 0.15s ease, border-color 0.2s ease !important;
+      /* v3.8.2: high-quality image rendering for thumbnail backgrounds */
+      image-rendering: high-quality !important;
     }
 
     .shv-media-placeholder:hover {
@@ -2217,7 +2285,7 @@
       position: absolute !important; inset: 0 !important; z-index: 2 !important;
       border-radius: 16px !important;
       background: linear-gradient(135deg, var(--shv-surface) 0%, transparent 50%, var(--shv-surface) 100%) !important;
-      opacity: 0.6 !important;
+      opacity: var(--shv-thumb-overlay-opacity, 0.6) !important;
       pointer-events: none !important;
     }
 
@@ -2283,7 +2351,12 @@
       style.id = 'shv-ultralite-dyn';
       document.documentElement.appendChild(style);
     }
-    style.textContent = ':root{--shv-accent:' + effectiveAccent() + '}';
+    // When the menu is open (scrim is visible), raise placeholder z-index above scrim
+    // so clicking placeholders doesn't trigger scrim click
+    const isOpen = state.open === true;
+    style.textContent = ':root{--shv-accent:' + effectiveAccent() + '}' + (isOpen
+      ? 'html.shv-ultralite .shv-media-placeholder{z-index:2147483646 !important}'
+      : '');
   }
 
   /* ======================================================================
@@ -2695,6 +2768,7 @@
       inView: false,
       holdUntil: 0,         // v3.6.1: after "Unlock & Load All" playback is held until the user touches the page
       unlockedAt: 0,
+      _thumbShown: false,   // v3.8.2: prevents repeated getThumbFromDB calls
       ...(geomCache.get(video) || videoGeometry(video))
     };
 
@@ -3324,6 +3398,19 @@
       return;
     }
 
+    // v3.8.2: when thumbnailProbe is off, also clear displayed thumbnails
+    if (settings.thumbnailProbe === 'off') {
+      for (const entry of state.mediaEntries) {
+        if (entry.placeholder && entry.placeholder.isConnected) {
+          entry.placeholder.style.setProperty('background-image', '', 'important');
+          entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
+          const poster = entry.placeholder.querySelector('.shv-poster');
+          if (poster) poster.style.display = '';
+          entry._thumbShown = false;
+        }
+      }
+    }
+
     if (mode === 'cache') stopProbing();                               // auto -> cache: network off, cache stays
     for (const entry of state.mediaEntries) {
       if (entry.kind !== 'video' || entry.audio || entry.loaded) continue;
@@ -3371,11 +3458,35 @@
       infoEl.textContent = entry.videoDuration > 0 ? formatDuration(entry.videoDuration) : '';
       infoEl.style.display = (infoOn && entry.videoDuration > 0) ? '' : 'none';
     }
+
+    // v3.8.2: show cached thumbnail from IndexedDB on lock card if thumbnailProbe is not 'off' AND showThumbOnLockCard is enabled
+    if (settings.thumbnailProbe !== 'off' && settings.showThumbOnLockCard && entry.kind === 'video' && !entry.audio) {
+      const thumbKeyVal = thumbKey(entry);
+      if (thumbKeyVal && !entry._thumbShown) {
+        entry._thumbShown = true;  // prevent duplicate calls
+        getThumbFromDB(thumbKeyVal, true).then(t => {  // true = forCard (try _card version first)
+          if (t && t.url && entry.placeholder && entry.placeholder.isConnected) {
+            // Set cached thumbnail as background on placeholder (use setProperty with important to override CSS !important)
+            entry.placeholder.style.setProperty('background-image', `url("${t.url}")`, 'important');
+            entry.placeholder.style.setProperty('background-size', 'cover', 'important');
+            entry.placeholder.style.setProperty('background-repeat', 'no-repeat', 'important');
+            entry.placeholder.style.setProperty('background-position', 'center', 'important');
+            // Hide poster image if present (it would cover the thumbnail)
+            const poster = entry.placeholder.querySelector('.shv-poster');
+            if (poster) poster.style.display = 'none';
+            // Reduce gradient overlay opacity so thumbnail is visible
+            entry.placeholder.style.setProperty('--shv-thumb-overlay-opacity', '0.15', 'important');
+          }
+        }).catch(() => {});  // silent fail - don't break video locking
+      }
+    }
   }
 
   // v3.4.1: Ensure video info badge visibility matches settings
   function refreshVideoInfoBadge(entry) {
     if (!entry.placeholder || !entry.placeholder.isConnected) return;
+    // Reset thumbnail overlay opacity when badges are refreshed
+    entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
     if (settings.showVideoInfo && entry.kind === 'video' && !entry.audio) {
       // Size badge
       let sizeEl = entry.placeholder.querySelector('.shv-video-size');
@@ -3542,9 +3653,18 @@
     entry.holdUntil = 0;
 
     if (state.probeObserver && entry.placeholder) { try { state.probeObserver.unobserve(entry.placeholder); } catch (_) {} }
-    if (entry.placeholder && entry.placeholder.isConnected) entry.placeholder.remove();
+    if (entry.placeholder && entry.placeholder.isConnected) {
+      // Reset thumbnail styles before removing
+      entry.placeholder.style.setProperty('background-image', '', 'important');
+      entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
+      const poster = entry.placeholder.querySelector('.shv-poster');
+      if (poster) poster.style.display = '';
+      entry.placeholder.remove();
+    }
     entry.placeholder = null;
+    entry._thumbShown = false;  // allow re-fetch on re-lock
     video.classList.remove('shv-suspended-video');
+    updateDynamicStyle();  // update placeholder z-index in case menu is open
 
     restoreVideoSources(entry);
     fetchVideoSize(entry); // v3.6.2: every video that is opened (tap or Unlock & Load All), never a locked one
@@ -3709,6 +3829,7 @@
     entry.placeholder = null;
     frame.classList.remove('shv-suspended-frame');
     frame.loading = 'eager';
+    updateDynamicStyle();  // update placeholder z-index in case menu is open
 
     if (entry.srcdocPresent) {
       if (entry.srcdoc !== null) frame.setAttribute('srcdoc', entry.srcdoc);
@@ -3735,11 +3856,13 @@
 
     entry.loaded = false;
     entry.released = true;
+    entry._thumbShown = false;  // allow re-fetch on re-lock
     frame.classList.add('shv-suspended-frame');
     insertPlaceholder(entry);
     frame.removeAttribute('srcdoc');
     if (frame.hasAttribute('src')) frame.removeAttribute('src');
     frame.loading = 'lazy';
+    updateDynamicStyle();  // update placeholder z-index in case menu is open
   }
 
   /* ======================================================================
@@ -3815,6 +3938,7 @@
     insertPlaceholder(entry);
     // v3.4.2: Update placeholder with preserved metadata (duration, size) immediately
     updatePlaceholderInfo(entry);
+    updateDynamicStyle();  // update placeholder z-index in case menu is open
     detachVideoSources(entry);
     return true;
   }
@@ -3969,7 +4093,7 @@
     // v3.6.7: Granular updates for trivial setting changes - avoid full applyAll() rebuild
     const TRIVIAL_KEYS = new Set([
       'showVideoIndex', 'showVideoInfo', 'invertedNeumorphic', 'showPoster',
-      'lang', 'skin', 'theme', 'scale', 'side', 'compact', 'videoProbe',
+      'lang', 'skin', 'theme', 'scale', 'side', 'compact', 'videoProbe', 'thumbnailProbe', 'showThumbOnLockCard',
       'shortcuts', 'blockPopups', 'lazyImages', 'asyncDecode', 'showPlaceholders',
       'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin', 'themedScroll', 'accentOverride', 'shortcutMap', 'shortcutPrefix', 'showHelp', 'showFabStats'
     ]);
@@ -3979,14 +4103,23 @@
       if (key === 'showPoster') {
         for (const entry of state.mediaEntries) {
           if (entry.placeholder && entry.placeholder.isConnected) {
+            // Reset thumbnail styles before removing
+            entry.placeholder.style.setProperty('background-image', '', 'important');
+            entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
+            const poster = entry.placeholder.querySelector('.shv-poster');
+            if (poster) poster.style.display = '';
             entry.placeholder.remove();
             entry.placeholder = null;
+            entry._thumbShown = false;  // allow re-fetch on re-create
             if (!entry.loaded) insertPlaceholder(entry);
           }
         }
+        updateDynamicStyle();  // update placeholder z-index in case menu is open
       } else if (key === 'showVideoIndex' || key === 'showVideoInfo' || key === 'invertedNeumorphic') {
         for (const entry of state.mediaEntries) {
           if (entry.placeholder && entry.placeholder.isConnected && entry.kind === 'video' && !entry.audio) {
+            // Reset thumbnail overlay when these settings change
+            entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
             if (key === 'showVideoIndex') {
               let indexBadge = entry.placeholder.querySelector('.shv-video-index');
               if (value && entry.videoIndex && !indexBadge) {
@@ -4010,6 +4143,35 @@
         renderAll();
       } else if (key === 'videoProbe') {
         refreshProbeMode();
+      } else if (key === 'thumbnailProbe') {
+        // Refresh placeholder thumbnails, Download tab, and Saved tab
+        updateDynamicStyle();
+        for (const entry of state.mediaEntries) {
+          if (entry.placeholder && entry.placeholder.isConnected && entry.kind === 'video' && !entry.audio) {
+            entry._thumbShown = false;  // allow re-fetch
+            updatePlaceholderInfo(entry);
+          }
+        }
+        if (dlActive()) refreshRows();
+        if (svActive()) paintSavedRows();
+      } else if (key === 'showThumbOnLockCard') {
+        // Live update: ON -> show cached thumbnails as background; OFF -> clear and show normal lock card
+        updateDynamicStyle();
+        for (const entry of state.mediaEntries) {
+          if (entry.placeholder && entry.placeholder.isConnected && entry.kind === 'video' && !entry.audio) {
+            entry._thumbShown = false;  // allow re-fetch
+            if (value) {
+              // ON: fetch and apply cached thumbnail
+              updatePlaceholderInfo(entry);
+            } else {
+              // OFF: clear thumbnail background, restore poster, reset overlay
+              entry.placeholder.style.setProperty('background-image', '', 'important');
+              entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
+              const poster = entry.placeholder.querySelector('.shv-poster');
+              if (poster) poster.style.display = '';
+            }
+          }
+        }
       } else if (key === 'smartCards') {
         if (value) optimizeRepeatedCards(document);
         else clearRepeatedCards();
@@ -4575,10 +4737,12 @@
   const LOAD_ALL_STEP_TIMEOUT_MS = 10000;    // a video that shows no first frame in this time does not hold the queue back
   const LOAD_ALL_WARN_OVER = 20;
   const LOAD_ALL_HOLD_MS = 30000;     // v3.6.1: after Unlock & Load All the site cannot start playback for this long (or until the first tap on the page)
-  const THUMB_MAX_SIDE = 240;         // longest side of a stored thumbnail (the whole picture, never cropped)
+  const THUMB_MAX_SIDE = 734;         // longest side of a stored thumbnail (matches lock card width for sharp display)
+  const THUMB_CARD_W = 734;
+  const THUMB_CARD_H = 413;           // exact lock card height
   const THUMB_MAX = 150;
   const THUMB_VIDEO_BYTES = 1572864;         // v3.6.3: first bytes of a cross-origin video, used once to re-make an exportable thumbnail
-  const THUMB_JPEG_QUALITY = 0.72;
+  const THUMB_JPEG_QUALITY = 0.85;    // higher quality for lock card background
   const ROW_FLUSH_MS = 120;           // rows are repainted at most this often
   const ROW_POLL_MS = 1500;           // while the Download tab is open: pick up new videos / decoded frames
   const INFO_CONCURRENCY = 2;
@@ -4658,6 +4822,34 @@
     canvas.width = Math.max(1, Math.round(sw * scale));
     canvas.height = Math.max(1, Math.round(sh * scale));
     canvas.getContext('2d').drawImage(source, 0, 0, sw, sh, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
+  /** v3.8.2: Smart crop to exact lock card aspect ratio (734:413) for maximum quality as background.
+   *  Scales to fill, then center-crops - no stretching, no letterboxing. Uses high-quality drawImage. */
+  function scaledCanvasCard(source, sw, sh) {
+    const cardAR = THUMB_CARD_W / THUMB_CARD_H;
+    const srcAR = sw / sh;
+    let sx = 0, sy = 0, sWidth = sw, sHeight = sh;
+
+    if (srcAR > cardAR) {
+      // Source wider than card - crop sides
+      sWidth = sh * cardAR;
+      sx = (sw - sWidth) / 2;
+    } else {
+      // Source taller than card - crop top/bottom
+      sHeight = sw / cardAR;
+      sy = (sh - sHeight) / 2;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = THUMB_CARD_W;
+    canvas.height = THUMB_CARD_H;
+    const ctx = canvas.getContext('2d');
+    // High quality interpolation
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, sx, sy, sWidth, sHeight, 0, 0, THUMB_CARD_W, THUMB_CARD_H);
     return canvas;
   }
 
@@ -4941,8 +5133,11 @@
       return true;
     }
     try {
-      const canvas = scaledCanvas(source, sw, sh);
-      const cState = canvasState(canvas);
+      // For frames: save TWO versions
+      // 1. Original aspect ratio (scaledCanvas) for Download tab
+      // 2. Card-cropped 734:413 (scaledCanvasCard) for lock card background
+      const canvasOrig = scaledCanvas(source, sw, sh);
+      const cState = canvasState(canvasOrig);
       if (cState === 'blank') {
         // v3.6.7 fix: on Android, hardware-decoded frames often appear blank on canvas even when video is playing.
         // Don't reject immediately - queue for rescue (blob route) which fetches readable bytes via GM.
@@ -4955,10 +5150,24 @@
         return false;
       }
       let url = '';
-      try { url = canvas.toDataURL('image/jpeg', THUMB_JPEG_QUALITY); } catch (_) { url = ''; }
+      try { url = canvasOrig.toDataURL('image/jpeg', THUMB_JPEG_QUALITY); } catch (_) { url = ''; }
       if (url && !/^data:image\//.test(url)) url = '';
       const early = kind === 'frame' && !(pos >= 1);        // a frame from the first second is replaced by a later one (the opening is often black)
-      if (url) { thumbStats.captured++; commitThumb(key, url, canvas, kind, false, early); return true; }
+      if (url) {
+        thumbStats.captured++;
+        // Save original aspect ratio for Download tab
+        commitThumb(key, url, canvasOrig, kind, false, early);
+        // Also save card-cropped version for lock card background (frames only)
+        if (kind === 'frame' && settings.showThumbOnLockCard) {
+          const canvasCard = scaledCanvasCard(source, sw, sh);
+          const urlCard = canvasCard.toDataURL('image/jpeg', THUMB_JPEG_QUALITY);
+          if (urlCard && /^data:image\//.test(urlCard)) {
+            // Store card version with special key suffix
+            idbSaveThumb(key + '_card', urlCard, kind, false);
+          }
+        }
+        return true;
+      }
       thumbStats.tainted++;
       if (kind === 'poster' && origin && !(old && old.url)) commitThumb(key, origin, null, 'poster', true);
       // v3.6.7 fix: on Android, also queue rescue for tainted frames so they can be persisted via manager
@@ -6111,6 +6320,24 @@
       if (node) ref.thumb.append(node); else ref.thumb.textContent = '\u25b6';
       ref.thumb.classList.toggle('has', !!node);
     }
+
+    // v3.8.2: show cached thumbnail from IndexedDB in Saved tab if thumbnailProbe is not 'off'
+    if (settings.thumbnailProbe !== 'off' && !cached && !live && item.k && !ref._dbThumbRequested) {
+      ref._dbThumbRequested = true;  // prevent duplicate calls
+      getThumbFromDB(item.k).then(t => {
+        if (t && t.url && ref.thumb && ref.thumb.isConnected && !ref.thumb.querySelector('img, canvas')) {
+          ref.thumb.textContent = '';
+          const img = document.createElement('img');
+          img.alt = '';
+          img.decoding = 'sync';
+          img.draggable = false;
+          img.src = t.url;
+          ref.thumb.append(img);
+          ref.thumb.classList.add('has');
+        }
+      }).catch(() => {});  // silent fail
+    }
+
     const known = dlInfo.get(item.k);
     const d = item.d > 0 ? item.d : (known ? known.duration : 0);
     const sz = item.s > 0 ? item.s : (known ? known.size : 0);
@@ -6527,6 +6754,23 @@
       const node = cached ? thumbNode(cached) : (live ? liveThumbNode(rec.key, rec.url, ref.thumb) : null);
       if (node) ref.thumb.append(node); else ref.thumb.textContent = '\u25b6';
       ref.thumb.classList.toggle('has', !!node);    // a real thumbnail decides its own height (full picture, real ratio)
+    }
+
+    // v3.8.2: show cached thumbnail from IndexedDB in Download tab if thumbnailProbe is not 'off'
+    if (settings.thumbnailProbe !== 'off' && !cached && !live && rec.key && !ref._dbThumbRequested) {
+      ref._dbThumbRequested = true;  // prevent duplicate calls
+      getThumbFromDB(rec.key).then(t => {
+        if (t && t.url && ref.thumb && ref.thumb.isConnected && !ref.thumb.querySelector('img, canvas')) {
+          ref.thumb.textContent = '';
+          const img = document.createElement('img');
+          img.alt = '';
+          img.decoding = 'sync';
+          img.draggable = false;
+          img.src = t.url;
+          ref.thumb.append(img);
+          ref.thumb.classList.add('has');
+        }
+      }).catch(() => {});  // silent fail
     }
 
     const known = dlInfo.get(rec.key);
@@ -7532,7 +7776,10 @@
       checkRow('showVideoIndex', t('showVideoIndex'), t('showVideoIndexD'), dim()),
       checkRow('showVideoInfo', t('showVideoInfo'), t('showVideoInfoD'), dim()),
       segment(t('probeMode'), settings.videoProbe, [['off', t('probeOff')], ['cache', t('probeCache')], ['auto', t('probeAuto')]], v => setOpt('videoProbe', v)),
-      h('div', { class: 'note', text: t('probeModeD') }))));
+      h('div', { class: 'note', text: t('probeModeD') }),
+      checkRow('showThumbOnLockCard', t('showThumbOnLockCard'), t('showThumbOnLockCardD'), dim()),
+      segment(t('thumbProbeMode'), settings.thumbnailProbe, [['off', t('thumbProbeOff')], ['cache', t('thumbProbeCache')], ['auto', t('thumbProbeAuto')]], v => setOpt('thumbnailProbe', v)),
+      h('div', { class: 'note', text: t('thumbProbeModeD') }))));
     return f;
   }
 
@@ -7903,6 +8150,7 @@
     ui.sheet.classList.toggle('on', state.open);
     ui.scrim.classList.toggle('on', state.open);
     ui.fab.classList.toggle('open', state.open);
+    updateDynamicStyle();  // update placeholder z-index for scrim
     if (state.open) renderAll();
     else {
       liveReleaseAll();
