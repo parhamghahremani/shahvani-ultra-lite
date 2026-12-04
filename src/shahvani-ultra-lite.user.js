@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.8.0
-// @description  Shahvani Ultra Lite 3.8.0: custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
+// @version      3.8.1
+// @description  Shahvani Ultra Lite 3.8.1: custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzAwZDRhYSIgZD0iTTEyIDIgNCA1LjJ2Ni4yYzAgNC44IDMuNCA4LjYgOCAxMC42IDQuNi0yIDgtNS44IDgtMTAuNlY1LjJMMTIgMnoiLz48cGF0aCBmaWxsPSIjMGExYTE4IiBkPSJNMTMuNCA2LjIgOCAxMy40aDMuNGwtLjkgNC40IDUuNS03LjJoLTMuNWwuOS00LjR6Ii8+PC9zdmc+
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
@@ -28,7 +28,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.8.0';
+  const VERSION = '3.8.1';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -131,7 +131,6 @@
     themedScroll: true,   // v3.7.1: draw the menu's own themed scrollbar (off = the browser's scrollbar)
     shortcutPrefix: 'alt-shift',   // v3.8.0: start of the default shortcuts
     shortcutMap: {},               // v3.8.0: the user's changes: { actionId: { k: 'Alt+Shift+KeyD' | '', on: bool } }
-    shortcutHints: true,           // v3.8.0: key hints next to buttons
     showHelp: true,                // v3.8.0: option descriptions in the menu
     side: 'left',
     fabY: 1,   // v3.5.5: vertical position of the button: 0 = top ... 1 = bottom (default: bottom corner)
@@ -429,7 +428,7 @@
       .logo{background:transparent;color:var(--act);border:1px solid var(--act);text-shadow:0 0 10px ${mixA('--ac', 70)}}
       .fab,.logo{--lg1:var(--act);--lg2:var(--act);--lg3:var(--bg)}
       .ttl small{letter-spacing:0}
-      .sckey,.chipbtn,.nrow,.emerg,.sced,.scask,.scsel,.codein,.errs,.kh{border-radius:2px}
+      .sckey,.chipbtn,.nrow,.emerg,.sced,.scask,.scsel,.codein,.errs{border-radius:2px}
       .tab{background:transparent;border:1px solid var(--bd)}
       .tab::before{content:"[ "}
       .tab::after{content:" ]"}
@@ -479,7 +478,7 @@
       .fab:active{transform:translate(3px,3px);box-shadow:0 0 0 2px #fff,1px 1px 0 2px #111}
       .logo{background:var(--ac2);color:#111;border:3px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink)}
       .fab,.logo{--lg1:#111;--lg2:var(--ac);--lg3:#111}
-      .sckey,.chipbtn,.nrow,.kh{border:2px solid var(--ink);border-radius:8px}
+      .sckey,.chipbtn,.nrow{border:2px solid var(--ink);border-radius:8px}
       .sw.sm[data-on="1"]::after{inset-inline-start:19px}
       .x,.tab,.btn,.seg,.ib,.dlchip,.kbrow kbd{background:var(--paper);color:var(--ink);border:2.5px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink)}
       .dlchip,.kbrow kbd{box-shadow:none;border-width:2px}
@@ -625,7 +624,7 @@
       .dlrow{border:0;border-top:1px solid var(--cl-line);box-shadow:none;background:transparent}
       .dlth{border:0;background:var(--cl-well);box-shadow:var(--cl-in)}
       .tab,.dlchip,.chipbtn{border-radius:999px}
-      .sckey,.kh,.nrow,.scsel{border:0;border-radius:10px;box-shadow:var(--cl-in)}
+      .sckey,.nrow,.scsel{border:0;border-radius:10px;box-shadow:var(--cl-in)}
       .ib{border-radius:14px}
       .logo,.tab[aria-selected="true"],.btn.p,.seg button[aria-pressed="true"],.sw[data-on="1"],.cb[data-on="1"]{background:linear-gradient(145deg,var(--ac),var(--ac2));color:#fff}
       .master{background:linear-gradient(145deg,var(--cl-m1),var(--cl-m2))}
@@ -1454,8 +1453,6 @@
       viaFetch: 'page',
       scSave: 'Save the selected videos',
       scSaved: 'Open / close the saved list',
-      expandAll: 'Expand all',
-      collapseAll: 'Collapse all',
       secDetails: 'Details',
       secNow: 'Loaded videos',
       secPreset: 'Preset',
@@ -1508,7 +1505,7 @@
       resetLayout: 'Reset menu layout',
       resetLayoutConfirm: 'Tap again to reset',
       layoutReset: 'Menu layout reset.',
-      whatsNew: 'What is new in 3.8.0',
+      whatsNew: 'What is new in 3.8',
       wn1: 'Menu sections remember whether they are open or closed.',
       wn2: 'Keyboard shortcuts can be changed or switched off one by one, and clashes are caught.',
       wn3: 'A new logo and icons instead of emoji.',
@@ -1538,8 +1535,6 @@
       scNoteAltShift: 'On Windows, Alt+Shift also switches the keyboard language; pick another start if that gets in the way.',
       scNoteCtrlAlt: 'Ctrl+Alt is AltGr on some layouts (such presses are ignored).',
       scNoteCtrlShift: 'The browser keeps several Ctrl+Shift keys for itself (private window, reopen tab...).',
-      scHints: 'Show key hints on buttons',
-      scHintsD: 'Small labels next to buttons (only with a mouse or a keyboard).',
       scRestore: 'Restore all defaults',
       scRestoreConfirm: 'Tap again to restore',
       scRestored: 'Shortcuts restored.',
@@ -1817,8 +1812,6 @@
       viaFetch: '\u0635\u0641\u062d\u0647',
       scSave: '\u0630\u062e\u06cc\u0631\u0647\u200c\u06cc \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647',
       scSaved: '\u0628\u0627\u0632 / \u0628\u0633\u062a\u0646 \u0641\u0647\u0631\u0633\u062a \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647\u200c\u0647\u0627',
-      expandAll: '\u0628\u0627\u0632 \u06a9\u0631\u062f\u0646 \u0647\u0645\u0647',
-      collapseAll: '\u0628\u0633\u062a\u0646 \u0647\u0645\u0647',
       secDetails: '\u062c\u0632\u0626\u06cc\u0627\u062a',
       secNow: '\u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc\u200c\u0634\u062f\u0647',
       secPreset: '\u067e\u06cc\u0634\u200c\u062a\u0646\u0638\u06cc\u0645',
@@ -1871,7 +1864,7 @@
       resetLayout: '\u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u0686\u06cc\u062f\u0645\u0627\u0646 \u0645\u0646\u0648',
       resetLayoutConfirm: '\u0628\u0631\u0627\u06cc \u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u062f\u0648\u0628\u0627\u0631\u0647 \u0644\u0645\u0633 \u06a9\u0646',
       layoutReset: '\u0686\u06cc\u062f\u0645\u0627\u0646 \u0645\u0646\u0648 \u0628\u0627\u0632\u0646\u0634\u0627\u0646\u06cc \u0634\u062f.',
-      whatsNew: '\u062a\u0627\u0632\u0647\u200c\u0647\u0627\u06cc \u06f3\u066b\u06f8\u066b\u06f0',
+      whatsNew: '\u062a\u0627\u0632\u0647\u200c\u0647\u0627\u06cc \u06f3\u066b\u06f8',
       wn1: '\u06a9\u0627\u062f\u0631\u0647\u0627\u06cc \u0645\u0646\u0648 \u0628\u0647 \u06cc\u0627\u062f \u0645\u06cc\u200c\u0622\u0648\u0631\u0646\u062f \u06a9\u0647 \u0628\u0627\u0632 \u0628\u0648\u062f\u0646\u062f \u06cc\u0627 \u0628\u0633\u062a\u0647.',
       wn2: '\u0645\u06cc\u0627\u0646\u0628\u0631\u0647\u0627\u06cc \u0635\u0641\u062d\u0647\u200c\u06a9\u0644\u06cc\u062f \u0642\u0627\u0628\u0644 \u062a\u063a\u06cc\u06cc\u0631 \u0648 \u062e\u0627\u0645\u0648\u0634\u200c\u06a9\u0631\u062f\u0646 \u062a\u06a9\u200c\u0628\u0647\u200c\u062a\u06a9\u200c\u0627\u0646\u062f \u0648 \u062a\u062f\u0627\u062e\u0644\u200c\u0647\u0627 \u06af\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f.',
       wn3: '\u0644\u0648\u06af\u0648 \u0648 \u0622\u06cc\u06a9\u0648\u0646\u200c\u0647\u0627\u06cc \u062a\u0627\u0632\u0647 \u0628\u0647\u200c\u062c\u0627\u06cc \u0627\u06cc\u0645\u0648\u062c\u06cc.',
@@ -1901,8 +1894,6 @@
       scNoteAltShift: '\u062f\u0631 \u0648\u06cc\u0646\u062f\u0648\u0632 Alt+Shift \u0632\u0628\u0627\u0646 \u0635\u0641\u062d\u0647\u200c\u06a9\u0644\u06cc\u062f \u0631\u0627 \u0647\u0645 \u0639\u0648\u0636 \u0645\u06cc\u200c\u06a9\u0646\u062f\u061b \u0627\u06af\u0631 \u0645\u0632\u0627\u062d\u0645 \u0634\u062f \u0634\u0631\u0648\u0639 \u062f\u06cc\u06af\u0631\u06cc \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646.',
       scNoteCtrlAlt: 'Ctrl+Alt \u0631\u0648\u06cc \u0628\u0639\u0636\u06cc \u0686\u06cc\u062f\u0645\u0627\u0646\u200c\u0647\u0627 \u0647\u0645\u0627\u0646 AltGr \u0627\u0633\u062a (\u0686\u0646\u06cc\u0646 \u0641\u0634\u0627\u0631\u0647\u0627\u06cc\u06cc \u0646\u0627\u062f\u06cc\u062f\u0647 \u06af\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f).',
       scNoteCtrlShift: '\u0645\u0631\u0648\u0631\u06af\u0631 \u0686\u0646\u062f \u062a\u0631\u06a9\u06cc\u0628 Ctrl+Shift \u0631\u0627 \u0628\u0631\u0627\u06cc \u062e\u0648\u062f\u0634 \u0646\u06af\u0647 \u0645\u06cc\u200c\u062f\u0627\u0631\u062f (\u067e\u0646\u062c\u0631\u0647\u0654 \u062e\u0635\u0648\u0635\u06cc\u060c \u0628\u0627\u0632\u06a9\u0631\u062f\u0646 \u062a\u0628 \u0628\u0633\u062a\u0647\u200c\u0634\u062f\u0647 \u0648...).',
-      scHints: '\u0646\u0645\u0627\u06cc\u0634 \u0631\u0627\u0647\u0646\u0645\u0627\u06cc \u06a9\u0644\u06cc\u062f \u0631\u0648\u06cc \u062f\u06a9\u0645\u0647\u200c\u0647\u0627',
-      scHintsD: '\u0628\u0631\u0686\u0633\u0628\u200c\u0647\u0627\u06cc \u06a9\u0648\u0686\u06a9 \u06a9\u0646\u0627\u0631 \u062f\u06a9\u0645\u0647\u200c\u0647\u0627 (\u0641\u0642\u0637 \u0628\u0627 \u0645\u0627\u0648\u0633 \u06cc\u0627 \u0635\u0641\u062d\u0647\u200c\u06a9\u0644\u06cc\u062f).',
       scRestore: '\u0628\u0627\u0632\u06af\u0634\u062a \u0647\u0645\u0647 \u0628\u0647 \u067e\u06cc\u0634\u200c\u0641\u0631\u0636',
       scRestoreConfirm: '\u0628\u0631\u0627\u06cc \u0628\u0627\u0632\u06af\u0631\u062f\u0627\u0646\u06cc \u062f\u0648\u0628\u0627\u0631\u0647 \u0644\u0645\u0633 \u06a9\u0646',
       scRestored: '\u0645\u06cc\u0627\u0646\u0628\u0631\u0647\u0627 \u0628\u0627\u0632\u06af\u0631\u062f\u0627\u0646\u062f\u0647 \u0634\u062f.',
@@ -3980,7 +3971,7 @@
       'showVideoIndex', 'showVideoInfo', 'invertedNeumorphic', 'showPoster',
       'lang', 'skin', 'theme', 'scale', 'side', 'compact', 'videoProbe',
       'shortcuts', 'blockPopups', 'lazyImages', 'asyncDecode', 'showPlaceholders',
-      'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin', 'themedScroll', 'accentOverride', 'shortcutMap', 'shortcutPrefix', 'shortcutHints', 'showHelp', 'showFabStats'
+      'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin', 'themedScroll', 'accentOverride', 'shortcutMap', 'shortcutPrefix', 'showHelp', 'showFabStats'
     ]);
 
     if (TRIVIAL_KEYS.has(key)) {
@@ -6976,23 +6967,18 @@
     .x .ic { width: 15px; height: 15px; }
     .cb .ic { width: 68%; height: 68%; }
     .fab.emerg { box-shadow: 0 0 0 3px #ef4444, 0 6px 18px rgba(239,68,68,.45); }
-    .secbar { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: -6px; }
-    .lnk { all: unset; cursor: pointer; box-sizing: border-box; min-height: 32px; display: inline-flex; align-items: center; font-size: max(11px, .84em); font-weight: 650; color: var(--mut); padding: 4px 8px; }
-    .lnk:hover, .lnk:focus-visible { color: var(--fg); text-decoration: underline; }
     .tabs.fl { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px); mask-image: linear-gradient(to right, transparent 0, #000 24px); }
     .tabs.fr { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 24px); mask-image: linear-gradient(to left, transparent 0, #000 24px); }
     .tabs.fl.fr { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%); }
     .tab:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+    .qgrid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .qgrid .btn { margin: 0; padding: 14px 8px; text-align: center; }
     .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .kpis .st.wide { grid-column: 1 / -1; }
     .kpis .st.wide b { font-size: 1.5em; }
     .kpinote:empty { display: none; }
     .emerg { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.55); }
     .emerg b { flex: 1; }
-    .qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .qgrid .btn { margin: 0; }
-    .qgrid .btn.p { grid-column: 1 / -1; }
-    .kh { margin-inline-start: 8px; padding: 0 6px; border-radius: 6px; border: 1px solid var(--bd); background: var(--card); color: var(--mut); font: 700 max(11px, .8em) ui-monospace, Menlo, monospace; }
     .now { display: grid; gap: 6px; }
     .nrow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--bd); border-radius: 12px; background: var(--card); }
     .nrow .sp { flex: 1; }
@@ -7009,7 +6995,6 @@
     .sw.sm { width: 50px; height: 30px; border-radius: 15px; }
     .sw.sm::after { top: 3px; width: 24px; height: 24px; inset-inline-start: 3px; }
     .sw.sm[data-on="1"]::after { inset-inline-start: 23px; }
-    .btn.p .kh { color: inherit; background: transparent; border-color: currentColor; opacity: .8; }
     .sced, .scask { display: grid; gap: 8px; padding: 10px; border-radius: 14px; border: 1px dashed var(--bd); background: var(--card); }
     .scask { border-style: solid; border-color: #f59e0b; }
     .scrowx { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -7284,23 +7269,6 @@
       setSecOpen(id, willOpen);
     });
     return det;
-  }
-
-  /** "Expand all / Collapse all" strip shown above tabs with several sections. */
-  function sectionBar() {
-    const all = open => {
-      const ui = state.ui;
-      if (!ui) return;
-      for (const det of ui.body.querySelectorAll('details.sec')) {
-        det.open = open;
-        if (open && det.__build) det.__build();
-        setSecOpen(det.getAttribute('data-sec'), open);
-      }
-      ui.sb.refresh();
-    };
-    return h('div', { class: 'secbar' },
-      h('button', { class: 'lnk', type: 'button', text: t('expandAll'), onclick: () => all(true) }),
-      h('button', { class: 'lnk', type: 'button', text: t('collapseAll'), onclick: () => all(false) }));
   }
 
   function activate(node, fn) {
@@ -7883,7 +7851,6 @@
     ui.body.textContent = '';
     const tab = TABS.find(item => item[0] === state.activeTab) || TABS[0];
     ui.body.append(tab[2]());
-    if (ui.body.querySelectorAll('details.sec').length >= 3) ui.body.prepend(sectionBar());
     ui.body.scrollTop = scrollTop;
     ui.sb.refresh();
     renderChrome();
@@ -8407,13 +8374,10 @@
     }, true);
   }
 
-  /** Small key hint for a button (only where a physical keyboard is likely). */
+  /** The shortcut of an action as a tooltip of its button (nothing is added inside the button). */
   function withHint(node, id) {
     const st = scState(id);
-    if (!settings.shortcutHints || !st.combo || !st.on) return node;
-    node.title = comboLabel(st.combo);
-    try { if (!window.matchMedia('(pointer: fine)').matches) return node; } catch (_) { return node; }
-    if (!node.refresh) node.append(h('kbd', { class: 'kh', text: comboLabel(st.combo) }));
+    if (st.combo && st.on) node.title = comboLabel(st.combo);
     return node;
   }
 
@@ -8512,7 +8476,6 @@
         const noteKey = { 'alt-shift': 'scNoteAltShift', 'ctrl-alt': 'scNoteCtrlAlt', 'ctrl-shift': 'scNoteCtrlShift' }[settings.shortcutPrefix] || 'scNoteAltShift';
         host.append(
           checkRow('shortcuts', t('scEnable'), t('scEnableD')),
-          checkRow('shortcutHints', t('scHints'), t('scHintsD')),
           h('div', { class: 'pad' },
             segment(t('scPrefix'), settings.shortcutPrefix, [['alt-shift', 'Alt+Shift'], ['ctrl-alt', 'Ctrl+Alt'], ['ctrl-shift', 'Ctrl+Shift']], v => setOpt('shortcutPrefix', v)),
             h('div', { class: 'note', text: t(noteKey) })),
