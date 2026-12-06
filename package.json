@@ -1,7 +1,7 @@
 {
   "name": "shahvani-ultra-lite",
-  "version": "3.8.3",
-  "description": "Shahvani Ultra Lite 3.8.3: auto thumbnail probe for locked videos (Range requests + canvas decode, no full download). Mirrors videoProbe infrastructure: IntersectionObserver watches cards in view, fetches head+tail bytes, extracts first frame. Thumbnails appear on lock cards, Download tab, and Saved tab. User-selectable thumbnailProbe (off/cache/auto) and showThumbOnLockCard toggle. All v3.8.2 fixes retained.",
+  "version": "3.8.4",
+  "description": "Shahvani Ultra Lite 3.8.4 (real Auto thumbnails: index + one key frame, never the video): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety. 3.8.3/3.8.4 fixes: thumbnail lookup crash (video lock), Off mode honored everywhere, privacy (Referer, stored URLs), memory caps, storage pruning, test hook removed.",
   "main": "src/shahvani-ultra-lite.user.js",
   "directories": {
     "test": "tests"

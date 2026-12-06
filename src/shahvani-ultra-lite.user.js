@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.8.3
-// @description  Shahvani Ultra Lite 3.8.3: custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety. 3.8.3 fixes: thumbnail lookup crash (video lock), Off mode honored everywhere, privacy (Referer, stored URLs), memory caps, storage pruning, test hook removed.
+// @version      3.8.4
+// @description  Shahvani Ultra Lite 3.8.4 (real Auto thumbnails: index + one key frame, never the video): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety. 3.8.3/3.8.4 fixes: thumbnail lookup crash (video lock), Off mode honored everywhere, privacy (Referer, stored URLs), memory caps, storage pruning, test hook removed.
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzAwZDRhYSIgZD0iTTEyIDIgNCA1LjJ2Ni4yYzAgNC44IDMuNCA4LjYgOCAxMC42IDQuNi0yIDgtNS44IDgtMTAuNlY1LjJMMTIgMnoiLz48cGF0aCBmaWxsPSIjMGExYTE4IiBkPSJNMTMuNCA2LjIgOCAxMy40aDMuNGwtLjkgNC40IDUuNS03LjJoLTMuNWwuOS00LjR6Ii8+PC9zdmc+
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
@@ -25,6 +25,29 @@
  * from the phone's language, so a file with raw UTF-8 text can show up as garbled letters on some phones (seen on a Persian-locale
  * Firefox for Android). Escapes survive any decoding. When editing, keep it that way: write new non-ASCII text as \uXXXX
  * (or run the escape step of the build) and never paste raw Persian or emoji into this file.
+ */
+
+/*
+ * CHANGELOG 3.8.4 (from 3.8.3)
+ *  NEW    Thumbnail lookup "Auto" is now a real engine and works in all three places: lock cards, the Download list and the Saved list.
+ *         A card / row in view that has no thumbnail gets ONE picture without the video being downloaded:
+ *           1) first 64 KB (ftyp + box headers), 2) the moov index (at the start, or exactly where it sits behind the mdat),
+ *           3) ONE key frame at the offset / size the index gives (usually 30-300 KB), 4) decoded with WebCodecs (H.264) and drawn small.
+ *         Typical cost: 100-500 KB per video instead of the 1.5 MB of 3.8.3. Servers that ignore Range are detected and the body is dropped.
+ *  NEW    Smart frame: the first key frame after ~1 s is used (openings are often black), black pictures are skipped (next key frame, then the
+ *         first one), a rotated phone video (portrait) is turned the right way up.
+ *  NEW    Files with the index at the END (moov behind the mdat) work now. 3.8.3 read only the first 1.5 MB and failed on them.
+ *  NEW    Fallbacks: other codecs / no WebCodecs -> a small blob is rebuilt (moov moved in front of the first MB of the mdat) and a <video> of
+ *         our own paints the picture; if no canvas route works a Download / Saved row shows the video itself from that tiny blob.
+ *  NEW    One shared queue: 2 videos at a time (1 on Android), cards first, then the Download rows, then the Saved rows; only what is in view;
+ *         anything that left the view / closed menu is dropped; paused while the page is hidden; stops at once when the mode leaves Auto.
+ *  NEW    Limits per page load: 120 videos, 48 MB; "data saver" is respected; a video that cannot work (no Range, unknown file, only black
+ *         frames) is remembered for 6 hours and not asked again (cleared by "Thumbnail cache -> Clear"); network errors get one retry.
+ *  NEW    Overview (details): "Auto thumbnails (done/tried) - data"; Diagnostics: thumbAuto (WebCodecs yes/no, routes used, reasons, traffic).
+ *  FIXED  The lock-card thumbnail was only looked up when a size / duration badge existed ("Show video info" on); now it always works.
+ *  NEW    A lock card with a picture gets a dark veil and light text so the play icon and label stay readable.
+ *  FIXED  The thumbnail traffic is no longer counted as "probe" traffic; bigger Range reads get a longer timeout.
+ *  CLEAN  The old 1.5 MB "blobOnly" rescue route of 3.8.3 is gone (the engine replaces it); texts of the setting, Download tab note updated (EN/FA).
  */
 
 /*
@@ -61,7 +84,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.8.3';
+  const VERSION = '3.8.4';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -1421,7 +1444,7 @@
       probeCache: 'Cache only',
       probeAuto: 'Auto',
       thumbProbeMode: 'Thumbnail lookup',
-      thumbProbeModeD: 'Off: thumbnails are shown only for videos you opened. Cache only: shows thumbnails remembered from videos you opened before (no network). Auto: for each card in view that the cache does not have a thumbnail, the first 1.5 MB of the file is requested (through the userscript manager) to extract one frame; the video itself is never fully downloaded.',
+      thumbProbeModeD: 'Off: thumbnails are shown only for videos you opened. Cache only: shows thumbnails remembered from videos you opened before (no network). Auto: every lock card, Download row and Saved row in view that has no thumbnail gets one - only the small index of the file (a few KB) and ONE key frame (usually 30-300 KB) are requested, never the whole video. The picture is cached for good.',
       thumbProbeOff: 'Off',
       thumbProbeCache: 'Cache only',
       thumbProbeAuto: 'Auto',
@@ -1441,6 +1464,7 @@
       cleaned: 'Cleaned entries',
       detached: 'Detached entries',
       probeTraffic: 'Probe requests \u00b7 data',
+      thumbTraffic: 'Auto thumbnails (done/tried) \u00b7 data',
       master: 'Script',
       masterOn: 'On',
       masterOff: 'Off',
@@ -1473,7 +1497,7 @@
       dlDownload: 'Download Selected ({n})',
       dlCopy: 'Copy Selected Links ({n})',
       dlEmpty: 'No videos found on this page.',
-      dlNote: 'Nothing is downloaded by itself: thumbnails exist only for videos you opened (they are then cached for good), and size / duration come from a few KB of the file header. Downloads go straight into the queue - this script asks for no confirmation, one video or many; the browser saves every file (Firefox for Android asks once per file: that prompt belongs to Firefox). Files of up.shahvani.com are fetched through Tampermonkey as a blob (allow its permission prompt once: Always allow all domains); files too big for memory use the Tampermonkey downloader. Several run at once; a failed one is listed in red with its reason and can be retried. Only videos of THIS page are listed - use the bookmark icon to keep one for later.',
+      dlNote: 'Nothing is downloaded by itself: thumbnails come from videos you opened (cached for good) or, when Thumbnail lookup is Auto, from one tiny key-frame request per video (never the whole video), and size / duration come from a few KB of the file header. Downloads go straight into the queue - this script asks for no confirmation, one video or many; the browser saves every file (Firefox for Android asks once per file: that prompt belongs to Firefox). Files of up.shahvani.com are fetched through Tampermonkey as a blob (allow its permission prompt once: Always allow all domains); files too big for memory use the Tampermonkey downloader. Several run at once; a failed one is listed in red with its reason and can be retried. Only videos of THIS page are listed - use the bookmark icon to keep one for later.',
       dlOffPage: 'Not on this page',
       dlStream: 'Stream playlist: no direct file',
       dlNoLink: 'No usable link',
@@ -1790,7 +1814,7 @@
       probeCache: '\u0641\u0642\u0637 \u06a9\u0634',
       probeAuto: '\u062e\u0648\u062f\u06a9\u0627\u0631',
       thumbProbeMode: '\u062f\u0631\u06cc\u0627\u0641\u062a \u062a\u0627\u0645\u0628\u0646\u06cc\u0644',
-      thumbProbeModeD: '\u062e\u0627\u0645\u0648\u0634: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0641\u0642\u0637 \u0628\u0631\u0627\u06cc \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0628\u0627\u0632 \u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f \u0646\u0634\u0627\u0646 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f. \u0641\u0642\u0637 \u06a9\u0634: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644\u200c\u0647\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647 \u0627\u0632 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0628\u0627\u0632\u0634\u062f\u0647\u0654 \u0642\u0628\u0644\u06cc \u0631\u0627 \u0646\u0634\u0627\u0646 \u0645\u06cc\u200c\u062f\u0647\u062f (\u0628\u062f\u0648\u0646 \u0634\u0628\u06a9\u0647). \u062e\u0648\u062f\u06a9\u0627\u0631: \u0628\u0631\u0627\u06cc \u0647\u0631 \u06a9\u0627\u0631\u062a\u0650 \u062f\u0631 \u062f\u06cc\u062f\u06cc \u06a9\u0647 \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0646\u062f\u0627\u0631\u062f\u060c \u0641\u0642\u0637 1.5 \u0645\u06af\u0627\u0628\u0627\u06cc\u062a\u0650 \u0627\u0648\u0644 \u0641\u0627\u06cc\u0644 (\u0627\u0632 \u0637\u0631\u06cc\u0642 \u0645\u062f\u06cc\u0631 \u0627\u0633\u06a9\u0631\u06cc\u067e\u062a) \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0645\u06cc\u200c\u0634\u0648\u062f \u062a\u0627 \u06cc\u06a9 \u0641\u0631\u06cc\u0645 \u0633\u0627\u062e\u062a\u0647 \u0634\u0648\u062f\u061b \u062e\u0648\u062f \u0648\u06cc\u062f\u06cc\u0648 \u06a9\u0627\u0645\u0644 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0645\u06cc\u200c\u0634\u0648\u062f.',
+      thumbProbeModeD: '\u062e\u0627\u0645\u0648\u0634: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0641\u0642\u0637 \u0628\u0631\u0627\u06cc \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0628\u0627\u0632 \u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f \u0646\u0634\u0627\u0646 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f. \u0641\u0642\u0637 \u06a9\u0634: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644\u200c\u0647\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647 \u0627\u0632 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0628\u0627\u0632\u0634\u062f\u0647\u0654 \u0642\u0628\u0644\u06cc \u0631\u0627 \u0646\u0634\u0627\u0646 \u0645\u06cc\u200c\u062f\u0647\u062f (\u0628\u062f\u0648\u0646 \u0634\u0628\u06a9\u0647). \u062e\u0648\u062f\u06a9\u0627\u0631: \u0628\u0631\u0627\u06cc \u0647\u0631 \u06a9\u0627\u0631\u062a \u0642\u0641\u0644\u060c \u0631\u062f\u06cc\u0641 \u062f\u0627\u0646\u0644\u0648\u062f \u0648 \u0631\u062f\u06cc\u0641 \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647\u200c\u0627\u06cc \u06a9\u0647 \u062f\u0631 \u062f\u06cc\u062f \u0627\u0633\u062a \u0648 \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0646\u062f\u0627\u0631\u062f\u060c \u06cc\u06a9 \u062a\u0635\u0648\u06cc\u0631 \u0633\u0627\u062e\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f\u061b \u0641\u0642\u0637 \u0641\u0647\u0631\u0633\u062a \u06a9\u0648\u0686\u06a9 \u0641\u0627\u06cc\u0644 (\u0686\u0646\u062f \u06a9\u06cc\u0644\u0648\u0628\u0627\u06cc\u062a) \u0648 \u0641\u0642\u0637 \u06cc\u06a9 \u06a9\u06cc\u200c\u0641\u0631\u06cc\u0645 (\u0645\u0639\u0645\u0648\u0644\u0627\u064b \u06f3\u06f0 \u062a\u0627 \u06f3\u06f0\u06f0 \u06a9\u06cc\u0644\u0648\u0628\u0627\u06cc\u062a) \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u0647\u0631\u06af\u0632 \u06a9\u0644 \u0648\u06cc\u062f\u06cc\u0648 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0645\u06cc\u200c\u0634\u0648\u062f. \u062a\u0635\u0648\u06cc\u0631 \u0628\u0631\u0627\u06cc \u0647\u0645\u06cc\u0634\u0647 \u06a9\u0634 \u0645\u06cc\u200c\u0634\u0648\u062f.',
       thumbProbeOff: '\u062e\u0627\u0645\u0648\u0634',
       thumbProbeCache: '\u0641\u0642\u0637 \u06a9\u0634',
       thumbProbeAuto: '\u062e\u0648\u062f\u06a9\u0627\u0631',
@@ -1805,6 +1829,7 @@
       cleaned: '\u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627\u06cc \u067e\u0627\u06a9\u200c\u0634\u062f\u0647',
       detached: '\u0648\u0631\u0648\u062f\u06cc\u200c\u0647\u0627\u06cc \u062c\u062f\u0627\u0634\u062f\u0647',
       probeTraffic: '\u062f\u0631\u062e\u0648\u0627\u0633\u062a\u200c\u0647\u0627\u06cc \u067e\u0631\u0648\u0628 \u00b7 \u062d\u062c\u0645',
+      thumbTraffic: '\u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u062e\u0648\u062f\u06a9\u0627\u0631 (\u0633\u0627\u062e\u062a\u0647\u200c\u0634\u062f\u0647/\u062a\u0644\u0627\u0634\u200c\u0634\u062f\u0647) \u00b7 \u062d\u062c\u0645',
       master: '\u0648\u0636\u0639\u06cc\u062a \u0627\u0633\u06a9\u0631\u06cc\u067e\u062a',
       masterOn: '\u0631\u0648\u0634\u0646',
       masterOff: '\u062e\u0627\u0645\u0648\u0634',
@@ -1837,7 +1862,7 @@
       dlDownload: '\u062f\u0627\u0646\u0644\u0648\u062f \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647\u200c\u0647\u0627 ({n})',
       dlCopy: '\u06a9\u067e\u06cc \u0644\u06cc\u0646\u06a9 \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647\u200c\u0647\u0627 ({n})',
       dlEmpty: '\u0648\u06cc\u062f\u06cc\u0648\u06cc\u06cc \u062f\u0631 \u0627\u06cc\u0646 \u0635\u0641\u062d\u0647 \u067e\u06cc\u062f\u0627 \u0646\u0634\u062f.',
-      dlNote: '\u0647\u06cc\u0686 \u0686\u06cc\u0632 \u062e\u0648\u062f\u06a9\u0627\u0631 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0645\u06cc\u200c\u0634\u0648\u062f: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0641\u0642\u0637 \u0628\u0631\u0627\u06cc \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0628\u0627\u0632 \u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f \u0633\u0627\u062e\u062a\u0647 \u0648 \u0628\u0631\u0627\u06cc \u0647\u0645\u06cc\u0634\u0647 \u06a9\u0634 \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u062d\u062c\u0645 \u0648 \u0645\u062f\u062a\u200c\u0632\u0645\u0627\u0646 \u0627\u0632 \u0686\u0646\u062f \u06a9\u06cc\u0644\u0648\u0628\u0627\u06cc\u062a \u0627\u0628\u062a\u062f\u0627\u06cc \u0641\u0627\u06cc\u0644 \u062e\u0648\u0627\u0646\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f. \u062f\u0627\u0646\u0644\u0648\u062f\u0647\u0627 \u0645\u0633\u062a\u0642\u06cc\u0645 \u0648\u0627\u0631\u062f \u0635\u0641 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f \u0648 \u0627\u06cc\u0646 \u0627\u0633\u06a9\u0631\u06cc\u067e\u062a \u062a\u0623\u06cc\u06cc\u062f \u0646\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u062f\u060c \u0686\u0647 \u06cc\u06a9 \u0648\u06cc\u062f\u06cc\u0648 \u0686\u0647 \u0686\u0646\u062f\u062a\u0627\u061b \u0630\u062e\u06cc\u0631\u0647\u200c\u06cc \u0647\u0631 \u0641\u0627\u06cc\u0644 \u0628\u0627 \u0645\u0631\u0648\u0631\u06af\u0631 \u0627\u0633\u062a (\u0641\u0627\u06cc\u0631\u0641\u0627\u06a9\u0633 \u0627\u0646\u062f\u0631\u0648\u06cc\u062f \u0628\u0631\u0627\u06cc \u0647\u0631 \u0641\u0627\u06cc\u0644 \u06cc\u06a9\u200c\u0628\u0627\u0631 \u0645\u06cc\u200c\u067e\u0631\u0633\u062f: \u0622\u0646 \u067e\u0631\u0633\u0634 \u0645\u0627\u0644 \u0641\u0627\u06cc\u0631\u0641\u0627\u06a9\u0633 \u0627\u0633\u062a). \u0641\u0627\u06cc\u0644\u200c\u0647\u0627\u06cc up.shahvani.com \u0627\u0632 \u0637\u0631\u06cc\u0642 Tampermonkey \u0628\u0647\u200c\u0635\u0648\u0631\u062a blob \u06af\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f (\u067e\u0646\u062c\u0631\u0647\u200c\u06cc \u0627\u062c\u0627\u0632\u0647\u200c\u06cc \u0622\u0646 \u0631\u0627 \u06cc\u06a9\u200c\u0628\u0627\u0631 \u062a\u0623\u06cc\u06cc\u062f \u06a9\u0646\u06cc\u062f: Always allow all domains)\u061b \u0641\u0627\u06cc\u0644\u200c\u0647\u0627\u06cc \u0628\u0632\u0631\u06af\u200c\u062a\u0631 \u0627\u0632 \u062d\u0627\u0641\u0638\u0647 \u0628\u0627 \u062f\u0627\u0646\u0644\u0648\u062f\u0631 Tampermonkey \u062f\u0627\u0646\u0644\u0648\u062f \u0645\u06cc\u200c\u0634\u0648\u0646\u062f. \u0686\u0646\u062f \u062f\u0627\u0646\u0644\u0648\u062f \u0647\u0645\u200c\u0632\u0645\u0627\u0646 \u0627\u062c\u0631\u0627 \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0627 \u062f\u0644\u06cc\u0644\u0634 \u0642\u0631\u0645\u0632 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u0642\u0627\u0628\u0644 \u062a\u0644\u0627\u0634 \u062f\u0648\u0628\u0627\u0631\u0647 \u0627\u0633\u062a. \u0641\u0642\u0637 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0635\u0641\u062d\u0647 \u0641\u0647\u0631\u0633\u062a \u0645\u06cc\u200c\u0634\u0648\u0646\u062f - \u0628\u0627 \u0622\u06cc\u06a9\u0648\u0646 \u0646\u0634\u0627\u0646\u06a9 \u06cc\u06a9\u06cc \u0631\u0627 \u0628\u0631\u0627\u06cc \u0628\u0639\u062f \u0646\u06af\u0647 \u062f\u0627\u0631\u06cc\u062f.',
+      dlNote: '\u0647\u06cc\u0686 \u0686\u06cc\u0632 \u062e\u0648\u062f\u06a9\u0627\u0631 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0645\u06cc\u200c\u0634\u0648\u062f: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0627\u0632 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0628\u0627\u0632\u0634\u062f\u0647 (\u06a9\u0634 \u062f\u0627\u0626\u0645\u06cc) \u06cc\u0627\u060c \u062f\u0631 \u062d\u0627\u0644\u062a \u062e\u0648\u062f\u06a9\u0627\u0631\u0650 \u062f\u0631\u06cc\u0627\u0641\u062a \u062a\u0627\u0645\u0628\u0646\u06cc\u0644\u060c \u0627\u0632 \u06cc\u06a9 \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u06a9\u0648\u0686\u06a9\u0650 \u06cc\u06a9 \u06a9\u06cc\u200c\u0641\u0631\u06cc\u0645 \u0628\u0631\u0627\u06cc \u0647\u0631 \u0648\u06cc\u062f\u06cc\u0648 \u0633\u0627\u062e\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f (\u0647\u0631\u06af\u0632 \u06a9\u0644 \u0648\u06cc\u062f\u06cc\u0648) \u0648 \u062d\u062c\u0645 \u0648 \u0645\u062f\u062a\u200c\u0632\u0645\u0627\u0646 \u0627\u0632 \u0686\u0646\u062f \u06a9\u06cc\u0644\u0648\u0628\u0627\u06cc\u062a \u0627\u0628\u062a\u062f\u0627\u06cc \u0641\u0627\u06cc\u0644 \u062e\u0648\u0627\u0646\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f. \u062f\u0627\u0646\u0644\u0648\u062f\u0647\u0627 \u0645\u0633\u062a\u0642\u06cc\u0645 \u0648\u0627\u0631\u062f \u0635\u0641 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f \u0648 \u0627\u06cc\u0646 \u0627\u0633\u06a9\u0631\u06cc\u067e\u062a \u062a\u0623\u06cc\u06cc\u062f \u0646\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u062f\u060c \u0686\u0647 \u06cc\u06a9 \u0648\u06cc\u062f\u06cc\u0648 \u0686\u0647 \u0686\u0646\u062f\u062a\u0627\u061b \u0630\u062e\u06cc\u0631\u0647\u200c\u06cc \u0647\u0631 \u0641\u0627\u06cc\u0644 \u0628\u0627 \u0645\u0631\u0648\u0631\u06af\u0631 \u0627\u0633\u062a (\u0641\u0627\u06cc\u0631\u0641\u0627\u06a9\u0633 \u0627\u0646\u062f\u0631\u0648\u06cc\u062f \u0628\u0631\u0627\u06cc \u0647\u0631 \u0641\u0627\u06cc\u0644 \u06cc\u06a9\u200c\u0628\u0627\u0631 \u0645\u06cc\u200c\u067e\u0631\u0633\u062f: \u0622\u0646 \u067e\u0631\u0633\u0634 \u0645\u0627\u0644 \u0641\u0627\u06cc\u0631\u0641\u0627\u06a9\u0633 \u0627\u0633\u062a). \u0641\u0627\u06cc\u0644\u200c\u0647\u0627\u06cc up.shahvani.com \u0627\u0632 \u0637\u0631\u06cc\u0642 Tampermonkey \u0628\u0647\u200c\u0635\u0648\u0631\u062a blob \u06af\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f (\u067e\u0646\u062c\u0631\u0647\u200c\u06cc \u0627\u062c\u0627\u0632\u0647\u200c\u06cc \u0622\u0646 \u0631\u0627 \u06cc\u06a9\u200c\u0628\u0627\u0631 \u062a\u0623\u06cc\u06cc\u062f \u06a9\u0646\u06cc\u062f: Always allow all domains)\u061b \u0641\u0627\u06cc\u0644\u200c\u0647\u0627\u06cc \u0628\u0632\u0631\u06af\u200c\u062a\u0631 \u0627\u0632 \u062d\u0627\u0641\u0638\u0647 \u0628\u0627 \u062f\u0627\u0646\u0644\u0648\u062f\u0631 Tampermonkey \u062f\u0627\u0646\u0644\u0648\u062f \u0645\u06cc\u200c\u0634\u0648\u0646\u062f. \u0686\u0646\u062f \u062f\u0627\u0646\u0644\u0648\u062f \u0647\u0645\u200c\u0632\u0645\u0627\u0646 \u0627\u062c\u0631\u0627 \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0627 \u062f\u0644\u06cc\u0644\u0634 \u0642\u0631\u0645\u0632 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u0642\u0627\u0628\u0644 \u062a\u0644\u0627\u0634 \u062f\u0648\u0628\u0627\u0631\u0647 \u0627\u0633\u062a. \u0641\u0642\u0637 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0647\u0645\u06cc\u0646 \u0635\u0641\u062d\u0647 \u0641\u0647\u0631\u0633\u062a \u0645\u06cc\u200c\u0634\u0648\u0646\u062f - \u0628\u0627 \u0622\u06cc\u06a9\u0648\u0646 \u0646\u0634\u0627\u0646\u06a9 \u06cc\u06a9\u06cc \u0631\u0627 \u0628\u0631\u0627\u06cc \u0628\u0639\u062f \u0646\u06af\u0647 \u062f\u0627\u0631\u06cc\u062f.',
       dlOffPage: '\u062f\u0631 \u0627\u06cc\u0646 \u0635\u0641\u062d\u0647 \u0646\u06cc\u0633\u062a',
       dlStream: '\u067e\u0644\u06cc\u200c\u0644\u06cc\u0633\u062a \u0627\u0633\u062a\u0631\u06cc\u0645: \u0641\u0627\u06cc\u0644 \u0645\u0633\u062a\u0642\u06cc\u0645 \u0646\u062f\u0627\u0631\u062f',
       dlNoLink: '\u0644\u06cc\u0646\u06a9 \u0642\u0627\u0628\u0644\u200c\u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u0646\u062f\u0627\u0631\u062f',
@@ -2050,7 +2075,9 @@
     probeActive: 0,
     probeCount: 0,
     probeBytes: 0,
-    probeControllers: new Set()
+    probeControllers: new Set(),
+    thumbBytes: 0,        // v3.8.4: bytes read by the Auto thumbnail lookup
+    thumbRequests: 0
   };
 
   const settings = loadSettings();
@@ -2224,6 +2251,14 @@
       margin-inline: auto !important;
     }
     .shv-audio-placeholder { aspect-ratio: auto !important; min-height: 64px !important; flex-direction: row !important; padding: 10px 14px !important; }
+
+    /* v3.8.4: a lock card that shows a thumbnail: dark veil + light text so the play icon and the label stay readable */
+    .shv-media-placeholder.shv-has-thumb::before {
+      content: "" !important; position: absolute !important; inset: 0 !important; z-index: 1 !important;
+      background: linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.55)) !important; pointer-events: none !important;
+    }
+    .shv-media-placeholder.shv-has-thumb .shv-placeholder-icon { color: #fff !important; text-shadow: 0 2px 10px rgba(0,0,0,.65) !important; }
+    .shv-media-placeholder.shv-has-thumb .shv-placeholder-label { color: #fff !important; text-shadow: 0 1px 6px rgba(0,0,0,.75) !important; }
 
     .shv-media-placeholder .shv-placeholder-icon {
       position: relative !important; z-index: 3 !important;
@@ -3153,7 +3188,7 @@
           url,
           headers: { ...refererHeader(url), Range: 'bytes=' + start + '-' + (start + length - 1) },
           responseType: 'arraybuffer',
-          timeout: PROBE_TIMEOUT_MS,
+          timeout: PROBE_TIMEOUT_MS + (length > 131072 ? Math.min(22000, Math.ceil(length / 65536) * 700) : 0),   // v3.8.4: bigger reads get more time
           onreadystatechange: r => {
             if (settled || r.readyState !== 2 || r.status !== 200) return;
             gmNoteOk(url);
@@ -3430,6 +3465,7 @@
   function updatePlaceholderInfo(entry) {
     dlInfoChanged(entry);   // v3.6.1: keep the open Download tab in sync (size / duration just became known)
     if (!entry.placeholder || !entry.placeholder.isConnected) return;
+    try { cardThumbLookup(entry); } catch (err) { diagNote('card', '', err); }   // v3.8.4: before the badge code: it no longer depends on the size / duration badges
 
     // Size badge (bottom-left)
     let sizeEl = entry.placeholder.querySelector('.shv-video-size');
@@ -3463,23 +3499,6 @@
       infoEl.textContent = entry.videoDuration > 0 ? formatDuration(entry.videoDuration) : '';
       infoEl.style.display = (infoOn && entry.videoDuration > 0) ? '' : 'none';
     }
-
-    // v3.8.3: cached thumbnail on the lock card (cache / auto); once per placeholder
-    if (settings.thumbnailProbe !== 'off' && entry.kind === 'video' && !entry.audio && !entry._thumbAsked) {
-      const tk = thumbKey(entry);
-      if (tk) {
-        entry._thumbAsked = true;
-        const mem = thumbCache.get(tk);
-        if (mem && mem.url && !mem.remote) applyCardThumb(entry, mem.url);
-        else {
-          getThumbFromDB(tk).then(th => {
-            if (!entry.placeholder || !entry.placeholder.isConnected) { entry._thumbAsked = false; return; }
-            if (th && th.url && !th.remote) applyCardThumb(entry, th.url);
-            else thumbAutoObserve(entry);
-          });
-        }
-      }
-    }
   }
 
   /** v3.8.3: a data-URL thumbnail as the background of a lock card (!important: the card stylesheet is !important too). */
@@ -3491,12 +3510,16 @@
     ph.style.setProperty('background-size', 'contain', 'important');
     ph.style.setProperty('background-repeat', 'no-repeat', 'important');
     ph.style.setProperty('background-position', 'center', 'important');
+    ph.classList.add('shv-has-thumb');
     entry._thumbShown = url;
   }
 
   function clearCardThumb(entry) {
     const ph = entry.placeholder;
-    if (ph) for (const p of ['background-image', 'background-size', 'background-repeat', 'background-position']) ph.style.removeProperty(p);
+    if (ph) {
+      for (const p of ['background-image', 'background-size', 'background-repeat', 'background-position']) ph.style.removeProperty(p);
+      ph.classList.remove('shv-has-thumb');
+    }
     entry._thumbShown = '';
   }
 
@@ -3508,28 +3531,24 @@
     }
   }
 
-  /** v3.8.3: thumbnail lookup "Auto": a card in view whose thumbnail nobody knows gets ONE Range request (first THUMB_VIDEO_BYTES). */
-  let thumbIO = null;
-  const thumbIOMap = new WeakMap();
-  function thumbAutoObserve(entry) {
-    if (settings.thumbnailProbe !== 'auto' || entry.kind !== 'video' || entry.audio || entry._thumbAuto || !entry.placeholder) return;
-    if (typeof IntersectionObserver !== 'function' || !GM_FN.request) return;
-    entry._thumbAuto = true;
-    if (!thumbIO) {
-      thumbIO = new IntersectionObserver(records => {
-        for (const rec of records) {
-          if (!rec.isIntersecting) continue;
-          thumbIO.unobserve(rec.target);
-          const e = thumbIOMap.get(rec.target);
-          if (!e || !e.element || e.loaded || settings.thumbnailProbe !== 'auto') continue;
-          const key = thumbKey(e);
-          const url = probeURL(e);
-          if (key && url && !thumbCache.has(key)) queueRescue(key, 'frame', url, '', true);
-        }
-      }, { rootMargin: PROBE_VISIBLE_MARGIN, threshold: 0.01 });
-    }
-    thumbIOMap.set(entry.placeholder, entry);
-    thumbIO.observe(entry.placeholder);
+  /**
+   * v3.8.4: thumbnail of a lock card, once per placeholder. cache / auto: the local cache first (no network); auto: a card in view
+   * that the cache does not know is handed to the Auto engine (index + one key frame, see 15d).
+   */
+  function cardThumbLookup(entry) {
+    if (settings.thumbnailProbe === 'off' || entry.kind !== 'video' || entry.audio || entry._thumbAsked) return;
+    const tk = thumbKey(entry);
+    if (!tk) return;
+    entry._thumbAsked = true;
+    const mem = thumbCache.get(tk);
+    if (mem && mem.url && !mem.remote) { applyCardThumb(entry, mem.url); return; }
+    getThumbFromDB(tk).then(th => {
+      if (!entry.placeholder || !entry.placeholder.isConnected) { entry._thumbAsked = false; return; }
+      if (th && th.url && !th.remote) {
+        if (!thumbCache.has(tk)) thumbCache.set(tk, { url: th.url, canvas: null, kind: th.kind, remote: false });
+        applyCardThumb(entry, th.url);
+      } else cardAutoWatch(entry);
+    }).catch(() => { cardAutoWatch(entry); });
   }
 
   // v3.4.1: Ensure video info badge visibility matches settings
@@ -4170,13 +4189,15 @@
           rootEl.classList.toggle('shv-flat', settings.flatEffects);
         }
       } else if (key === 'thumbnailProbe') {
+        if (value !== 'auto') taStop();   // v3.8.4: requests stop at once, the queue is emptied
         for (const entry of state.mediaEntries) {   // v3.8.3: the new mode applies to the cards that are already there
           if (entry.kind !== 'video' || entry.audio || !entry.placeholder || !entry.placeholder.isConnected) continue;
           entry._thumbAsked = false;
           entry._thumbAuto = false;
+          entry._thumbSeen = false;
           if (value === 'off') clearCardThumb(entry); else updatePlaceholderInfo(entry);
         }
-        if (value !== 'auto' && thumbIO) { try { thumbIO.disconnect(); } catch (_) {} thumbIO = null; }
+        if (value === 'auto') { queueRowUpdate(); paintSavedRows(); }   // open Download / Saved rows pick the new mode up now
       } else if (key === 'lang' || key === 'skin' || key === 'accentOverride' || key === 'theme' || key === 'scale') {
         if (key === 'skin' || key === 'accentOverride') updateDynamicStyle();
         applyUITheme();
@@ -4512,6 +4533,7 @@
       manager: { handler: gmHandler(), download: !!GM_FN.download, request: !!GM_FN.request, downloadMode: gmMode(), recent: diagLog },
       downloads: dlLog,
       thumbs: { ...thumbStats, cached: thumbCache.size, rescueQueued: rescueCount, idb: idbHealth, canvasBlocked: thumbsBlocked(), why: safeThumbWhy, live: liveThumbs.size, liveDead: liveDead.size, liveActive },
+      thumbAuto: taDiag(),
       saved: { count: saved.size },
       selfCheck: selfCheck(),
       layout: uiState,
@@ -4924,7 +4946,7 @@
 
   /** `decoded` false = the video holds only its metadata (no frame to draw): the live route is needed on every platform. */
   function wantLive(key, url, poster, opened, decoded) {
-    return state.open && !!opened && !poster && !liveDead.has(key) && !thumbCache.has(key) && linkInfo(url).ok
+    return state.open && (!!opened || liveForce.has(key)) && !poster && !liveDead.has(key) && !thumbCache.has(key) && linkInfo(url).ok
       && (IS_ANDROID || thumbsBlocked() || thumbFailed.has(key) || decoded === false)
       && (liveThumbs.has(key) || liveThumbs.size < LIVE_MAX_KEPT);
   }
@@ -4956,13 +4978,18 @@
 
   function liveBlobStart(rec) {
     rec.stage = 'blob';
-    gmGetBlob(rec.url, THUMB_VIDEO_BYTES).then(blob => {
+    // v3.8.4: a file with its index at the end is rebuilt into a small playable blob first (taPlayable); the old first-bytes read is the fallback
+    const ctl = new AbortController();
+    const timer = window.setTimeout(() => ctl.abort(), 25000);
+    taPlayable(rec.url, ctl.signal).catch(() => gmGetBlob(rec.url, THUMB_VIDEO_BYTES)).then(blob => {
+      window.clearTimeout(timer);
       if (rec.dead || liveThumbs.get(rec.key) !== rec) return;
       const type = /^video\//.test(blob.type || '') ? blob.type : mimeOfVideo(rec.url);
       rec.blobUrl = URL.createObjectURL(new Blob([blob], { type }));
       rec.video.removeAttribute('crossorigin');           // a blob of our own origin is readable without CORS
       liveSrc(rec);
     }).catch(err => {
+      window.clearTimeout(timer);
       if (rec.dead || liveThumbs.get(rec.key) !== rec) return;
       diagNote('thumb', rec.url, 'blob preview: ' + errCode(err));
       livePlain(rec);
@@ -4976,6 +5003,7 @@
     rec.slot = true;
     liveActive++;
     rec.timer = window.setTimeout(() => liveSlotFree(rec), 25000);
+    if (rec.blob1st) { liveBlobStart(rec); return; }   // v3.8.4: Auto found no canvas route: the video of a not-yet-opened row is shown from a tiny blob only
     rec.stage = 'cors';
     liveSrc(rec);
   }
@@ -5049,7 +5077,7 @@
       video.crossOrigin = 'anonymous';
       const glyph = h('span', { class: 'lvg', text: '\u25b6', 'aria-hidden': 'true' });
       const box = h('div', { class: 'lvbox' }, glyph, video);
-      rec = { key, url, box, video, stage: 'cors', blobUrl: '', began: false, slot: false, dead: false, captured: false, timer: 0 };
+      rec = { key, url, box, video, stage: 'cors', blob1st: liveForce.has(key), blobUrl: '', began: false, slot: false, dead: false, captured: false, timer: 0 };
       liveThumbs.set(key, rec);
       video.addEventListener('loadedmetadata', () => { if (video.videoWidth > 0) box.style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight; });
       const painted = () => {
@@ -5317,7 +5345,7 @@
     return videoToCanvas(href, { revoke: () => URL.revokeObjectURL(href), timeout: 15000 });
   }
 
-  async function rescueJob(job) {
+  async function rescueJob(job) {   // v3.8.4: the automatic lock-card lookup has its own engine (15d); this one serves opened videos
     const old = thumbCache.get(job.key);
     if (old && old.url && !old.remote) return;                                   // a persistent one exists already
     if (old && old.kind === 'poster' && !old.remote && job.kind !== 'poster') return;
@@ -5329,14 +5357,14 @@
       if (!canvas && GM_FN.request && !gmHostBlocked(job.origin)) { try { canvas = await blobImageToCanvas(await gmGetBlob(job.origin, 0)); } catch (e) { why.push('manager: ' + errCode(e)); } }
     } else {
       // v3.6.7 fix: three-stage fallback for frame rescue (matching live preview: cors -> blob -> plain)
-      // 1. CORS video (crossOrigin=anonymous) - works when host allows it (v3.8.3: skipped for the automatic lock-card lookup, blob only)
-      if (!job.blobOnly) { try { canvas = await videoToCanvas(job.origin, { cors: true, timeout: 10000 }); } catch (e) { why.push('cors: ' + errCode(e)); } }
+      // 1. CORS video (crossOrigin=anonymous) - works when host allows it
+      try { canvas = await videoToCanvas(job.origin, { cors: true, timeout: 10000 }); } catch (e) { why.push('cors: ' + errCode(e)); }
       // 2. GM blob video - works cross-origin via Tampermonkey
       if (!canvas && GM_FN.request && !gmHostBlocked(job.origin)) {
         try { canvas = await blobVideoToCanvas(await gmGetBlob(job.origin, THUMB_VIDEO_BYTES), job.origin); } catch (e) { why.push('manager: ' + errCode(e)); }
       }
       // 3. Plain video (no CORS) - last resort, canvas will be tainted but live preview can still show it
-      if (!canvas && !job.blobOnly) {
+      if (!canvas) {
         try { canvas = await videoToCanvas(job.origin, { cors: false, timeout: 10000 }); } catch (e) { why.push('plain: ' + errCode(e)); }
       }
     }
@@ -5369,9 +5397,8 @@
     });
   }
 
-  function queueRescue(key, kind, origin, fallback, blobOnly) {
+  function queueRescue(key, kind, origin, fallback) {
     if (!key || !origin || !/^https?:/i.test(origin)) return;
-    if (blobOnly && !GM_FN.request) return;
     if (kind === 'poster' && thumbsBlocked()) { if (!thumbCache.has(key)) commitThumb(key, origin, null, 'poster', true); return; }
     // v3.6.7 fix: allow frame rescues on Android even when thumbsBlocked() - the GM blob route
     // can fetch readable bytes cross-origin and persist to savedThumbs (IndexedDB), surviving refresh.
@@ -5381,8 +5408,597 @@
     if (rescueTried.has(tag) || rescueCount >= RESCUE_CAP) return;
     rescueTried.add(tag);
     rescueCount++;
-    rescueQueue.push({ key, kind, origin, fallback: fallback || '', blobOnly: !!blobOnly });
+    rescueQueue.push({ key, kind, origin, fallback: fallback || '' });
     pumpRescue();
+  }
+
+  /* ======================================================================
+   * 15d. Thumbnail lookup "Auto" (v3.8.4)
+   *   A lock card or a Download / Saved row that is in view and has no thumbnail gets ONE picture, without the video:
+   *     1. bytes 0-64 KB: ftyp + the headers of the top-level boxes (Range request)
+   *     2. the moov box (the index of the file): at the start, or - when it sits behind the big mdat - exactly where it is
+   *     3. ONE key frame (a few ten KB): offset and size come from the index (stsz / stco / stss)
+   *     4. the key frame is decoded with WebCodecs (H.264) and drawn small; no <video> element, so Firefox for Android's blank
+   *        hardware surfaces and a moov at the end of the file are no problem
+   *   When WebCodecs cannot do it (other codec, no WebCodecs) a small same-origin blob is built (with the moov moved in front
+   *   of the first MB of the mdat when needed) and a <video> of our own paints the picture. Never the whole video: a server that
+   *   ignores Range is detected and the body is dropped.
+   * ==================================================================== */
+
+  const TA_HEAD_BYTES = 65536;
+  const TA_MOOV_MAX = 8 * 1048576;          // a bigger index (hours of video) is not worth it
+  const TA_SAMPLE_MAX = 3 * 1048576;        // a key frame bigger than this is skipped
+  const TA_CONCURRENCY = IS_ANDROID ? 1 : 2;
+  const TA_SESSION_MAX = 120;               // videos looked up per page load
+  const TA_BUDGET_BYTES = 48 * 1048576;     // everything read for thumbnails per page load
+  const TA_TOTAL_MS = 30000;                // one video, first request to picture
+  const TA_LATEST_S = 8;                    // key frames later than this are not used
+  const TA_FAIL_TTL_MS = 6 * 3600000;       // a video that cannot work is not asked again for 6 hours
+  const TA_FAIL_KEY = 'shvUltraLite.thumbFail.v1';
+
+  const taFailMem = (() => {
+    const m = new Map();
+    try {
+      const o = JSON.parse(localStorage.getItem(TA_FAIL_KEY) || '{}');
+      const now = Date.now();
+      for (const [k, v] of Object.entries(o)) if (Number(v) > 0 && now - Number(v) < TA_FAIL_TTL_MS) m.set(k, Number(v));
+    } catch (_) {}
+    return m;
+  })();
+  function taFailSave() {
+    try {
+      const o = {};
+      for (const [k, v] of Array.from(taFailMem).slice(-200)) o[k] = v;
+      localStorage.setItem(TA_FAIL_KEY, JSON.stringify(o));
+    } catch (_) {}
+  }
+
+  const ta = { items: new Map(), queue: [], active: 0, started: 0, ok: 0, failed: 0, skipped: 0, viaCodec: 0, viaElement: 0, log: [], controllers: new Set(), budgetNoted: false };
+  const liveForce = new Set();      // keys whose canvas routes failed: a row shows the video itself (blob) instead
+
+  function taFail(code, text, transient) {
+    const e = new Error(text || code);
+    e.taCode = code;
+    e.taPerm = !transient;
+    return e;
+  }
+
+  function taNote(url, text) {
+    ta.log.push(new Date().toISOString().slice(11, 19) + ' ' + hostOf(url) + ' ' + String(text).slice(0, 140));
+    while (ta.log.length > 12) ta.log.shift();
+  }
+
+  /** Boxes inside buf[start, end): [{ type, start, hdr, end }]. */
+  function mp4Kids(buf, start, end) {
+    const out = [];
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    end = Math.min(end, buf.length);
+    let pos = start;
+    while (pos + 8 <= end) {
+      let size = dv.getUint32(pos);
+      const type = fourcc(buf, pos + 4);
+      let hdr = 8;
+      if (size === 1) {
+        if (pos + 16 > end) break;
+        size = dv.getUint32(pos + 8) * 4294967296 + dv.getUint32(pos + 12);
+        hdr = 16;
+      } else if (size === 0) size = end - pos;
+      if (size < hdr) break;
+      out.push({ type, start: pos, hdr, end: Math.min(end, pos + size) });
+      pos += size;
+    }
+    return out;
+  }
+  const mp4Find = (kids, type) => kids.find(k => k.type === type) || null;
+
+  /** The video track of a moov box: everything needed to find and decode one key frame. null = not readable. */
+  function taParseMoov(moov) {
+    try {
+      const root = mp4Kids(moov, 0, moov.length)[0];
+      if (!root || root.type !== 'moov') return null;
+      const dv = new DataView(moov.buffer, moov.byteOffset, moov.byteLength);
+      for (const trak of mp4Kids(moov, root.start + root.hdr, root.end).filter(k => k.type === 'trak')) {
+        const tk = mp4Kids(moov, trak.start + trak.hdr, trak.end);
+        const mdia = mp4Find(tk, 'mdia');
+        if (!mdia) continue;
+        const mk = mp4Kids(moov, mdia.start + mdia.hdr, mdia.end);
+        const hdlr = mp4Find(mk, 'hdlr');
+        if (!hdlr || hdlr.start + hdlr.hdr + 12 > hdlr.end || fourcc(moov, hdlr.start + hdlr.hdr + 8) !== 'vide') continue;
+        const mdhd = mp4Find(mk, 'mdhd');
+        const minf = mp4Find(mk, 'minf');
+        if (!mdhd || !minf) continue;
+        const mp = mdhd.start + mdhd.hdr;
+        const timescale = moov[mp] === 1 ? dv.getUint32(mp + 20) : dv.getUint32(mp + 12);
+        if (!(timescale > 0)) continue;
+        const stbl = mp4Find(mp4Kids(moov, minf.start + minf.hdr, minf.end), 'stbl');
+        if (!stbl) continue;
+        const sk = mp4Kids(moov, stbl.start + stbl.hdr, stbl.end);
+        const stsd = mp4Find(sk, 'stsd'), stsz = mp4Find(sk, 'stsz'), stts = mp4Find(sk, 'stts'), stsc = mp4Find(sk, 'stsc'), stss = mp4Find(sk, 'stss');
+        const stco = mp4Find(sk, 'stco') || mp4Find(sk, 'co64');
+        if (!(stsd && stsz && stts && stsc && stco)) continue;
+
+        const e = stsd.start + stsd.hdr + 8;                   // first sample entry
+        if (e + 86 > stsd.end) continue;
+        const entryType = fourcc(moov, e + 4);
+        const width = dv.getUint16(e + 32), height = dv.getUint16(e + 34);
+        const kids = mp4Kids(moov, e + 86, Math.min(stsd.end, e + dv.getUint32(e)));
+        const avcC = (entryType === 'avc1' || entryType === 'avc3') ? mp4Find(kids, 'avcC') : null;
+
+        const zp = stsz.start + stsz.hdr;
+        const fixed = dv.getUint32(zp + 4), count = dv.getUint32(zp + 8);
+        if (!(count > 0) || (!fixed && zp + 12 + count * 4 > stsz.end)) continue;
+        const sizeOf = i => fixed || dv.getUint32(zp + 12 + i * 4);
+
+        const tp = stts.start + stts.hdr, tn = dv.getUint32(tp + 4);
+        if (tp + 8 + tn * 8 > stts.end) continue;
+        const timeOf = i => {
+          let t = 0, s = 0;
+          for (let k = 0; k < tn; k++) {
+            const c = dv.getUint32(tp + 8 + k * 8), d = dv.getUint32(tp + 12 + k * 8);
+            if (i < s + c) return (t + (i - s) * d) / timescale;
+            t += c * d; s += c;
+          }
+          return t / timescale;
+        };
+
+        const cp = stsc.start + stsc.hdr, cn = dv.getUint32(cp + 4);
+        const wide = stco.type === 'co64';
+        const op = stco.start + stco.hdr, chunks = dv.getUint32(op + 4);
+        if (cp + 8 + cn * 12 > stsc.end || op + 8 + chunks * (wide ? 8 : 4) > stco.end || !(cn > 0 && chunks > 0)) continue;
+        const chunkOff = c => wide ? dv.getUint32(op + 8 + c * 8) * 4294967296 + dv.getUint32(op + 12 + c * 8) : dv.getUint32(op + 8 + c * 4);
+        const offsetOf = i => {
+          let before = 0;
+          for (let r = 0; r < cn; r++) {
+            const first = dv.getUint32(cp + 8 + r * 12), per = dv.getUint32(cp + 12 + r * 12);
+            const nextFirst = r + 1 < cn ? dv.getUint32(cp + 8 + (r + 1) * 12) : chunks + 1;
+            const inRun = (nextFirst - first) * per;
+            if (per > 0 && i < before + inRun) {
+              const k = Math.floor((i - before) / per);
+              if (first - 1 + k >= chunks) return -1;
+              let off = chunkOff(first - 1 + k);
+              for (let s = before + k * per; s < i; s++) off += sizeOf(s);
+              return off;
+            }
+            before += inRun;
+          }
+          return -1;
+        };
+
+        let syncs = null;
+        if (stss) {
+          const sp = stss.start + stss.hdr, sn = dv.getUint32(sp + 4);
+          if (sp + 8 + sn * 4 <= stss.end) syncs = (maxS) => {
+            const list = [];
+            for (let k = 0; k < sn && list.length < 24; k++) {
+              const i = dv.getUint32(sp + 8 + k * 4) - 1;
+              if (i < 0 || i >= count) continue;
+              const t = timeOf(i);
+              if (t > maxS) break;
+              list.push({ i, t });
+            }
+            return list;
+          };
+        }
+
+        let rotation = 0;
+        const tkhd = mp4Find(tk, 'tkhd');
+        if (tkhd) {
+          const p = tkhd.start + tkhd.hdr, m = p + (moov[p] === 1 ? 52 : 40);
+          if (m + 20 <= tkhd.end) {
+            const a = dv.getInt32(m) / 65536, b = dv.getInt32(m + 4) / 65536;
+            rotation = ((Math.round(Math.atan2(b, a) * 180 / Math.PI) % 360) + 360) % 360;
+            if (rotation % 90) rotation = 0;
+          }
+        }
+        return {
+          codec: avcC ? 'avc' : entryType, cfg: avcC ? moov.slice(avcC.start + avcC.hdr, avcC.end) : null,
+          width, height, rotation, count, sizeOf, offsetOf, timeOf,
+          syncs: syncs || (() => [{ i: 0, t: 0 }])
+        };
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /** Which key frames to try, best first: the first one after ~1 s (the opening is often black), the next one, then the very first. */
+  function taPickSamples(track) {
+    const list = track.syncs(TA_LATEST_S);
+    if (!list.length) return [{ i: 0, t: 0 }];
+    let k = list.findIndex(c => c.t >= 1);
+    if (k < 0) k = list.length - 1;
+    const order = [k];
+    if (k + 1 < list.length) order.push(k + 1);
+    if (!order.includes(0)) order.push(0);
+    return order.slice(0, 3).map(j => list[j]);
+  }
+
+  /** Range read that is counted as thumbnail traffic (not as size / duration probe traffic). */
+  async function taRange(url, start, length, signal) {
+    const r = await probeRange(url, start, length, signal, true);
+    const n = r.bytes.length;
+    state.probeBytes -= n;
+    state.thumbBytes += n;
+    state.thumbRequests++;
+    return r;
+  }
+
+  /**
+   * Finds the index of the file with as few bytes as possible. Returns { kind, moov, moovStart, mdat, ftyp, total, win } for mp4,
+   * { kind: 'ebml', win } for webm / mkv. `win` = every window read so far ({ base, bytes }).
+   */
+  async function taLocate(url, signal) {
+    const win = [];
+    const read = async (start, len) => {
+      const r = await taRange(url, start, len, signal);
+      if (!r.partial || !r.bytes.length) throw taFail('norange', 'the server does not answer Range requests');
+      win.push({ base: start, bytes: r.bytes });
+      return r;
+    };
+    const first = await read(0, TA_HEAD_BYTES);
+    const kind = sniffContainer(first.bytes);
+    if (kind === 'ebml') return { kind, win, total: first.total };
+    if (kind !== 'mp4') throw taFail('container', 'not an mp4 / webm file');
+    const total = first.total || 0;
+    let buf = first.bytes, base = 0, pos = 0, ftyp = null, mdat = null;
+    for (let hop = 0; hop < 12; hop++) {
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      while (pos + 8 <= buf.length) {
+        let size = dv.getUint32(pos);
+        const type = fourcc(buf, pos + 4);
+        let hdr = 8;
+        if (size === 1) {
+          if (pos + 16 > buf.length) break;
+          size = dv.getUint32(pos + 8) * 4294967296 + dv.getUint32(pos + 12);
+          hdr = 16;
+        } else if (size === 0) size = total ? total - (base + pos) : 0;
+        if (!(size >= hdr)) throw taFail('mp4', 'broken box header');
+        const abs = base + pos;
+        if (type === 'ftyp' && abs === 0 && size <= buf.length) ftyp = buf.slice(0, size);
+        if (type === 'mdat' && (!mdat || size > mdat.size)) mdat = { start: abs, hdr, size };
+        if (type === 'moov') {
+          if (size > TA_MOOV_MAX) throw taFail('big', 'the index of the file is too large (' + formatSize(size) + ')');
+          const moov = pos + size <= buf.length ? buf.subarray(pos, pos + size) : (await read(abs, size)).bytes;
+          if (moov.length < size) throw taFail('short', 'index cut short', true);
+          return { kind: 'mp4', moov, moovStart: abs, moovFirst: !mdat || abs < mdat.start, mdat, ftyp, total, win };
+        }
+        pos += size;
+      }
+      const next = base + pos;
+      if (total && next >= total) break;
+      const r = await read(next, TA_HEAD_BYTES);
+      buf = r.bytes; base = next; pos = 0;
+    }
+    throw taFail('nomoov', 'no moov box found');
+  }
+
+  /** The bytes of one sample: from a window already read, or one exact Range request. */
+  async function taSample(url, layout, off, size, signal) {
+    if (!(size > 0 && size <= TA_SAMPLE_MAX)) throw taFail('sample', 'key frame size ' + size + ' not usable');
+    if (layout.total && off + size > layout.total) throw taFail('sample', 'key frame outside the file');
+    for (const w of layout.win) if (off >= w.base && off + size <= w.base + w.bytes.length) return w.bytes.subarray(off - w.base, off - w.base + size);
+    const r = await taRange(url, off, size, signal);
+    if (!r.partial || r.bytes.length < size) throw taFail('short', 'key frame cut short', true);
+    return r.bytes.subarray(0, size);
+  }
+
+  /** Rotation from the track header, applied to the finished picture (WebCodecs frames are not rotated by the browser). */
+  function taRotate(canvas, deg) {
+    if (!deg) return canvas;
+    const w = canvas.width, h = canvas.height, swap = deg === 90 || deg === 270;
+    const c = document.createElement('canvas');
+    c.width = swap ? h : w;
+    c.height = swap ? w : h;
+    const x = c.getContext('2d');
+    x.translate(c.width / 2, c.height / 2);
+    x.rotate(deg * Math.PI / 180);
+    x.drawImage(canvas, -w / 2, -h / 2);
+    return c;
+  }
+
+  /** Decodes one H.264 key frame (AVCC format, exactly as it sits in the mp4) with WebCodecs. */
+  async function taDecodeAvc(track, sample, signal) {
+    if (typeof VideoDecoder !== 'function' || typeof EncodedVideoChunk !== 'function') throw taFail('webcodecs', 'WebCodecs is not available');
+    const c = track.cfg;
+    if (!c || c.length < 7) throw taFail('codec', 'no avcC');
+    const hex = n => (n < 16 ? '0' : '') + n.toString(16);
+    const config = { codec: 'avc1.' + hex(c[1]) + hex(c[2]) + hex(c[3]), description: c.slice(), codedWidth: track.width, codedHeight: track.height, optimizeForLatency: true };
+    let support = null;
+    try { support = await VideoDecoder.isConfigSupported(config); } catch (_) { support = null; }
+    if (!support || !support.supported) throw taFail('codec', 'the decoder does not support ' + config.codec);
+    return new Promise((resolve, reject) => {
+      let canvas = null, finished = false, decoder = null, timer = 0;
+      const end = err => {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', onAbort);
+        try { if (decoder && decoder.state !== 'closed') decoder.close(); } catch (_) {}
+        if (err) reject(err); else if (canvas) resolve(canvas); else reject(taFail('decode', 'the decoder gave no picture'));
+      };
+      const onAbort = () => end(taFail('abort', 'stopped', true));
+      if (signal) { if (signal.aborted) { onAbort(); return; } signal.addEventListener('abort', onAbort, { once: true }); }
+      timer = window.setTimeout(() => end(taFail('decode', 'decoder timeout', true)), 8000);
+      try {
+        decoder = new VideoDecoder({
+          output: frame => {
+            try { if (!canvas) canvas = scaledCanvas(frame, frame.displayWidth || frame.codedWidth, frame.displayHeight || frame.codedHeight); } catch (_) {}
+            try { frame.close(); } catch (_) {}
+          },
+          error: e => end(taFail('decode', (e && e.message) || 'decoder error'))
+        });
+        decoder.configure(support.config || config);
+        decoder.decode(new EncodedVideoChunk({ type: 'key', timestamp: 0, data: sample }));
+        decoder.flush().then(() => end(null), e => end(taFail('decode', (e && e.message) || 'flush failed')));
+      } catch (e) { end(taFail('decode', (e && e.message) || 'decoder failed')); }
+    });
+  }
+
+  async function taViaCodec(url, layout, track, signal, why) {
+    if (!track || track.codec !== 'avc') throw taFail('codec', 'codec ' + (track ? track.codec : '?') + ' is left to the video element');
+    let blanks = 0;
+    for (const c of taPickSamples(track)) {
+      const off = track.offsetOf(c.i), size = track.sizeOf(c.i);
+      if (!(off > 0)) continue;
+      const bytes = await taSample(url, layout, off, size, signal);
+      const canvas = taRotate(await taDecodeAvc(track, bytes, signal), track.rotation);
+      if (canvasState(canvas) === 'ok') return { canvas, at: c.t };
+      blanks++;
+      why.push('frame at ' + c.t.toFixed(1) + 's was black');
+    }
+    throw taFail(blanks ? 'blank' : 'sample', blanks ? 'only black pictures' : 'no key frame');
+  }
+
+  /** Adds `delta` to every chunk offset of a moov copy (stco / co64). */
+  function taShiftOffsets(moov, delta) {
+    const dv = new DataView(moov.buffer, moov.byteOffset, moov.byteLength);
+    const walk = (start, end) => {
+      for (const k of mp4Kids(moov, start, end)) {
+        if (k.type === 'trak' || k.type === 'mdia' || k.type === 'minf' || k.type === 'stbl') walk(k.start + k.hdr, k.end);
+        else if (k.type === 'stco') {
+          const p = k.start + k.hdr, n = dv.getUint32(p + 4);
+          for (let i = 0; i < n && p + 12 + i * 4 <= k.end; i++) dv.setUint32(p + 8 + i * 4, (dv.getUint32(p + 8 + i * 4) + delta) >>> 0);
+        } else if (k.type === 'co64') {
+          const p = k.start + k.hdr, n = dv.getUint32(p + 4);
+          for (let i = 0; i < n && p + 16 + i * 8 <= k.end; i++) {
+            const v = dv.getUint32(p + 8 + i * 8) * 4294967296 + dv.getUint32(p + 12 + i * 8) + delta;
+            dv.setUint32(p + 8 + i * 8, Math.floor(v / 4294967296));
+            dv.setUint32(p + 12 + i * 8, v >>> 0);
+          }
+        }
+      }
+    };
+    const root = mp4Kids(moov, 0, moov.length)[0];
+    if (root) walk(root.start + root.hdr, root.end);
+  }
+
+  /** A small playable blob: the start of the file, or ftyp + moov + the first MB of the mdat (moov moved in front). */
+  async function taBlobFrom(url, layout, signal) {
+    if (layout.kind === 'ebml' || layout.moovFirst) {
+      const r = await taRange(url, 0, THUMB_VIDEO_BYTES, signal);
+      if (!r.partial || !r.bytes.length) throw taFail('norange', 'the server does not answer Range requests');
+      return new Blob([r.bytes], { type: layout.kind === 'ebml' ? 'video/webm' : 'video/mp4' });
+    }
+    if (!layout.ftyp || !layout.mdat) throw taFail('mp4', 'cannot rebuild the file');
+    const payloadStart = layout.mdat.start + layout.mdat.hdr;
+    const r = await taRange(url, payloadStart, THUMB_VIDEO_BYTES, signal);
+    if (!r.partial || !r.bytes.length) throw taFail('norange', 'the server does not answer Range requests');
+    const moov = layout.moov.slice();
+    taShiftOffsets(moov, layout.ftyp.length + moov.length + 8 - payloadStart);
+    const head = new Uint8Array(8);
+    new DataView(head.buffer).setUint32(0, 8 + r.bytes.length);
+    head.set([0x6d, 0x64, 0x61, 0x74], 4);
+    return new Blob([layout.ftyp, moov, head, r.bytes], { type: 'video/mp4' });
+  }
+
+  async function taViaElement(url, layout, signal) {
+    const blob = await taBlobFrom(url, layout, signal);
+    const href = URL.createObjectURL(blob);
+    const canvas = await videoToCanvas(href, { revoke: () => { try { URL.revokeObjectURL(href); } catch (_) {} }, timeout: 15000 });
+    if (!canvas || canvasState(canvas) !== 'ok') throw taFail('blank', 'the video element gave no usable picture');
+    return canvas;
+  }
+
+  /** @returns {Promise<{ canvas, route }>} */
+  async function taJob(url, signal) {
+    const why = [];
+    const layout = await taLocate(url, signal);
+    const track = layout.kind === 'mp4' ? taParseMoov(layout.moov) : null;
+    if (layout.kind === 'mp4' && !track) why.push('index not readable');
+    try {
+      if (track) { const r = await taViaCodec(url, layout, track, signal, why); return { canvas: r.canvas, route: 'codec' }; }
+    } catch (e) {
+      if (e && e.taCode === 'abort') throw e;
+      why.push('codec: ' + ((e && e.message) || 'failed'));
+    }
+    try {
+      return { canvas: await taViaElement(url, layout, signal), route: 'element' };
+    } catch (e) {
+      if (e && e.taCode === 'abort') throw e;
+      why.push('element: ' + ((e && e.message) || 'failed'));
+    }
+    throw taFail('nopicture', why.join(' | '));
+  }
+
+  /* ---- queue ---- */
+
+  function taNext() {
+    while (ta.queue.length) {
+      let best = 0;
+      for (let i = 1; i < ta.queue.length; i++) if (ta.queue[i].prio < ta.queue[best].prio) best = i;
+      const item = ta.queue.splice(best, 1)[0];
+      item.wants = item.wants.filter(fn => { try { return fn(); } catch (_) { return false; } });
+      if (!item.wants.length) { ta.items.delete(item.key); continue; }       // nobody looks at it any more: asked again when it returns to view
+      if (ta.started >= TA_SESSION_MAX || state.thumbBytes >= TA_BUDGET_BYTES) {
+        item.state = 'skipped'; ta.skipped++;
+        if (!ta.budgetNoted) { ta.budgetNoted = true; taNote(item.url, 'limit of this page reached (' + ta.started + ' videos, ' + formatSize(state.thumbBytes) + ')'); }
+        continue;
+      }
+      return item;
+    }
+    return null;
+  }
+
+  function taPump() {
+    if (settings.thumbnailProbe !== 'auto') return;
+    while (ta.active < TA_CONCURRENCY && ta.queue.length) {
+      if (document.hidden) return;
+      const item = taNext();
+      if (!item) return;
+      ta.active++;
+      item.state = 'running';
+      taRun(item).catch(err => diagNote('thumb-auto', item.url, err)).then(() => { ta.active--; window.setTimeout(taPump, 150); });
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) taPump(); });
+
+  function taLocalHit(key) {
+    const mem = thumbCache.get(key);
+    if (mem && mem.url && !mem.remote) return Promise.resolve(mem);
+    return getThumbFromDB(key).then(th => {
+      if (th && th.url && !th.remote) { thumbCache.set(key, { url: th.url, canvas: null, kind: th.kind, remote: false }); return th; }
+      return null;
+    }).catch(() => null);
+  }
+
+  async function taRun(item) {
+    const { key, url } = item;
+    const hit = await taLocalHit(key);
+    if (hit) { item.state = 'done'; paintCardThumbs(key, hit.url); queueRowUpdate(); return; }        // the cache is always asked before the network
+    if (settings.thumbnailProbe !== 'auto') { item.state = ''; ta.items.delete(key); return; }
+    if (taFailMem.has(key)) { item.state = 'fail'; if (liveForce.has(key)) queueRowUpdate(); return; }
+    if (thumbsBlocked()) {                                                                            // no pixel can be read: a row shows the video itself
+      item.state = 'fail'; liveForce.add(key); thumbFailed.add(key); queueRowUpdate(); return;
+    }
+    ta.started++;
+    const ctl = new AbortController();
+    ta.controllers.add(ctl);
+    let timedOut = false;
+    const timer = window.setTimeout(() => { timedOut = true; ctl.abort(); }, TA_TOTAL_MS);
+    try {
+      const res = await taJob(url, ctl.signal);
+      let dataUrl = '';
+      try { dataUrl = res.canvas.toDataURL('image/jpeg', THUMB_JPEG_QUALITY); } catch (_) { dataUrl = ''; }
+      if (!/^data:image\/jpeg/.test(dataUrl)) throw taFail('export', 'the picture could not be exported');
+      const cur = thumbCache.get(key);
+      if (!(cur && cur.url && !cur.remote)) commitThumb(key, dataUrl, null, 'frame', false);
+      item.state = 'done';
+      ta.ok++;
+      if (res.route === 'codec') ta.viaCodec++; else ta.viaElement++;
+      thumbStats.rescued++;
+    } catch (err) {
+      const stopped = err && err.taCode === 'abort' && !timedOut;
+      if (stopped) { item.state = ''; ta.items.delete(key); return; }
+      const code = timedOut ? 'timeout' : ((err && err.taCode) || 'net');
+      taNote(url, code + ': ' + ((err && err.message) || 'failed'));
+      const permanent = !timedOut && (!!(err && err.taCode && err.taPerm) || /HTTP 4\d\d/.test((err && err.message) || ''));   // 404 / 403 will not change in 15 s
+      if (!permanent && ++item.tries < 2) {                                                           // network trouble: one more try later
+        item.state = 'queued';
+        window.setTimeout(() => { if (settings.thumbnailProbe === 'auto') { ta.queue.push(item); taPump(); } }, 15000);
+        return;
+      }
+      item.state = 'fail';
+      ta.failed++;
+      thumbStats.failed++;
+      if (permanent) { taFailMem.set(key, Date.now()); taFailSave(); }
+      if (code === 'nopicture' || code === 'blank' || code === 'decode') { liveForce.add(key); thumbFailed.add(key); }   // rows: show the video itself
+      queueRowUpdate();
+    } finally {
+      window.clearTimeout(timer);
+      ta.controllers.delete(ctl);
+    }
+  }
+
+  /** The one entry point: `alive()` says whether anybody still looks at the place where the picture goes. */
+  function thumbAutoAsk(key, url, alive, prio) {
+    if (settings.thumbnailProbe !== 'auto' || !key || !url || !/^https?:/i.test(url)) return;
+    try { if (navigator.connection && navigator.connection.saveData) return; } catch (_) {}       // data saver: no requests of ours
+    let item = ta.items.get(key);
+    if (item && item.state === 'done' && !thumbCache.has(key)) { ta.items.delete(key); item = null; }
+    if (item) {
+      if (item.state === 'queued') { if (item.wants.length < 8) item.wants.push(alive); item.prio = Math.min(item.prio, prio); }
+      return;
+    }
+    item = { key, url, prio, wants: [alive], state: 'queued', tries: 0 };
+    ta.items.set(key, item);
+    ta.queue.push(item);
+    taPump();
+  }
+
+  /* ---- who is in view ---- */
+
+  let taIO = null;
+  const taWatchMap = new WeakMap();
+  function taWatch(el, onChange) {
+    if (!el) return;
+    if (typeof IntersectionObserver !== 'function') { onChange(true); return; }
+    if (!taIO) {
+      taIO = new IntersectionObserver(records => {
+        for (const rec of records) {
+          const fn = taWatchMap.get(rec.target);
+          if (!fn) continue;
+          if (!rec.target.isConnected) { try { taIO.unobserve(rec.target); } catch (_) {} taWatchMap.delete(rec.target); continue; }
+          fn(rec.isIntersecting);
+        }
+      }, { rootMargin: '240px 0px', threshold: 0.01 });
+    }
+    taWatchMap.set(el, onChange);
+    taIO.observe(el);
+  }
+
+  /** A lock card: asked while it is in view. */
+  function cardAutoWatch(entry) {
+    if (settings.thumbnailProbe !== 'auto' || !entry.placeholder || entry._thumbAuto) return;
+    entry._thumbAuto = true;
+    const alive = () => entry._thumbSeen && settings.thumbnailProbe === 'auto' && !entry.loaded && state.mediaEntries.has(entry)
+      && !!entry.placeholder && entry.placeholder.isConnected;
+    taWatch(entry.placeholder, visible => {
+      entry._thumbSeen = visible;
+      if (!visible) return;
+      const key = thumbKey(entry), url = probeURL(entry);
+      if (key && url) thumbAutoAsk(key, url, alive, 0);
+    });
+  }
+
+  /** A Download / Saved row: asked while it is in view and the list is open. kind 'row' | 'saved'. */
+  function rowAutoWatch(ref, kind) {
+    if (settings.thumbnailProbe !== 'auto' || ref.taWatch || !ref.thumb) return;
+    ref.taWatch = true;
+    const keyOf = () => kind === 'row' ? ref.rec.key : ref.item.k;
+    const urlOf = () => kind === 'row' ? ref.rec.url : ref.item.u;
+    const alive = () => settings.thumbnailProbe === 'auto' && ref.seen && !!ref.row && ref.row.isConnected
+      && (kind === 'row' ? dlActive() : svActive()) && !thumbCache.has(keyOf());
+    taWatch(ref.thumb, visible => {
+      ref.seen = visible;
+      if (visible && !thumbCache.has(keyOf())) thumbAutoAsk(keyOf(), urlOf(), alive, kind === 'row' ? 1 : 2);
+    });
+  }
+
+  function taResetRows() {
+    for (const ref of dlUI.rows.values()) { ref.taWatch = false; ref.seen = false; }
+    for (const ref of svUI.rows.values()) { ref.taWatch = false; ref.seen = false; }
+  }
+
+  /** Mode left "Auto" (or the page is going away): requests stop, the queue is emptied, watchers are dropped. */
+  function taStop() {
+    for (const c of ta.controllers) { try { c.abort(); } catch (_) {} }
+    ta.controllers.clear();
+    ta.queue.length = 0;
+    for (const [k, item] of Array.from(ta.items)) if (item.state === 'queued' || item.state === 'running') ta.items.delete(k);
+    if (taIO) { try { taIO.disconnect(); } catch (_) {} taIO = null; }
+    taResetRows();
+  }
+
+  function taDiag() {
+    return {
+      mode: settings.thumbnailProbe, webcodecs: typeof VideoDecoder === 'function', started: ta.started, ok: ta.ok, failed: ta.failed, skipped: ta.skipped,
+      viaCodec: ta.viaCodec, viaElement: ta.viaElement, queued: ta.queue.length, active: ta.active, requests: state.thumbRequests,
+      bytes: state.thumbBytes, failMemory: taFailMem.size, liveForced: liveForce.size, recent: ta.log.slice()
+    };
+  }
+
+  /** A small playable blob of a video (also for a moov at the end): used by the live preview of a row. */
+  async function taPlayable(url, signal) {
+    return taBlobFrom(url, await taLocate(url, signal), signal);
   }
 
   const thumbWhy = [];
@@ -6329,6 +6945,7 @@
         }
       });
     }
+    if (!cached && !live) rowAutoWatch(ref, 'saved');   // v3.8.4: thumbnail lookup "Auto"
 
     const known = dlInfo.get(item.k);
     const d = item.d > 0 ? item.d : (known ? known.duration : 0);
@@ -6764,6 +7381,7 @@
         }
       });
     }
+    if (rec.live && !cached && !live) rowAutoWatch(ref, 'row');   // v3.8.4: thumbnail lookup "Auto"
 
     const known = dlInfo.get(rec.key);
     const running = !!(known && known.state === 'run');
@@ -7662,7 +8280,7 @@
 
     const kv = h('div', { class: 'kv' });
     for (const [id, label] of [['activeVideos', 'statActiveVideos'], ['activeFrames', 'statActiveFrames'], ['popups', 'popupsBlocked'], ['resources', 'resources'],
-      ['cleanedEntries', 'cleaned'], ['detachedEntries', 'detached'], ['probeStat', 'probeTraffic']]) {
+      ['cleanedEntries', 'cleaned'], ['detachedEntries', 'detached'], ['probeStat', 'probeTraffic'], ['thumbStat', 'thumbTraffic']]) {
       kv.append(h('span', { text: t(label) }), h('span', { 'data-k': id, text: '-' }));
     }
     f.append(section('home.details', t('secDetails'), kv));
@@ -7855,7 +8473,7 @@
             idbClearStore(store).then(() => { count.textContent = '0'; if (after) after(); setStatus('spCleared', null, true); }).catch(err => dbg('clear-' + store, err));
           }, 'd')));
       };
-      add(t('spThumbs'), 'thumbnails', () => { try { thumbCache.clear(); } catch (_) {} });
+      add(t('spThumbs'), 'thumbnails', () => { try { thumbCache.clear(); taFailMem.clear(); taFailSave(); liveForce.clear(); } catch (_) {} });
       add(t('spMeta'), 'videoMetadata');
       add(t('spResume'), 'resumePositions');
       rows.push(h('div', { class: 'pad' },
@@ -8112,7 +8730,8 @@
       pendingFrames: stats.pendingFrames, activeFrames: stats.activeFrames,
       popups: state.popupsBlocked, resources: stats.resources === null ? '-' : stats.resources,
       cleanedEntries: stats.cleanedEntries, detachedEntries: stats.detachedEntries,
-      probeStat: state.probeCount ? `${state.probeCount} \u00b7 ${formatSize(state.probeBytes) || '0 KB'}` : '0'
+      probeStat: state.probeCount ? `${state.probeCount} \u00b7 ${formatSize(state.probeBytes) || '0 KB'}` : '0',
+      thumbStat: ta.started ? `${ta.ok}/${ta.started} \u00b7 ${formatSize(state.thumbBytes) || '0 KB'}` : '0'
     };
     const sv = savings();
     values.savedBytes = sv.bytes > 0 ? '\u2248 ' + (formatSize(sv.bytes) || '0 KB') : '-';
