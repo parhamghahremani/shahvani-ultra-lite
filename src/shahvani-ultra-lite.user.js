@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.8.2
-// @description  Shahvani Ultra Lite 3.8.1: custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety.
+// @version      3.8.3
+// @description  Shahvani Ultra Lite 3.8.3: custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety. 3.8.3 fixes: thumbnail lookup crash (video lock), Off mode honored everywhere, privacy (Referer, stored URLs), memory caps, storage pruning, test hook removed.
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzAwZDRhYSIgZD0iTTEyIDIgNCA1LjJ2Ni4yYzAgNC44IDMuNCA4LjYgOCAxMC42IDQuNi0yIDgtNS44IDgtMTAuNlY1LjJMMTIgMnoiLz48cGF0aCBmaWxsPSIjMGExYTE4IiBkPSJNMTMuNCA2LjIgOCAxMy40aDMuNGwtLjkgNC40IDUuNS03LjJoLTMuNWwuOS00LjR6Ii8+PC9zdmc+
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
@@ -12,6 +12,8 @@
 // @sandbox      raw
 // @grant        GM_download
 // @grant        GM_xmlhttpRequest
+// @grant        GM.download
+// @grant        GM.xmlHttpRequest
 // @connect      up.shahvani.com
 // @connect      shahvani.com
 // @connect      *
@@ -25,10 +27,41 @@
  * (or run the escape step of the build) and never paste raw Persian or emoji into this file.
  */
 
+/*
+ * CHANGELOG 3.8.3 (from 3.8.2)
+ *  FIXED  Thumbnail lookup (cache / auto) threw a ReferenceError (const thumbKey = thumbKey(...)) inside insertPlaceholder, BEFORE the
+ *         video was hidden and detached: the lock failed and the rest of that scan was skipped. Fixed; insertPlaceholder and every
+ *         scanMedia step are now also guarded, so one failing video can never leave the others unlocked.
+ *  FIXED  Lock-card thumbnails are written with !important (the card stylesheet is !important, a plain inline value never showed).
+ *  NEW    Thumbnail lookup "Auto" is now real: a card in view without a cached thumbnail gets ONE Range request (first 1.5 MB, through the
+ *         manager) to draw a frame; "Cache only" never touches the network. Switching the mode applies immediately.
+ *  FIXED  "Off" is honored: the Download / Saved tabs no longer look up size and duration by themselves unless Size & duration lookup
+ *         is "Auto"; "Cache only" no longer makes a network request when a video is opened.
+ *  FIXED  Privacy: manager requests / downloads send only the site origin as Referer (was: the full page address with query).
+ *  FIXED  Privacy: resume / metadata records store the video address without query tokens, and the page address without query.
+ *  REMOVED the global test hook (SHV test object) (it could hand GM_xmlhttpRequest / GM_download to any script that predefined it).
+ *  FIXED  Persian texts of the thumbnail mode (stray broken characters) rewritten; failed-download message no longer claims links were copied.
+ *  FIXED  Blank-frame detector: dark or letterboxed videos and dark posters are no longer rejected / purged (only near-fully-black frames).
+ *  FIXED  "Calm animations" and "Remove blur" apply immediately (were only applied after a reload).
+ *  FIXED  Downloads: an unknown file size is looked up (HEAD) first; the in-memory routes stop above the memory limit even when the size
+ *         was unknown, and large / unknown files go to the manager's streaming downloader first.
+ *  FIXED  Thumbnail rescue uses preload=metadata on every platform (it used preload=auto on desktop) and is capped at 40 per page.
+ *  FIXED  localStorage fallback rings are smaller (20 + 30 pictures), kept in memory and written in one batch (less quota use, no
+ *         full re-parse on every picture).
+ *  FIXED  videoMetadata and resumePositions are pruned automatically (14 days / 90 days, size limits), like thumbnails.
+ *  FIXED  Saved-list write lock now identifies its owner (tab id) and only the owner releases it.
+ *  FIXED  A thumbnail is looked up once per row (was: a database transaction on every 1.5 s refresh); the localStorage fallback is
+ *         consulted too.
+ *  FIXED  Failed downloads no longer overwrite the clipboard on their own: the links are listed in the box of the Download tab.
+ *  CLEAN  Stale comments / header description corrected, unused "showPlaceholders" key removed, diagnostics thumbWhy is a plain list.
+ *  NOTE   The default shortcut prefix stays Alt+Shift (changing it would break existing users); it can be changed in the Shortcuts
+ *         section if it clashes with the keyboard-layout switch of the system.
+ */
+
 (() => {
   'use strict';
 
-  const VERSION = '3.8.2';
+  const VERSION = '3.8.3';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -92,7 +125,7 @@
   }
 
   /* ======================================================================
-   * 1. Settings (v6.0.0 comprehensive + v3.1.0 lang)
+   * 1. Settings
    * ==================================================================== */
 
   const DEFAULTS = Object.freeze({
@@ -149,13 +182,10 @@
 
     // v3.8.2: thumbnail lookup: 'off' (nothing at all) | 'cache' (local cache only) | 'auto' (Range probe of cards in view)
     thumbnailProbe: 'off',
-    // v3.8.2: show cached thumbnail instead of lock card placeholder
-    showThumbOnLockCard: false,
 
     // v3.6.3: keyboard shortcuts (Alt+Shift+key)
     shortcuts: true,
 
-    // v3.6.4
   });
 
   const ENUMS = {
@@ -166,7 +196,6 @@
     autoReleaseMin: [1, 3, 5, 10, 30],
     videoProbe: ['off', 'cache', 'auto'],
     thumbnailProbe: ['off', 'cache', 'auto'],
-    showThumbOnLockCard: [false, true],
     shortcutPrefix: ['alt-shift', 'ctrl-alt', 'ctrl-shift']
   };
 
@@ -799,18 +828,7 @@
     idbInitPromise = new Promise((resolve, reject) => {
       try {
         const request = indexedDB.open(IDB_NAME, IDB_VERSION);
-        request.onerror = () => {
-          // Handle VersionError: database version is higher than requested
-          if (request.error && request.error.name === 'VersionError') {
-            // Delete the database and retry with current version
-            indexedDB.deleteDatabase(IDB_NAME).onsuccess = () => {
-              idbInitPromise = null;
-              idbInit().then(resolve).catch(reject);
-            };
-            return;
-          }
-          reject(request.error);
-        };
+        request.onerror = () => reject(request.error);
         request.onsuccess = () => {
           idbHealth = 'ok';
           idbDb = request.result;
@@ -894,10 +912,12 @@
     idbInit().then(db => {
       const tx = db.transaction('resumePositions', 'readwrite');
       const id = hashKey(videoKeyUrl(videoSrc));
+      let pageOnly = '';
+      try { const pu = new URL(pageUrl, document.baseURI); pageOnly = pu.origin + pu.pathname; } catch (_) {}
       tx.objectStore('resumePositions').put({
         id,
-        videoSrc,
-        url: pageUrl,
+        videoSrc: videoKeyUrl(videoSrc),
+        url: pageOnly,
         currentTime,
         duration: Number.isFinite(duration) ? duration : 0,
         timestamp: Date.now()
@@ -980,7 +1000,7 @@
         const old = getReq.result || {};
         store.put({
           id: cacheKey,
-          videoSrc: entry.videoSrc,
+          videoSrc: videoKeyUrl(entry.videoSrc),
           duration: entry.videoDuration || old.duration || 0,
           size: entry.videoSize || old.size || 0,
           aspectRatio: entry.aspectRatio || old.aspectRatio,
@@ -1001,42 +1021,56 @@
    * storage policy). { put, get, del }; the oldest record goes first, a quota error drops half of them.
    */
   function makeLsRing(storageKey, max, maxLen) {
-    const read = () => {
+    // v3.8.3: kept in memory, written in one batch (no full JSON re-parse / re-write for every picture)
+    let mem = null;
+    let timer = 0;
+    const load = () => {
+      if (mem) return mem;
       try {
         const o = JSON.parse(localStorage.getItem(storageKey) || 'null');
-        if (o && Array.isArray(o.o) && o.m && typeof o.m === 'object') return o;
+        if (o && Array.isArray(o.o) && o.m && typeof o.m === 'object') { mem = o; return mem; }
       } catch (_) {}
-      return { o: [], m: {} };
+      mem = { o: [], m: {} };
+      return mem;
     };
     const write = d => { try { localStorage.setItem(storageKey, JSON.stringify(d)); return true; } catch (_) { return false; } };
+    const flush = () => {
+      window.clearTimeout(timer);
+      timer = 0;
+      if (!mem) return;
+      if (!write(mem)) { mem.o.splice(0, Math.ceil(mem.o.length / 2)).forEach(k => { delete mem.m[k]; }); write(mem); }
+    };
+    const later = () => { if (!timer) timer = window.setTimeout(flush, 500); };
+    window.addEventListener('pagehide', () => { if (timer) flush(); });
+    window.addEventListener('storage', e => { if (e.key === storageKey && !timer) mem = null; });
     return {
       put(key, rec) {
         if (!key || !rec || !rec.u || (rec.u.length > maxLen && !rec.r)) return;
-        const d = read();
+        const d = load();
         if (!d.m[key]) d.o.push(key);
         rec.t = Date.now();
         d.m[key] = rec;
         while (d.o.length > max) delete d.m[d.o.shift()];
-        if (!write(d)) { d.o.splice(0, Math.ceil(d.o.length / 2)).forEach(k => { delete d.m[k]; }); write(d); }
+        later();
       },
       get(keys, ttl) {
-        const d = read();
+        const d = load();
         const out = new Map();
         const limit = ttl ? Date.now() - ttl : 0;
         for (const k of keys) { const r = d.m[k]; if (r && r.t > limit) out.set(k, r); }
         return out;
       },
       del(key) {
-        const d = read();
+        const d = load();
         if (!d.m[key]) return;
         delete d.m[key];
         d.o = d.o.filter(k => k !== key);
-        write(d);
+        later();
       }
     };
   }
-  const lsThumbs = makeLsRing('shvUltraLite.thumbs.v1', 60, 24000);
-  const lsSavedThumbs = makeLsRing('shvUltraLite.savedth.v1', 80, 24000);
+  const lsThumbs = makeLsRing('shvUltraLite.thumbs.v1', 20, 24000);
+  const lsSavedThumbs = makeLsRing('shvUltraLite.savedth.v1', 30, 24000);
 
   /**
    * v3.6.6: pictures stored by older versions may be BLANK (black frames of Firefox for Android were saved as black JPEGs and then
@@ -1163,31 +1197,25 @@
   }
 
   /** @returns {Promise<{url: string, kind: string, remote: boolean} | null>} a single thumbnail from IndexedDB (fresh only). */
-  function getThumbFromDB(key, forCard) {
+  function getThumbFromDB(key) {
+    return getThumbFromIdb(key).then(r => {
+      if (r) return r;
+      const hit = lsThumbs.get([key], THUMB_TTL_MS).get(key);   // v3.8.3: the localStorage fallback is consulted too
+      return hit ? { url: hit.u, kind: hit.k === 'poster' ? 'poster' : 'frame', remote: !!hit.r } : null;
+    });
+  }
+
+  function getThumbFromIdb(key) {
     return idbInit().then(db => new Promise(resolve => {
       if (!db.objectStoreNames.contains('thumbnails')) { resolve(null); return; }
       const tx = db.transaction('thumbnails', 'readonly');
       const store = tx.objectStore('thumbnails');
-      // If forCard is true, try _card version first (cropped to 734:413)
-      const lookupKey = forCard ? key + '_card' : key;
-      const req = store.get(lookupKey);
+      const req = store.get(key);
       req.onsuccess = () => {
         const r = req.result;
         const limit = Date.now() - THUMB_TTL_MS;
         if (r && typeof r.url === 'string' && r.timestamp > limit) {
           resolve({ url: r.url, kind: r.kind === 'poster' ? 'poster' : 'frame', remote: !!r.remote });
-        } else if (forCard) {
-          // Fallback to regular thumbnail if _card version doesn't exist
-          const req2 = store.get(key);
-          req2.onsuccess = () => {
-            const r2 = req2.result;
-            if (r2 && typeof r2.url === 'string' && r2.timestamp > limit) {
-              resolve({ url: r2.url, kind: r2.kind === 'poster' ? 'poster' : 'frame', remote: !!r2.remote });
-            } else {
-              resolve(null);
-            }
-          };
-          req2.onerror = req2.onabort = () => resolve(null);
         } else {
           resolve(null);
         }
@@ -1216,22 +1244,21 @@
     })).catch(() => new Map());
   }
 
-  /** Drops expired thumbnails and keeps the store under THUMB_DB_MAX (oldest first). Runs once, a few seconds after start. */
-  function idbPruneThumbs() {
+  /** v3.8.3: drops expired records of one store (index 'timestamp') and keeps it under maxCount (oldest first). */
+  function idbPruneStore(name, maxAge, maxCount) {
     idbInit().then(db => {
-      if (!db.objectStoreNames.contains('thumbnails')) return;
-      const tx = db.transaction('thumbnails', 'readwrite');
-      const store = tx.objectStore('thumbnails');
-      const index = store.index('timestamp');
-      const old = index.openCursor(IDBKeyRange.upperBound(Date.now() - THUMB_TTL_MS));
+      if (!db.objectStoreNames.contains(name)) return;
+      const tx = db.transaction(name, 'readwrite');
+      const store = tx.objectStore(name);
+      const old = store.index('timestamp').openCursor(IDBKeyRange.upperBound(Date.now() - maxAge));
       old.onsuccess = () => { const c = old.result; if (c) { c.delete(); c.continue(); } };
       tx.oncomplete = () => {
         idbInit().then(db2 => {
-          const tx2 = db2.transaction('thumbnails', 'readwrite');
-          const store2 = tx2.objectStore('thumbnails');
+          const tx2 = db2.transaction(name, 'readwrite');
+          const store2 = tx2.objectStore(name);
           const countReq = store2.count();
           countReq.onsuccess = () => {
-            let extra = countReq.result - THUMB_DB_MAX;
+            let extra = countReq.result - maxCount;
             if (extra <= 0) return;
             const cur = store2.index('timestamp').openCursor();
             cur.onsuccess = () => { const c = cur.result; if (c && extra-- > 0) { c.delete(); c.continue(); } };
@@ -1239,6 +1266,13 @@
         }).catch(() => {});
       };
     }).catch(() => {});
+  }
+
+  /** Runs once, a few seconds after start: thumbnails (30 days / 400), video metadata (14 days / 1000), resume positions (90 days / 500). */
+  function idbPruneThumbs() {
+    idbPruneStore('thumbnails', THUMB_TTL_MS, THUMB_DB_MAX);
+    idbPruneStore('videoMetadata', 14 * 24 * 60 * 60 * 1000, 1000);
+    idbPruneStore('resumePositions', 90 * 24 * 60 * 60 * 1000, 500);
   }
 
   /* ======================================================================
@@ -1387,12 +1421,10 @@
       probeCache: 'Cache only',
       probeAuto: 'Auto',
       thumbProbeMode: 'Thumbnail lookup',
-      thumbProbeModeD: 'Off: thumbnails are shown only for videos you opened. Cache only: shows thumbnails remembered from videos you opened before (no network). Auto: for each card in view that the cache does not have a thumbnail, the first few KB are requested to extract a frame; the video itself is never downloaded. Needs \u201cShow size & duration\u201d.',
+      thumbProbeModeD: 'Off: thumbnails are shown only for videos you opened. Cache only: shows thumbnails remembered from videos you opened before (no network). Auto: for each card in view that the cache does not have a thumbnail, the first 1.5 MB of the file is requested (through the userscript manager) to extract one frame; the video itself is never fully downloaded.',
       thumbProbeOff: 'Off',
       thumbProbeCache: 'Cache only',
       thumbProbeAuto: 'Auto',
-      showThumbOnLockCard: 'Show thumbnail on lock card',
-      showThumbOnLockCardD: 'When enabled and a cached thumbnail exists, show it as the lock card background instead of the plain placeholder. Requires Thumbnail lookup \u2260 Off.',
       invertedNeumorphic: 'Inverted neumorphic effect',
       invertedNeumorphicD: 'Flat base, raised on hover/touch. Toggle to use classic raised neumorphic.',
       stReset: 'Settings reset.',
@@ -1435,7 +1467,7 @@
       stDlGmStart: 'Large file {i} of {n}: Tampermonkey downloader: {name}',
       stDlGmRunning: 'Tampermonkey is still downloading {name} (no progress reports).',
       stDlBlob: 'Fetching {name} through Tampermonkey, the browser saves it...',
-      stDlSentFailed: 'Started {n}{v}; {f} failed (reason in red, links copied; use Retry failed). Skipped: {m}.',
+      stDlSentFailed: 'Started {n}{v}; {f} failed (reason in red, links listed in the box below; use Retry failed). Skipped: {m}.',
       dlSelectAll: 'Select all',
       dlDeselectAll: 'Deselect all',
       dlDownload: 'Download Selected ({n})',
@@ -1758,12 +1790,10 @@
       probeCache: '\u0641\u0642\u0637 \u06a9\u0634',
       probeAuto: '\u062e\u0648\u062f\u06a9\u0627\u0631',
       thumbProbeMode: '\u062f\u0631\u06cc\u0627\u0641\u062a \u062a\u0627\u0645\u0628\u0646\u06cc\u0644',
-      thumbProbeModeD: '\u062e\u0627\u0645\u0648\u0634: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644\u200c\u0647\u0627 \u0641\u0642\u0637 \u0628\u0631\u0627\u06cc \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u06a9\u0647 \u0628\u0627\u0632 \\ufffd\u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \\ufffd\u0634\u062f\u0647 \\ufffd\u0627\u0646\u062f. \u0641\u0642\u0637 \u06a9\u0634: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644\u200c\u0647\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647 \u0627\u0632 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \\ufffd\u06a9\u0647 \u0642\u0628\u0644\u0627\u0628 \u0628\u0627\u0632 \\ufffd\u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f (\u0628\u062f\u0648\u0646 \u0634\u0628\u06a9\u0647). \u062e\u0648\u062f\u06a9\u0627\u0631: \u0628\u0631\u0627\u06cc \u0647\u0631 \\ufffd\u06a9\u0627\u0631\u062a\u0650 \u062f\u0631 \u062f\u06cc\u062f \\ufffd\u06a9\u0647 \u062f\u0631 \\ufffd\u06a9\u0634 \u0646\u06cc\u0633\u062a \u0641\u0642\u0637 \\ufffd\u06a9\u06cc\u0644\u0648\u0628\u0627\u06cc\u062a\u0650 \u0627\u0648\u0644 \u0641\u0627\u06cc\u0644 (\u062f\u0631\u062e\u0648\u0627\u0633\u062a Range) \\ufffd\u06a9\u0631\u0641\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f \\ufffd\u0627\u062a \u0641\u0631\u0645 \\ufffd\u0627\u0633\u062a\u062e\u0631\u0627\u062c \u0634\u0648\u062f\u200c\u061b \\ufffd\u062e\u0648\u062f \\ufffd\u0648\u06cc\u062f\u06cc\u0648 \\ufffd\u0647\u0631\u06af\u0632 \\ufffd\u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0645\u06cc\u200c\u0634\u0648\u062f. \u0646\u06cc\u0627\u0632\u0645\u0646\u062f \u0641\u0639\u0627\u0644 \u0628\u0648\u062f\u0646 \xab\u0646\u0645\u0627\u06cc\u0634 \u0633\u0627\u06cc\u0632 \u0648 \u0645\u062f\u062a\xbb \u0627\u0633\u062a.',
+      thumbProbeModeD: '\u062e\u0627\u0645\u0648\u0634: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0641\u0642\u0637 \u0628\u0631\u0627\u06cc \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0628\u0627\u0632 \u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u062f \u0646\u0634\u0627\u0646 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f. \u0641\u0642\u0637 \u06a9\u0634: \u062a\u0627\u0645\u0628\u0646\u06cc\u0644\u200c\u0647\u0627\u06cc \u0630\u062e\u06cc\u0631\u0647\u200c\u0634\u062f\u0647 \u0627\u0632 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0628\u0627\u0632\u0634\u062f\u0647\u0654 \u0642\u0628\u0644\u06cc \u0631\u0627 \u0646\u0634\u0627\u0646 \u0645\u06cc\u200c\u062f\u0647\u062f (\u0628\u062f\u0648\u0646 \u0634\u0628\u06a9\u0647). \u062e\u0648\u062f\u06a9\u0627\u0631: \u0628\u0631\u0627\u06cc \u0647\u0631 \u06a9\u0627\u0631\u062a\u0650 \u062f\u0631 \u062f\u06cc\u062f\u06cc \u06a9\u0647 \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0646\u062f\u0627\u0631\u062f\u060c \u0641\u0642\u0637 1.5 \u0645\u06af\u0627\u0628\u0627\u06cc\u062a\u0650 \u0627\u0648\u0644 \u0641\u0627\u06cc\u0644 (\u0627\u0632 \u0637\u0631\u06cc\u0642 \u0645\u062f\u06cc\u0631 \u0627\u0633\u06a9\u0631\u06cc\u067e\u062a) \u062f\u0631\u062e\u0648\u0627\u0633\u062a \u0645\u06cc\u200c\u0634\u0648\u062f \u062a\u0627 \u06cc\u06a9 \u0641\u0631\u06cc\u0645 \u0633\u0627\u062e\u062a\u0647 \u0634\u0648\u062f\u061b \u062e\u0648\u062f \u0648\u06cc\u062f\u06cc\u0648 \u06a9\u0627\u0645\u0644 \u062f\u0627\u0646\u0644\u0648\u062f \u0646\u0645\u06cc\u200c\u0634\u0648\u062f.',
       thumbProbeOff: '\u062e\u0627\u0645\u0648\u0634',
-      thumbProbeCache: '\u0641\u0642\u0637 \\ufffd\u06a9\u0634',
+      thumbProbeCache: '\u0641\u0642\u0637 \u06a9\u0634',
       thumbProbeAuto: '\u062e\u0648\u062f\u06a9\u0627\u0631',
-      showThumbOnLockCard: '\u0646\u0645\u0627\u06cc\u0634 \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0631\u0648\u06cc \u06a9\u0627\u0631\u062a \u0642\u0641\u0644',
-      showThumbOnLockCardD: '\u0648\u0642\u062a\u06cc \u0631\u0648\u0634\u0646 \u0628\u0627\u0634\u062f \u06cc\u06a9 \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u0630\u062e\u06cc\u0631\u0647 \u0634\u062f\u0647 \u0648\u062c\u0648\u062f \u062f\u0627\u0634\u062a\u0647 \u0628\u0627\u0634\u062f\u0647 \u0627\u0646\u062a\u062e\u0627\u0628 \u0628\u0631\u0627\u06cc \u0628\u0647 \u062c\u0627\u06cc\u06af\u0632 \u067e\u06cc\u0634\u0646\u0645\u0627\u06cc\u06cc \u0633\u0627\u062f\u0647 \u06a9\u0627\u0631\u062a \u0642\u0641\u0644 \u0646\u0645\u0627\u06cc\u0634 \u062f\u0627\u062f\u0647 \u0634\u0648\u062f. \u0646\u06cc\u0627\u0632\u0645\u0646\u062f \u062c\u0633\u062a\u062c\u0648\u06cc \u062a\u0627\u0645\u0628\u0646\u06cc\u0644 \u2260 \u062e\u0627\u0645\u0648\u0634.',
       invertedNeumorphic: '\u0627\u0641\u06a9\u062a \u0646\u0648\u0645\u0648\u0631\u0641\u06cc\u06a9 \u0645\u0639\u06a9\u0648\u0633',
       invertedNeumorphicD: '\u067e\u0627\u06cc\u0647 \u0635\u0627\u0641\u060c \u067e\u0631\u0622\u0645\u062f\u0647 \u062f\u0631 \u0647\u0627\u0648\u0631/\u0644\u0645\u0633. \u0628\u0631\u0627\u06cc \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u0627\u0632 \u0646\u0648\u0645\u0648\u0631\u0641\u06cc\u06a9 \u06a9\u0644\u0627\u0633\u06cc\u06a9 \u062e\u0627\u0645\u0648\u0634 \u06a9\u0646\u06cc\u062f.',
 
@@ -1801,7 +1831,7 @@
       stDlGmStart: '\u0641\u0627\u06cc\u0644 \u0628\u0632\u0631\u06af {i} \u0627\u0632 {n}: \u062f\u0627\u0646\u0644\u0648\u062f\u0631 Tampermonkey: {name}',
       stDlGmRunning: 'Tampermonkey \u0647\u0646\u0648\u0632 \u062f\u0631 \u062d\u0627\u0644 \u062f\u0627\u0646\u0644\u0648\u062f {name} \u0627\u0633\u062a (\u06af\u0632\u0627\u0631\u0634 \u067e\u06cc\u0634\u0631\u0641\u062a \u0646\u0645\u06cc\u200c\u062f\u0647\u062f).',
       stDlBlob: '\u062f\u0631 \u062d\u0627\u0644 \u06af\u0631\u0641\u062a\u0646 {name} \u0628\u0627 Tampermonkey\u061b \u0645\u0631\u0648\u0631\u06af\u0631 \u0622\u0646 \u0631\u0627 \u0630\u062e\u06cc\u0631\u0647 \u0645\u06cc\u200c\u06a9\u0646\u062f...',
-      stDlSentFailed: '{n} \u062f\u0627\u0646\u0644\u0648\u062f \u0634\u0631\u0648\u0639 \u0634\u062f{v}\u061b {f} \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f (\u062f\u0644\u06cc\u0644 \u0628\u0627 \u0631\u0646\u06af \u0642\u0631\u0645\u0632\u060c \u0644\u06cc\u0646\u06a9\u200c\u0647\u0627 \u06a9\u067e\u06cc \u0634\u062f\u061b \u00ab\u062a\u0644\u0627\u0634 \u062f\u0648\u0628\u0627\u0631\u0647\u00bb \u0631\u0627 \u0628\u0632\u0646\u06cc\u062f). \u0631\u062f\u0634\u062f\u0647: {m}.',
+      stDlSentFailed: '{n} \u062f\u0627\u0646\u0644\u0648\u062f \u0634\u0631\u0648\u0639 \u0634\u062f{v}\u061b {f} \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062f (\u062f\u0644\u06cc\u0644 \u0628\u0627 \u0631\u0646\u06af \u0642\u0631\u0645\u0632\u060c \u0644\u06cc\u0646\u06a9\u200c\u0647\u0627 \u062f\u0631 \u06a9\u0627\u062f\u0631 \u067e\u0627\u06cc\u06cc\u0646 \u0641\u0647\u0631\u0633\u062a \u0634\u062f\u0647\u200c\u0627\u0646\u062f\u061b \u0627\u0632 \u00ab\u062a\u0644\u0627\u0634 \u062f\u0648\u0628\u0627\u0631\u0647\u00bb \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u06a9\u0646\u06cc\u062f). \u0631\u062f\u0634\u062f\u0647: {m}.',
       dlSelectAll: '\u0627\u0646\u062a\u062e\u0627\u0628 \u0647\u0645\u0647',
       dlDeselectAll: '\u0644\u063a\u0648 \u0627\u0646\u062a\u062e\u0627\u0628 \u0647\u0645\u0647',
       dlDownload: '\u062f\u0627\u0646\u0644\u0648\u062f \u0627\u0646\u062a\u062e\u0627\u0628\u200c\u0634\u062f\u0647\u200c\u0647\u0627 ({n})',
@@ -2085,16 +2115,10 @@
   }
 
   /** The page's own media requests carry this Referer; hosts with hot-link protection need it for the manager's requests too.
-   * v3.6.7 fix: For cross-origin up.shahvani.com, send the page's referer (not shahvani.com) to avoid hotlink rejection.
    */
   function refererHeader(url) {
-    try {
-      const targetOrigin = new URL(url, document.baseURI).origin;
-      if (targetOrigin !== location.origin) {
-        // For up.shahvani.com, the referer should be the actual page, not shahvani.com
-        return { Referer: location.href };
-      }
-    } catch (_) {}
+    // v3.8.3: only the origin of the page (never the full address with its query) goes to another host, as the browser's own
+    // default referrer policy does; hosts with hot-link protection only look at the origin.
     return { Referer: location.origin + '/' };
   }
 
@@ -2166,8 +2190,6 @@
       border: 1px solid var(--shv-border) !important;
       box-shadow: none !important;
       transition: box-shadow 0.2s ease, transform 0.15s ease, border-color 0.2s ease !important;
-      /* v3.8.2: high-quality image rendering for thumbnail backgrounds */
-      image-rendering: high-quality !important;
     }
 
     .shv-media-placeholder:hover {
@@ -2285,7 +2307,7 @@
       position: absolute !important; inset: 0 !important; z-index: 2 !important;
       border-radius: 16px !important;
       background: linear-gradient(135deg, var(--shv-surface) 0%, transparent 50%, var(--shv-surface) 100%) !important;
-      opacity: var(--shv-thumb-overlay-opacity, 0.6) !important;
+      opacity: 0.6 !important;
       pointer-events: none !important;
     }
 
@@ -2351,12 +2373,7 @@
       style.id = 'shv-ultralite-dyn';
       document.documentElement.appendChild(style);
     }
-    // When the menu is open (scrim is visible), raise placeholder z-index above scrim
-    // so clicking placeholders doesn't trigger scrim click
-    const isOpen = state.open === true;
-    style.textContent = ':root{--shv-accent:' + effectiveAccent() + '}' + (isOpen
-      ? 'html.shv-ultralite .shv-media-placeholder{z-index:2147483646 !important}'
-      : '');
+    style.textContent = ':root{--shv-accent:' + effectiveAccent() + '}';
   }
 
   /* ======================================================================
@@ -2651,9 +2668,11 @@
     if (!entry.element || !entry.element.parentNode) return;
     if (entry.placeholder && entry.placeholder.isConnected) return;
     entry.placeholder = makePlaceholder(entry);
+    entry._thumbAsked = false; entry._thumbShown = ''; entry._thumbAuto = false;
     entry.element.parentNode.insertBefore(entry.placeholder, entry.element);
     if (entry.kind === 'video' && !entry.audio) {
-      updatePlaceholderInfo(entry);   // v3.5.4: a re-created placeholder shows what the entry already knows
+      // v3.8.3: guarded - a failure while decorating the card must never stop the lock that follows
+      try { updatePlaceholderInfo(entry); } catch (err) { diagNote('card', '', err); }   // v3.5.4: a re-created placeholder shows what the entry already knows
       probeObserve(entry);
     }
   }
@@ -2768,14 +2787,13 @@
       inView: false,
       holdUntil: 0,         // v3.6.1: after "Unlock & Load All" playback is held until the user touches the page
       unlockedAt: 0,
-      _thumbShown: false,   // v3.8.2: prevents repeated getThumbFromDB calls
       ...(geomCache.get(video) || videoGeometry(video))
     };
 
     geomCache.delete(video);
     videoStates.set(video, entry);
     state.mediaEntries.add(entry);
-    insertPlaceholder(entry);
+    try { insertPlaceholder(entry); } catch (err) { diagNote('lock', '', err); }
 
     // Hide first, then cut the network: removing src alone does not abort a load that already began,
     // so detachVideoSources() also calls the native load() on the now source-less element.
@@ -2795,7 +2813,7 @@
    * so another origin (up.shahvani.com) gets its size too. The result is cached for the next visit.
    */
   function fetchVideoSize(entry) {
-    if (probeMode() === 'off') return;   // v3.5.4: 'off' = no request of ours, ever
+    if (probeMode() !== 'auto') return;   // v3.8.3: a request of ours only in 'auto' ('off' and 'cache' never use the network)
     if (entry.sizeRequested || (entry.videoSize > 0 && entry.videoDuration > 0)) return;
     const url = probeURL(entry);
     if (!url) return;
@@ -3398,19 +3416,6 @@
       return;
     }
 
-    // v3.8.2: when thumbnailProbe is off, also clear displayed thumbnails
-    if (settings.thumbnailProbe === 'off') {
-      for (const entry of state.mediaEntries) {
-        if (entry.placeholder && entry.placeholder.isConnected) {
-          entry.placeholder.style.setProperty('background-image', '', 'important');
-          entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
-          const poster = entry.placeholder.querySelector('.shv-poster');
-          if (poster) poster.style.display = '';
-          entry._thumbShown = false;
-        }
-      }
-    }
-
     if (mode === 'cache') stopProbing();                               // auto -> cache: network off, cache stays
     for (const entry of state.mediaEntries) {
       if (entry.kind !== 'video' || entry.audio || entry.loaded) continue;
@@ -3459,34 +3464,77 @@
       infoEl.style.display = (infoOn && entry.videoDuration > 0) ? '' : 'none';
     }
 
-    // v3.8.2: show cached thumbnail from IndexedDB on lock card if thumbnailProbe is not 'off' AND showThumbOnLockCard is enabled
-    if (settings.thumbnailProbe !== 'off' && settings.showThumbOnLockCard && entry.kind === 'video' && !entry.audio) {
-      const thumbKeyVal = thumbKey(entry);
-      if (thumbKeyVal && !entry._thumbShown) {
-        entry._thumbShown = true;  // prevent duplicate calls
-        getThumbFromDB(thumbKeyVal, true).then(t => {  // true = forCard (try _card version first)
-          if (t && t.url && entry.placeholder && entry.placeholder.isConnected) {
-            // Set cached thumbnail as background on placeholder (use setProperty with important to override CSS !important)
-            entry.placeholder.style.setProperty('background-image', `url("${t.url}")`, 'important');
-            entry.placeholder.style.setProperty('background-size', 'cover', 'important');
-            entry.placeholder.style.setProperty('background-repeat', 'no-repeat', 'important');
-            entry.placeholder.style.setProperty('background-position', 'center', 'important');
-            // Hide poster image if present (it would cover the thumbnail)
-            const poster = entry.placeholder.querySelector('.shv-poster');
-            if (poster) poster.style.display = 'none';
-            // Reduce gradient overlay opacity so thumbnail is visible
-            entry.placeholder.style.setProperty('--shv-thumb-overlay-opacity', '0.15', 'important');
-          }
-        }).catch(() => {});  // silent fail - don't break video locking
+    // v3.8.3: cached thumbnail on the lock card (cache / auto); once per placeholder
+    if (settings.thumbnailProbe !== 'off' && entry.kind === 'video' && !entry.audio && !entry._thumbAsked) {
+      const tk = thumbKey(entry);
+      if (tk) {
+        entry._thumbAsked = true;
+        const mem = thumbCache.get(tk);
+        if (mem && mem.url && !mem.remote) applyCardThumb(entry, mem.url);
+        else {
+          getThumbFromDB(tk).then(th => {
+            if (!entry.placeholder || !entry.placeholder.isConnected) { entry._thumbAsked = false; return; }
+            if (th && th.url && !th.remote) applyCardThumb(entry, th.url);
+            else thumbAutoObserve(entry);
+          });
+        }
       }
     }
+  }
+
+  /** v3.8.3: a data-URL thumbnail as the background of a lock card (!important: the card stylesheet is !important too). */
+  function applyCardThumb(entry, url) {
+    const ph = entry.placeholder;
+    if (!ph || !ph.isConnected || typeof url !== 'string' || !/^data:image\//i.test(url)) return;
+    const safe = url.replace(/["\\\n\r]/g, c => encodeURIComponent(c));
+    ph.style.setProperty('background-image', 'url("' + safe + '")', 'important');
+    ph.style.setProperty('background-size', 'contain', 'important');
+    ph.style.setProperty('background-repeat', 'no-repeat', 'important');
+    ph.style.setProperty('background-position', 'center', 'important');
+    entry._thumbShown = url;
+  }
+
+  function clearCardThumb(entry) {
+    const ph = entry.placeholder;
+    if (ph) for (const p of ['background-image', 'background-size', 'background-repeat', 'background-position']) ph.style.removeProperty(p);
+    entry._thumbShown = '';
+  }
+
+  /** v3.8.3: called by commitThumb - a thumbnail that just became available appears on its lock card. */
+  function paintCardThumbs(key, url) {
+    if (!url || settings.thumbnailProbe === 'off') return;
+    for (const entry of state.mediaEntries) {
+      if (entry.kind === 'video' && !entry.audio && entry.placeholder && entry.placeholder.isConnected && thumbKey(entry) === key) applyCardThumb(entry, url);
+    }
+  }
+
+  /** v3.8.3: thumbnail lookup "Auto": a card in view whose thumbnail nobody knows gets ONE Range request (first THUMB_VIDEO_BYTES). */
+  let thumbIO = null;
+  const thumbIOMap = new WeakMap();
+  function thumbAutoObserve(entry) {
+    if (settings.thumbnailProbe !== 'auto' || entry.kind !== 'video' || entry.audio || entry._thumbAuto || !entry.placeholder) return;
+    if (typeof IntersectionObserver !== 'function' || !GM_FN.request) return;
+    entry._thumbAuto = true;
+    if (!thumbIO) {
+      thumbIO = new IntersectionObserver(records => {
+        for (const rec of records) {
+          if (!rec.isIntersecting) continue;
+          thumbIO.unobserve(rec.target);
+          const e = thumbIOMap.get(rec.target);
+          if (!e || !e.element || e.loaded || settings.thumbnailProbe !== 'auto') continue;
+          const key = thumbKey(e);
+          const url = probeURL(e);
+          if (key && url && !thumbCache.has(key)) queueRescue(key, 'frame', url, '', true);
+        }
+      }, { rootMargin: PROBE_VISIBLE_MARGIN, threshold: 0.01 });
+    }
+    thumbIOMap.set(entry.placeholder, entry);
+    thumbIO.observe(entry.placeholder);
   }
 
   // v3.4.1: Ensure video info badge visibility matches settings
   function refreshVideoInfoBadge(entry) {
     if (!entry.placeholder || !entry.placeholder.isConnected) return;
-    // Reset thumbnail overlay opacity when badges are refreshed
-    entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
     if (settings.showVideoInfo && entry.kind === 'video' && !entry.audio) {
       // Size badge
       let sizeEl = entry.placeholder.querySelector('.shv-video-size');
@@ -3653,18 +3701,9 @@
     entry.holdUntil = 0;
 
     if (state.probeObserver && entry.placeholder) { try { state.probeObserver.unobserve(entry.placeholder); } catch (_) {} }
-    if (entry.placeholder && entry.placeholder.isConnected) {
-      // Reset thumbnail styles before removing
-      entry.placeholder.style.setProperty('background-image', '', 'important');
-      entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
-      const poster = entry.placeholder.querySelector('.shv-poster');
-      if (poster) poster.style.display = '';
-      entry.placeholder.remove();
-    }
+    if (entry.placeholder && entry.placeholder.isConnected) entry.placeholder.remove();
     entry.placeholder = null;
-    entry._thumbShown = false;  // allow re-fetch on re-lock
     video.classList.remove('shv-suspended-video');
-    updateDynamicStyle();  // update placeholder z-index in case menu is open
 
     restoreVideoSources(entry);
     fetchVideoSize(entry); // v3.6.2: every video that is opened (tap or Unlock & Load All), never a locked one
@@ -3829,7 +3868,6 @@
     entry.placeholder = null;
     frame.classList.remove('shv-suspended-frame');
     frame.loading = 'eager';
-    updateDynamicStyle();  // update placeholder z-index in case menu is open
 
     if (entry.srcdocPresent) {
       if (entry.srcdoc !== null) frame.setAttribute('srcdoc', entry.srcdoc);
@@ -3856,13 +3894,11 @@
 
     entry.loaded = false;
     entry.released = true;
-    entry._thumbShown = false;  // allow re-fetch on re-lock
     frame.classList.add('shv-suspended-frame');
     insertPlaceholder(entry);
     frame.removeAttribute('srcdoc');
     if (frame.hasAttribute('src')) frame.removeAttribute('src');
     frame.loading = 'lazy';
-    updateDynamicStyle();  // update placeholder z-index in case menu is open
   }
 
   /* ======================================================================
@@ -3938,7 +3974,6 @@
     insertPlaceholder(entry);
     // v3.4.2: Update placeholder with preserved metadata (duration, size) immediately
     updatePlaceholderInfo(entry);
-    updateDynamicStyle();  // update placeholder z-index in case menu is open
     detachVideoSources(entry);
     return true;
   }
@@ -4093,9 +4128,9 @@
     // v3.6.7: Granular updates for trivial setting changes - avoid full applyAll() rebuild
     const TRIVIAL_KEYS = new Set([
       'showVideoIndex', 'showVideoInfo', 'invertedNeumorphic', 'showPoster',
-      'lang', 'skin', 'theme', 'scale', 'side', 'compact', 'videoProbe', 'thumbnailProbe', 'showThumbOnLockCard',
-      'shortcuts', 'blockPopups', 'lazyImages', 'asyncDecode', 'showPlaceholders',
-      'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin', 'themedScroll', 'accentOverride', 'shortcutMap', 'shortcutPrefix', 'showHelp', 'showFabStats'
+      'lang', 'skin', 'theme', 'scale', 'side', 'compact', 'videoProbe',
+      'shortcuts', 'blockPopups', 'lazyImages', 'asyncDecode',
+      'calmMotion', 'flatEffects', 'smartCards', 'autoReleaseMin', 'thumbnailProbe', 'themedScroll', 'accentOverride', 'shortcutMap', 'shortcutPrefix', 'showHelp', 'showFabStats'
     ]);
 
     if (TRIVIAL_KEYS.has(key)) {
@@ -4103,23 +4138,14 @@
       if (key === 'showPoster') {
         for (const entry of state.mediaEntries) {
           if (entry.placeholder && entry.placeholder.isConnected) {
-            // Reset thumbnail styles before removing
-            entry.placeholder.style.setProperty('background-image', '', 'important');
-            entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
-            const poster = entry.placeholder.querySelector('.shv-poster');
-            if (poster) poster.style.display = '';
             entry.placeholder.remove();
             entry.placeholder = null;
-            entry._thumbShown = false;  // allow re-fetch on re-create
             if (!entry.loaded) insertPlaceholder(entry);
           }
         }
-        updateDynamicStyle();  // update placeholder z-index in case menu is open
       } else if (key === 'showVideoIndex' || key === 'showVideoInfo' || key === 'invertedNeumorphic') {
         for (const entry of state.mediaEntries) {
           if (entry.placeholder && entry.placeholder.isConnected && entry.kind === 'video' && !entry.audio) {
-            // Reset thumbnail overlay when these settings change
-            entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
             if (key === 'showVideoIndex') {
               let indexBadge = entry.placeholder.querySelector('.shv-video-index');
               if (value && entry.videoIndex && !indexBadge) {
@@ -4137,41 +4163,26 @@
             }
           }
         }
+      } else if (key === 'calmMotion' || key === 'flatEffects') {
+        const rootEl = document.documentElement;   // v3.8.3: applied at once (was only applied by applyAll / after a reload)
+        if (rootEl && settings.enabled) {
+          rootEl.classList.toggle('shv-lite-effects', settings.calmMotion);
+          rootEl.classList.toggle('shv-flat', settings.flatEffects);
+        }
+      } else if (key === 'thumbnailProbe') {
+        for (const entry of state.mediaEntries) {   // v3.8.3: the new mode applies to the cards that are already there
+          if (entry.kind !== 'video' || entry.audio || !entry.placeholder || !entry.placeholder.isConnected) continue;
+          entry._thumbAsked = false;
+          entry._thumbAuto = false;
+          if (value === 'off') clearCardThumb(entry); else updatePlaceholderInfo(entry);
+        }
+        if (value !== 'auto' && thumbIO) { try { thumbIO.disconnect(); } catch (_) {} thumbIO = null; }
       } else if (key === 'lang' || key === 'skin' || key === 'accentOverride' || key === 'theme' || key === 'scale') {
         if (key === 'skin' || key === 'accentOverride') updateDynamicStyle();
         applyUITheme();
         renderAll();
       } else if (key === 'videoProbe') {
         refreshProbeMode();
-      } else if (key === 'thumbnailProbe') {
-        // Refresh placeholder thumbnails, Download tab, and Saved tab
-        updateDynamicStyle();
-        for (const entry of state.mediaEntries) {
-          if (entry.placeholder && entry.placeholder.isConnected && entry.kind === 'video' && !entry.audio) {
-            entry._thumbShown = false;  // allow re-fetch
-            updatePlaceholderInfo(entry);
-          }
-        }
-        if (dlActive()) refreshRows();
-        if (svActive()) paintSavedRows();
-      } else if (key === 'showThumbOnLockCard') {
-        // Live update: ON -> show cached thumbnails as background; OFF -> clear and show normal lock card
-        updateDynamicStyle();
-        for (const entry of state.mediaEntries) {
-          if (entry.placeholder && entry.placeholder.isConnected && entry.kind === 'video' && !entry.audio) {
-            entry._thumbShown = false;  // allow re-fetch
-            if (value) {
-              // ON: fetch and apply cached thumbnail
-              updatePlaceholderInfo(entry);
-            } else {
-              // OFF: clear thumbnail background, restore poster, reset overlay
-              entry.placeholder.style.setProperty('background-image', '', 'important');
-              entry.placeholder.style.removeProperty('--shv-thumb-overlay-opacity');
-              const poster = entry.placeholder.querySelector('.shv-poster');
-              if (poster) poster.style.display = '';
-            }
-          }
-        }
       } else if (key === 'smartCards') {
         if (value) optimizeRepeatedCards(document);
         else clearRepeatedCards();
@@ -4179,7 +4190,7 @@
         if (value) optimizeAllImages();
         else restoreAllImages();
       }
-      // For other trivial keys (side, compact, shortcuts, blockPopups, showPlaceholders, calmMotion, flatEffects, autoReleaseMin)
+      // For other trivial keys (side, compact, shortcuts, blockPopups, autoReleaseMin)
       // just refresh UI if panel is open
       if (state.ui) {
         applyUITheme();
@@ -4307,9 +4318,10 @@
     if (!root.querySelectorAll) return;
     const vids = root.querySelectorAll(settings.lockAudio ? 'video, audio' : 'video');
     prefetchGeometry(vids);
-    vids.forEach(deferVideo);
-    root.querySelectorAll('iframe').forEach(deferFrame);
-    root.querySelectorAll('source').forEach(handleSourceElement);
+    const guard = fn => node => { try { fn(node); } catch (err) { diagNote('lock', '', err); } };   // v3.8.3: one failing element never skips the rest
+    vids.forEach(guard(deferVideo));
+    root.querySelectorAll('iframe').forEach(guard(deferFrame));
+    root.querySelectorAll('source').forEach(guard(handleSourceElement));
   }
 
   function scanVisuals(root) {
@@ -4490,10 +4502,7 @@
     for (const [k, v] of Object.entries(settings)) {
       try { safeSettings[k] = JSON.parse(JSON.stringify(v)); } catch (_) { safeSettings[k] = String(v); }
     }
-    const safeThumbWhy = {};
-    for (const [k, v] of Object.entries(thumbWhy)) {
-      try { safeThumbWhy[k] = JSON.parse(JSON.stringify(v)); } catch (_) { safeThumbWhy[k] = String(v); }
-    }
+    const safeThumbWhy = thumbWhy.slice();   // v3.8.3: it is a list
     return JSON.stringify({
       version: VERSION,
       url: location.origin + location.pathname,
@@ -4737,12 +4746,10 @@
   const LOAD_ALL_STEP_TIMEOUT_MS = 10000;    // a video that shows no first frame in this time does not hold the queue back
   const LOAD_ALL_WARN_OVER = 20;
   const LOAD_ALL_HOLD_MS = 30000;     // v3.6.1: after Unlock & Load All the site cannot start playback for this long (or until the first tap on the page)
-  const THUMB_MAX_SIDE = 734;         // longest side of a stored thumbnail (matches lock card width for sharp display)
-  const THUMB_CARD_W = 734;
-  const THUMB_CARD_H = 413;           // exact lock card height
+  const THUMB_MAX_SIDE = 240;         // longest side of a stored thumbnail (the whole picture, never cropped)
   const THUMB_MAX = 150;
   const THUMB_VIDEO_BYTES = 1572864;         // v3.6.3: first bytes of a cross-origin video, used once to re-make an exportable thumbnail
-  const THUMB_JPEG_QUALITY = 0.85;    // higher quality for lock card background
+  const THUMB_JPEG_QUALITY = 0.72;
   const ROW_FLUSH_MS = 120;           // rows are repainted at most this often
   const ROW_POLL_MS = 1500;           // while the Download tab is open: pick up new videos / decoded frames
   const INFO_CONCURRENCY = 2;
@@ -4825,34 +4832,6 @@
     return canvas;
   }
 
-  /** v3.8.2: Smart crop to exact lock card aspect ratio (734:413) for maximum quality as background.
-   *  Scales to fill, then center-crops - no stretching, no letterboxing. Uses high-quality drawImage. */
-  function scaledCanvasCard(source, sw, sh) {
-    const cardAR = THUMB_CARD_W / THUMB_CARD_H;
-    const srcAR = sw / sh;
-    let sx = 0, sy = 0, sWidth = sw, sHeight = sh;
-
-    if (srcAR > cardAR) {
-      // Source wider than card - crop sides
-      sWidth = sh * cardAR;
-      sx = (sw - sWidth) / 2;
-    } else {
-      // Source taller than card - crop top/bottom
-      sHeight = sw / cardAR;
-      sy = (sh - sHeight) / 2;
-    }
-
-    const canvas = document.createElement('canvas');
-    canvas.width = THUMB_CARD_W;
-    canvas.height = THUMB_CARD_H;
-    const ctx = canvas.getContext('2d');
-    // High quality interpolation
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(source, sx, sy, sWidth, sHeight, 0, 0, THUMB_CARD_W, THUMB_CARD_H);
-    return canvas;
-  }
-
   /**
    * v3.6.3: 'blank' = (nearly) transparent or black, 'ok', 'unknown' = tainted canvas (pixels cannot be read).
    * A frame that is not painted yet (Firefox for Android hands out an empty surface) used to be saved as a black picture.
@@ -4889,11 +4868,12 @@
       const alphaThresh = 40;
       const meanThresh = isAndroid ? 40 : 26;     // limited range black is ~16, so mean ~40-50 for actual content
       const stdThresh = isAndroid ? 15 : 10;
-      const darkRatioThresh = isAndroid ? 0.25 : 0.15;
       if (alpha / pxCount < alphaThresh) return 'blank';
       if (mean < meanThresh && std < stdThresh) return 'blank';
       if (mean > 245 && std < 4) return 'blank';
-      if (darkRatio > darkRatioThresh) return 'blank'; // small black region detector
+      // v3.8.3: only a NEARLY fully black frame counts here. The old 15% / 25% rule rejected every dark scene, letterboxed video and
+      // dark poster (and verifyStoredThumbs then purged the stored ones).
+      if (darkRatio > 0.92) return 'blank';
       return 'ok';
     } catch (_) { return 'unknown'; }
   }
@@ -5106,6 +5086,7 @@
     while (thumbCache.size > THUMB_MAX) thumbCache.delete(thumbCache.keys().next().value);
     if (url) { idbSaveThumb(key, url, kind, remote); savedNoteThumb(key, url, remote); if (!remote) markThumbChecked(key); }
     queueRowUpdate();
+    if (url && !remote) paintCardThumbs(key, url);
   }
 
   /**
@@ -5133,11 +5114,8 @@
       return true;
     }
     try {
-      // For frames: save TWO versions
-      // 1. Original aspect ratio (scaledCanvas) for Download tab
-      // 2. Card-cropped 734:413 (scaledCanvasCard) for lock card background
-      const canvasOrig = scaledCanvas(source, sw, sh);
-      const cState = canvasState(canvasOrig);
+      const canvas = scaledCanvas(source, sw, sh);
+      const cState = canvasState(canvas);
       if (cState === 'blank') {
         // v3.6.7 fix: on Android, hardware-decoded frames often appear blank on canvas even when video is playing.
         // Don't reject immediately - queue for rescue (blob route) which fetches readable bytes via GM.
@@ -5150,24 +5128,10 @@
         return false;
       }
       let url = '';
-      try { url = canvasOrig.toDataURL('image/jpeg', THUMB_JPEG_QUALITY); } catch (_) { url = ''; }
+      try { url = canvas.toDataURL('image/jpeg', THUMB_JPEG_QUALITY); } catch (_) { url = ''; }
       if (url && !/^data:image\//.test(url)) url = '';
       const early = kind === 'frame' && !(pos >= 1);        // a frame from the first second is replaced by a later one (the opening is often black)
-      if (url) {
-        thumbStats.captured++;
-        // Save original aspect ratio for Download tab
-        commitThumb(key, url, canvasOrig, kind, false, early);
-        // Also save card-cropped version for lock card background (frames only)
-        if (kind === 'frame' && settings.showThumbOnLockCard) {
-          const canvasCard = scaledCanvasCard(source, sw, sh);
-          const urlCard = canvasCard.toDataURL('image/jpeg', THUMB_JPEG_QUALITY);
-          if (urlCard && /^data:image\//.test(urlCard)) {
-            // Store card version with special key suffix
-            idbSaveThumb(key + '_card', urlCard, kind, false);
-          }
-        }
-        return true;
-      }
+      if (url) { thumbStats.captured++; commitThumb(key, url, canvas, kind, false, early); return true; }
       thumbStats.tainted++;
       if (kind === 'poster' && origin && !(old && old.url)) commitThumb(key, origin, null, 'poster', true);
       // v3.6.7 fix: on Android, also queue rescue for tainted frames so they can be persisted via manager
@@ -5182,7 +5146,7 @@
 
   const rescueTried = new Set();
   const rescueQueue = [];
-  const RESCUE_CAP = 80;               // pictures per page load
+  const RESCUE_CAP = 40;               // pictures per page load
   let rescueCount = 0;
   let rescueBusy = false;
 
@@ -5302,8 +5266,8 @@
         video.muted = true;
         video.defaultMuted = true;
         video.playsInline = true;
-        // v3.6.7: use preload='metadata' on Android to avoid downloading full video
-        video.preload = IS_ANDROID ? 'metadata' : 'auto';
+        // v3.8.3: preload='metadata' everywhere (desktop used 'auto' and could read a large part of the file)
+        video.preload = 'metadata';
         const grab = () => {
           if (done || !(video.videoWidth > 0)) return false;
           let c = null;
@@ -5365,14 +5329,14 @@
       if (!canvas && GM_FN.request && !gmHostBlocked(job.origin)) { try { canvas = await blobImageToCanvas(await gmGetBlob(job.origin, 0)); } catch (e) { why.push('manager: ' + errCode(e)); } }
     } else {
       // v3.6.7 fix: three-stage fallback for frame rescue (matching live preview: cors -> blob -> plain)
-      // 1. CORS video (crossOrigin=anonymous) - works when host allows it
-      try { canvas = await videoToCanvas(job.origin, { cors: true, timeout: 10000 }); } catch (e) { why.push('cors: ' + errCode(e)); }
+      // 1. CORS video (crossOrigin=anonymous) - works when host allows it (v3.8.3: skipped for the automatic lock-card lookup, blob only)
+      if (!job.blobOnly) { try { canvas = await videoToCanvas(job.origin, { cors: true, timeout: 10000 }); } catch (e) { why.push('cors: ' + errCode(e)); } }
       // 2. GM blob video - works cross-origin via Tampermonkey
       if (!canvas && GM_FN.request && !gmHostBlocked(job.origin)) {
         try { canvas = await blobVideoToCanvas(await gmGetBlob(job.origin, THUMB_VIDEO_BYTES), job.origin); } catch (e) { why.push('manager: ' + errCode(e)); }
       }
       // 3. Plain video (no CORS) - last resort, canvas will be tainted but live preview can still show it
-      if (!canvas) {
+      if (!canvas && !job.blobOnly) {
         try { canvas = await videoToCanvas(job.origin, { cors: false, timeout: 10000 }); } catch (e) { why.push('plain: ' + errCode(e)); }
       }
     }
@@ -5405,8 +5369,9 @@
     });
   }
 
-  function queueRescue(key, kind, origin, fallback) {
+  function queueRescue(key, kind, origin, fallback, blobOnly) {
     if (!key || !origin || !/^https?:/i.test(origin)) return;
+    if (blobOnly && !GM_FN.request) return;
     if (kind === 'poster' && thumbsBlocked()) { if (!thumbCache.has(key)) commitThumb(key, origin, null, 'poster', true); return; }
     // v3.6.7 fix: allow frame rescues on Android even when thumbsBlocked() - the GM blob route
     // can fetch readable bytes cross-origin and persist to savedThumbs (IndexedDB), surviving refresh.
@@ -5416,7 +5381,7 @@
     if (rescueTried.has(tag) || rescueCount >= RESCUE_CAP) return;
     rescueTried.add(tag);
     rescueCount++;
-    rescueQueue.push({ key, kind, origin, fallback: fallback || '' });
+    rescueQueue.push({ key, kind, origin, fallback: fallback || '', blobOnly: !!blobOnly });
     pumpRescue();
   }
 
@@ -5869,7 +5834,11 @@
           headers: refererHeader(url),
           responseType: 'blob',
           onreadystatechange: () => { got = true; arm(); },
-          onprogress: () => { got = true; arm(); },
+          onprogress: p => {
+            got = true; arm();
+            // v3.8.3: the memory route has a hard limit even when the size was unknown
+            if (p && p.loaded > BLOB_MAX) { try { if (handle && handle.abort) handle.abort(); } catch (_) {} done({ ok: false, err: 'too big for the memory fallback' }); }
+          },
           onload: r => {
             const blob = r.response;
             if (r.status < 200 || r.status >= 300) { done({ ok: false, err: 'HTTP ' + r.status }); return; }
@@ -5898,7 +5867,22 @@
     try {
       const res = await NATIVE.fetch(url, { mode: 'cors', credentials: 'omit' });
       if (!res.ok) return { ok: false, err: 'page fetch: HTTP ' + res.status };
-      const blob = await res.blob();
+      let blob;
+      const declared = parseInt(res.headers.get('content-length') || '0', 10);
+      if (declared > BLOB_MAX) { try { res.body && res.body.cancel(); } catch (_) {} return { ok: false, err: 'too big for the memory fallback (' + formatSize(declared) + ')' }; }
+      if (res.body && res.body.getReader) {   // v3.8.3: read with a hard memory limit
+        const reader = res.body.getReader();
+        const chunks = [];
+        let got = 0;
+        for (;;) {
+          const part = await reader.read();
+          if (part.done) break;
+          got += part.value.length;
+          if (got > BLOB_MAX) { try { reader.cancel(); } catch (_) {} return { ok: false, err: 'too big for the memory fallback' }; }
+          chunks.push(part.value);
+        }
+        blob = new Blob(chunks, { type: res.headers.get('content-type') || '' });
+      } else blob = await res.blob();
       if (!blob.size) return { ok: false, err: 'page fetch: empty answer' };
       if (/^text\/|json|html/i.test(blob.type || '')) return { ok: false, err: 'page fetch: not a video (' + blob.type + ')' };
       const href = URL.createObjectURL(blob);
@@ -5931,10 +5915,24 @@
     const name = fileNameOf(job.url);
     const notes = [];
     const started = via => { dlLogAdd(name, via, true, ''); return { ok: true, name, via }; };
-    if (job.mode === 'tab') { dlQ.tabLinks.push(job.url); dlLogAdd(name, 'tab', false, 'no Tampermonkey download'); return { ok: false, name, err: 'no Tampermonkey download (link copied)' }; }
+    if (job.mode === 'tab') { dlQ.tabLinks.push(job.url); dlLogAdd(name, 'tab', false, 'no Tampermonkey download'); return { ok: false, name, err: 'no Tampermonkey download (link listed below)' }; }
     if (job.mode === 'native') { await nativeClick(job.url); return started('link'); }
 
-    const size = (dlInfo.get(job.key) && dlInfo.get(job.key).size) || (selection.get(job.key) && selection.get(job.key).s) || (saved.get(job.key) && saved.get(job.key).s) || 0;
+    let size = (dlInfo.get(job.key) && dlInfo.get(job.key).size) || (selection.get(job.key) && selection.get(job.key).s) || (saved.get(job.key) && saved.get(job.key).s) || 0;
+    if (!(size > 0)) {   // v3.8.3: an unknown size is looked up first (a HEAD, no body), so the memory limit can be applied
+      try { const hi = await headInfo(job.url); if (hi && hi.size > 0) size = hi.size; } catch (_) {}
+    }
+    const streamOk = !!GM_FN.download && gmMode() !== 'disabled';
+    const memoryOk = size > 0 && size <= BLOB_MAX;
+    const stream = async () => {
+      setStatus('stDlGmStart', { i: dlQ.done + dlQ.failed.length + 1, n: dlQ.total, name });
+      let last = await gmDownloadStage(job.url, name, true, true);
+      if (!last.ok && !last.silent) last = await gmDownloadStage(job.url, name, false, true);
+      if (last.ok) { if (last.running) setStatus('stDlGmRunning', { name }); return started('tm'); }
+      notes.push('Tampermonkey downloader: ' + last.err);
+      return null;
+    };
+    if (streamOk && !memoryOk) { const r = await stream(); if (r) return r; }   // big or unknown size: stream to disk first
     if (GM_FN.request) {
       setStatus('stDlBlob', { name });
       const second = await gmBlobStage(job.url, name, size);
@@ -5946,14 +5944,7 @@
     const third = await fetchBlobStage(job.url, name, size);
     if (third.ok) return started('page-fetch');
     notes.push(third.err);
-
-    if (GM_FN.download && gmMode() !== 'disabled') {
-      setStatus('stDlGmStart', { i: dlQ.done + dlQ.failed.length + 1, n: dlQ.total, name });
-      let last = await gmDownloadStage(job.url, name, true, true);
-      if (!last.ok && !last.silent) last = await gmDownloadStage(job.url, name, false, true);
-      if (last.ok) { if (last.running) setStatus('stDlGmRunning', { name }); return started('tm'); }
-      notes.push('Tampermonkey downloader: ' + last.err);
-    }
+    if (streamOk && memoryOk) { const r = await stream(); if (r) return r; }
     const err = notes.join(' | ');
     dlLogAdd(name, 'failed', false, err);
     return { ok: false, name, err };
@@ -5971,7 +5962,7 @@
     const via = Object.keys(dlQ.via).length ? ' (' + Object.keys(dlQ.via).map(k => t(viaKeys[k] || 'viaLink') + ' ' + dlQ.via[k]).join(', ') + ')' : '';
     if (failed.length) {
       const links = failed.map(item => item.job.url);
-      copyText(links.join('\n')).catch(() => {});
+      try { showManualCopy(links.join('\n')); } catch (_) {}   // v3.8.3: listed in the box, the clipboard is not touched
       if (dlQ.tabLinks.length) openInTab(dlQ.tabLinks[0]);
       dlReport(failed.slice(0, 4).map(item => item.name + ' - ' + item.err).join('\n') + (failed.length > 4 ? '\n+' + (failed.length - 4) : ''));
       setStatus('stDlSentFailed', { n: done, f: failed.length, m: skipped, v: via }, true);
@@ -6000,7 +5991,7 @@
   /**
    * v3.6.3: straight into the queue - no confirmation, one video or many. Several manager downloads run at once
    * (DL_CONCURRENCY); anything added while a batch is running joins that batch. Every video ends as started or failed:
-   * failures are listed, their links copied, and "Retry failed" runs them again.
+   * failures are listed, their links shown in the box, and "Retry failed" runs them again.
    */
   function downloadRecs(recs) {
     const jobs = [];
@@ -6054,28 +6045,29 @@
   const SAVED_LOCK_TTL = 500;       // ms after which a stale lock is ignored
 
   /** Try to acquire a localStorage mutex; returns true on success. */
+  const TAB_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
   function savedTryLock() {
     const now = Date.now();
     try {
       const raw = localStorage.getItem(SAVED_LOCK_KEY);
       if (raw) {
         const lock = JSON.parse(raw);
-        if (now - lock.ts < SAVED_LOCK_TTL) return false; // active lock
+        if (lock && lock.tab !== TAB_ID && now - lock.ts < SAVED_LOCK_TTL) return false; // another tab holds it
       }
-      localStorage.setItem(SAVED_LOCK_KEY, JSON.stringify({ ts: now, tab: Math.random().toString(36).slice(2) }));
-      // Verify we still hold it (another tab might have raced)
-      const check = localStorage.getItem(SAVED_LOCK_KEY);
-      return check && JSON.parse(check).ts === now;
+      localStorage.setItem(SAVED_LOCK_KEY, JSON.stringify({ ts: now, tab: TAB_ID }));
+      // Verify we still hold it (another tab might have raced): the owner id, not the clock, decides
+      const check = JSON.parse(localStorage.getItem(SAVED_LOCK_KEY) || 'null');
+      return !!(check && check.tab === TAB_ID);
     } catch (_) { return true; } // on error, proceed optimistically
   }
 
-  /** Release the mutex if we still own it. */
+  /** Release the mutex only if this tab owns it. */
   function savedUnlock() {
     try {
       const raw = localStorage.getItem(SAVED_LOCK_KEY);
       if (raw) {
         const lock = JSON.parse(raw);
-        if (Date.now() - lock.ts < SAVED_LOCK_TTL) localStorage.removeItem(SAVED_LOCK_KEY);
+        if (lock && lock.tab === TAB_ID) localStorage.removeItem(SAVED_LOCK_KEY);
       }
     } catch (_) {}
   }
@@ -6322,8 +6314,8 @@
     }
 
     // v3.8.2: show cached thumbnail from IndexedDB in Saved tab if thumbnailProbe is not 'off'
-    if (settings.thumbnailProbe !== 'off' && !cached && !live && item.k && !ref._dbThumbRequested) {
-      ref._dbThumbRequested = true;  // prevent duplicate calls
+    if (settings.thumbnailProbe !== 'off' && !cached && !live && item.k && !ref.dbAsked) {
+      ref.dbAsked = true;
       getThumbFromDB(item.k).then(t => {
         if (t && t.url && ref.thumb && ref.thumb.isConnected && !ref.thumb.querySelector('img, canvas')) {
           ref.thumb.textContent = '';
@@ -6335,7 +6327,7 @@
           ref.thumb.append(img);
           ref.thumb.classList.add('has');
         }
-      }).catch(() => {});  // silent fail
+      });
     }
 
     const known = dlInfo.get(item.k);
@@ -6427,7 +6419,7 @@
 
   /** Sizes / durations / pictures that a saved video still lacks are looked up one at a time while the list is open. */
   function savedProbeNext() {
-    if (savedProbeBusy || document.hidden || !svActive()) return;
+    if (savedProbeBusy || document.hidden || !svActive() || probeMode() !== 'auto') return;   // v3.8.3: honors the lookup mode
     const item = savedList().find(i => !(i.d > 0 && i.s > 0) && !savedInfoTried.has(i.k) && linkInfo(i.u).ok);
     if (!item) return;
     savedInfoTried.add(item.k);
@@ -6605,7 +6597,7 @@
 
   /** Every poll tick of the open Download tab: videos with missing size / duration are looked up by themselves. */
   function autoRowInfo() {
-    if (dlInfoBusy || document.hidden) return;
+    if (dlInfoBusy || document.hidden || probeMode() !== 'auto') return;   // v3.8.3: honors the Size & duration lookup mode
     const recs = missingInfoRecs();
     if (!recs.length) return;
     dlInfoBusy = true;
@@ -6624,7 +6616,7 @@
 
   /**
    * Unlock one video WITHOUT starting it: the normal activation path with playNow = false, the source restored
-   * with preload=auto (the browser buffers it), and playback held (see holdBlocksPlay) so nothing the site does
+   * with preload=metadata (header + first frame, then the browser suspends the download), and playback held (see holdBlocksPlay) so nothing the site does
    * afterwards can start it either. The hold ends at the first tap on the page, or after LOAD_ALL_HOLD_MS.
    */
   function unlockEntry(entry) {
@@ -6757,8 +6749,8 @@
     }
 
     // v3.8.2: show cached thumbnail from IndexedDB in Download tab if thumbnailProbe is not 'off'
-    if (settings.thumbnailProbe !== 'off' && !cached && !live && rec.key && !ref._dbThumbRequested) {
-      ref._dbThumbRequested = true;  // prevent duplicate calls
+    if (settings.thumbnailProbe !== 'off' && !cached && !live && rec.key && !ref.dbAsked) {
+      ref.dbAsked = true;
       getThumbFromDB(rec.key).then(t => {
         if (t && t.url && ref.thumb && ref.thumb.isConnected && !ref.thumb.querySelector('img, canvas')) {
           ref.thumb.textContent = '';
@@ -6770,7 +6762,7 @@
           ref.thumb.append(img);
           ref.thumb.classList.add('has');
         }
-      }).catch(() => {});  // silent fail
+      });
     }
 
     const known = dlInfo.get(rec.key);
@@ -7777,7 +7769,6 @@
       checkRow('showVideoInfo', t('showVideoInfo'), t('showVideoInfoD'), dim()),
       segment(t('probeMode'), settings.videoProbe, [['off', t('probeOff')], ['cache', t('probeCache')], ['auto', t('probeAuto')]], v => setOpt('videoProbe', v)),
       h('div', { class: 'note', text: t('probeModeD') }),
-      checkRow('showThumbOnLockCard', t('showThumbOnLockCard'), t('showThumbOnLockCardD'), dim()),
       segment(t('thumbProbeMode'), settings.thumbnailProbe, [['off', t('thumbProbeOff')], ['cache', t('thumbProbeCache')], ['auto', t('thumbProbeAuto')]], v => setOpt('thumbnailProbe', v)),
       h('div', { class: 'note', text: t('thumbProbeModeD') }))));
     return f;
@@ -8150,7 +8141,6 @@
     ui.sheet.classList.toggle('on', state.open);
     ui.scrim.classList.toggle('on', state.open);
     ui.fab.classList.toggle('open', state.open);
-    updateDynamicStyle();  // update placeholder z-index for scrim
     if (state.open) renderAll();
     else {
       liveReleaseAll();
@@ -8803,18 +8793,6 @@
       else if (mediaQuery.addListener) mediaQuery.addListener(onThemeChange);
     } catch (_) {}
 
-  }
-
-  if (window.__SHV_TEST__) {
-    Object.assign(window.__SHV_TEST__, {
-      state, settings, T, DEFAULTS, applyAll, setOpt, getUI: () => state.ui, diagnosticsText, switchTab, uiState, resetUiState, isSecOpen, SC_ACTIONS, scState, scCheck, scAssign, scToggleOn, scResolve, scRebuild, scResetOne, scRestoreAll, comboNormalize, comboValid, comboFromEvent, comboLabel, sanitizeShortcutMap, sanitize, savings, prefetchGeometry, selfCheck, openTab, toggleSheet, savedApply: applyImportedText, getSc: () => ({ index: scIndex, clashes: scClashes, ask: scAsk }), setScAsk: v => { scAsk = v; }, VIDEO_PRESETS, currentPreset, applyPreset, themeCode, applyThemeCode,
-      videoStates, activateVideo, releaseInactiveNow, hashKey, videoKeyUrl, isLockedMedia,
-      selection, downloadRows, linkInfo, copyRecs, downloadRecs, loadAllVideos, SKINS, registerSkin, scopeCss, skinCss, currentSkin, pageVars, resolvedTheme,
-      thumbCache, dlInfo, fetchRowInfo, holdBlocksPlay, releaseVideoEntry, lockedVideoEntries, idbGetThumbs, idbGetVideoMetaMany, updatePlaceholderInfo, probeSession, missingInfoRecs, refreshRows, saveVideoCache, GM_FN, fileNameOf, storeThumb, probeVideo, headInfo, runDownloadJob, verifyStoredThumbs, liveThumbs, liveDead, wantLive, thumbsBlocked, captureAny, thumbWhy, dlQ, retryFailed, pruneSelection, canvasState, queueRescue, hydrateRows, saved, savedSel, savedThumbs, saveRec, toggleSaved, unsaveKey, savedList, idbSaveThumb, lsThumbs, lsSavedThumbs, dlLog, thumbStats, openSaved, buildSaved, buildDownload, renderAll, selectionTotals, infoEligible, autoRowInfo, diagLog,
-      // Internal test functions
-      testSanitize: (input) => sanitize(input, { ...DEFAULTS }),
-      testIsUsableURL: (raw) => isUsableURL(raw)
-    });
   }
 
   if (document.documentElement) {

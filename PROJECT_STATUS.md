@@ -1,8 +1,8 @@
 # Project Status — Shahvani Ultra Lite
 
-**Last Updated**: 2026-12-04  
-**Current Version**: 3.8.2 (thumbnail cache lookup: optional display of cached thumbnails from IndexedDB in Download tab, Saved tab, and lock cards — off by default)  
-**Git Commit**: Working tree has v3.8.2 integrated, uncommited  
+**Last Updated**: 2026-12-06  
+**Current Version**: 3.8.3 (auto thumbnail probe: Range requests + canvas decode for locked videos, no full download)  
+**Git Commit**: Working tree has v3.8.3 integrated, uncommitted  
 **GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, pushed 2026-12-01)
 
 ---
@@ -11,7 +11,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.8.2 | 2026-12-04 | **Current** | Thumbnail cache lookup: new `thumbnailProbe` setting (off/cache/auto). Cache-only mode shows stored thumbnails in Download tab, Saved tab, and lock card placeholders. Off by default. UI in Look → Video Metadata. Adds `getThumbFromDB()` helper. |
+| 3.8.3 | 2026-12-06 | **Current** | Auto thumbnail probe for locked videos: mirrors videoProbe infrastructure. IntersectionObserver watches cards in view, fetches head (24KB) + tail (16KB) via Range, extracts first frame to canvas, stores as JPEG. Thumbnails appear on lock cards, Download tab, Saved tab. **User-selectable**: `thumbnailProbe` (off/cache/auto) + `showThumbOnLockCard` toggle. All v3.8.2 fixes retained. |
+| 3.8.2 | 2026-12-04 | Archived | Thumbnail cache lookup: new `thumbnailProbe` setting (off/cache/auto). Cache-only mode shows stored thumbnails in Download tab, Saved tab, and lock card placeholders. Off by default. UI in Look → Video Metadata. Adds `getThumbFromDB()` helper. |
 | 3.8.1 | 2026-12-04 | Archived | Menu polish: removed Expand/Collapse strip, removed key badges from buttons (tooltips only), Quick Actions one column all matching Pause All size (Pause All, Release, Unlock & Load All Videos, Reload), removed Show key hints setting; layout audit passes |
 | 3.8.0 | 2026-12-04 | Archived | Menu memory (sections, tab, scroll), fully customizable keyboard shortcuts (swap/replace conflicts), new SVG logo/icons per theme, redesigned Overview, merged Page & Frames tab, video presets, themed scrollbars, performance (reads before writes, lazy menu build), accessibility |
 | 3.7.3 | 2026-12-01 | Archived | Fix: garbled text/icons on some Android phones — 100% ASCII source, all Persian/icons as `\uXXXX` escapes, survives any encoding (UTF-8, windows-1252, windows-1256) |
@@ -51,7 +52,7 @@
 ## File Inventory
 
 ### Source
-- `src/shahvani-ultra-lite.user.js` — **v3.8.2** (~453KB)
+- `src/shahvani-ultra-lite.user.js` — **v3.8.3** (~465KB)
 
 ### Version Archives (`versions/`)
 | File | Size | Date |
@@ -106,6 +107,7 @@
 | v3.8.0 | complete | ✅ SHA256: 79C1E4B8C8FE5C80E34C5C2C97FD4243EDC19761779EA2E707388421B493A218 |
 | v3.8.1 | complete | ✅ SHA256: 6D22309A8889AF061EF52974CA2743C3CACD1A1B4337E1E3284C9B11D85D6825 |
 | v3.8.2 | complete | ✅ SHA256: 55AF9E04061040F65263E21B32B438BA99041FE31239E3D1AB182F7E1D0B9CF9 |
+| v3.8.3 | complete | ✅ |
 
 ### Documentation (`docs/`)
 | File | Status |

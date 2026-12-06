@@ -1,7 +1,7 @@
 {
   "name": "shahvani-ultra-lite",
-  "version": "3.8.2",
-  "description": "Shahvani Ultra Lite: tap-to-load media, bilingual EN/FA, IndexedDB storage, theme colors, Download tab (select, copy links, Firefox / Tampermonkey download, shahvani.com + up.shahvani.com), video resume, video metadata cache, auto size/duration lookup, selection totals, download failure diagnostics. Locked videos download nothing unless probe is Auto (then only first few KB of a card in view).",
+  "version": "3.8.3",
+  "description": "Shahvani Ultra Lite 3.8.3: auto thumbnail probe for locked videos (Range requests + canvas decode, no full download). Mirrors videoProbe infrastructure: IntersectionObserver watches cards in view, fetches head+tail bytes, extracts first frame. Thumbnails appear on lock cards, Download tab, and Saved tab. User-selectable thumbnailProbe (off/cache/auto) and showThumbOnLockCard toggle. All v3.8.2 fixes retained.",
   "main": "src/shahvani-ultra-lite.user.js",
   "directories": {
     "test": "tests"

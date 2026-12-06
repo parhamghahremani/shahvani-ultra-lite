@@ -1,5 +1,33 @@
 # Shahvani Ultra Lite — Changelog
 
+## 3.8.3 — Auto Thumbnail Probe (locked videos)
+
+### Added
+- **Auto thumbnail probe** (`thumbnailProbe: 'auto'`) — mirrors the `videoProbe` infrastructure for automatic first-frame extraction from locked videos without downloading the full file.
+  - IntersectionObserver watches lock cards in viewport (200px margin).
+  - Range requests: HEAD + first 24 KB (ftyp/moov) + moov tail 16 KB (when moov behind mdat).
+  - Combined blob decoded via `blobVideoToCanvas()` → first frame → JPEG data URL (quality 0.85).
+  - Stored in IndexedDB `thumbnails` (30-day TTL) + `savedThumbs` (permanent) — dual versions: original aspect ratio + `_card` crop (734×413).
+  - Concurrency: 2 simultaneous, session max 80 per page load.
+  - Deduplication per video URL per page session.
+- **User-selectable settings**:
+  - `thumbnailProbe` segment: ['off', 'cache', 'auto'] — user chooses mode.
+  - `showThumbOnLockCard` checkbox: toggle cached thumbnail display on lock cards.
+- **Diagnostics**: `thumbProbe` section in `diagnosticsText()` with mode, requests, bytesRead.
+- **UI in Look tab**: Shows selectable controls for both settings.
+
+### Fixed
+- **Race condition**: Cards already in viewport at observer creation now get synchronous viewport check and are queued immediately.
+- **Cache state reset**: When switching from `thumbnailProbe: 'off'` to `'cache'` or `'auto'`, all entry cache states are reset so lookups re-run (v3.8.2 bug: cached `thumbCacheState=2` from 'off' mode prevented re-lookup).
+- **Firefox split-view**: Added `window.addEventListener('focus', thumbProbePump)` because `document.hidden` incorrectly returns `true` in split-view.
+
+### Changed
+- `refreshProbeMode()` extended to fully handle thumbnail probe mode transitions (off/cache/auto).
+- `commitVideoDefer()` now calls `startThumbCacheLookup()` alongside `startCacheLookup()`.
+
+### Retained
+- All v3.8.2 bug fixes and features (menu z-index, thumbnail display on refresh, video locking, cached page activation).
+
 ## 3.8.1 — Menu polish
 
 ### Changed
