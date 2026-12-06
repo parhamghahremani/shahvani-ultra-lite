@@ -1,8 +1,8 @@
 # Project Status — Shahvani Ultra Lite
 
-**Last Updated**: 2026-12-06  
+**Last Updated**: 2026-12-07  
 **Current Version**: 3.8.3 (auto thumbnail probe: Range requests + canvas decode for locked videos, no full download)  
-**Git Commit**: Working tree has v3.8.3 integrated, uncommitted  
+**Git Commit**: `69540d1` — v3.8.3 committed & tagged  
 **GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, pushed 2026-12-01)
 
 ---
