@@ -2,9 +2,10 @@
 
 **Last Updated**: 2026-12-08  
 **Current Version**: 3.8.5.1 (Android thumbnail fix v2: HEAD 403 fix via GET+Range, key-frame blob for element fallback, lock card thumbnail retry, download tab immediate cache hydrate, IndexedDB persistence fix)  
-**Git Commit**: Working tree has v3.8.5.1 integrated, uncommitted  
-**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, not yet pushed for v3.8.5.1)  
-**Git Bundle**: `backups/git-bundles/v3.8.5.1.bundle` to be created
+**Git Commit**: `bdd3fc6` — "v3.8.5.1: Android thumbnail fix v2 - HEAD 403 fix via GET+Range, key-frame blob for element fallback, lock card thumbnail retry, download tab immediate cache hydrate, IndexedDB persistence fix"  
+**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, **pushed v3.8.5.1**)  
+**Git Bundle**: `backups/git-bundles/v3.8.5.1.bundle` ✅ Verified  
+**Tag**: `v3.8.5.1` (points to bdd3fc6)
 
 ---
 
@@ -268,3 +269,30 @@ Changes not staged for commit:
 - Fallback order fixed: element fallback (blob rebuild + videoToCanvas) runs FIRST on no WebCodecs
 - Soft blank detection: mean < 8 on mobile, no darkRatio rejection
 - Blob rebuild always works (ftyp + moov + first MB mdat)
+
+---
+
+## v3.8.5.1 Release Status (2026-12-08)
+
+**All steps complete:**
+
+1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check v3.8.5.1)
+2. ✅ Version bumped: meta-block, VERSION constant, package.json (3.8.5.1), README.md (3.8.5.1)
+3. ✅ Archive: `versions/v3.8.5.1.user.js` created
+4. ✅ CHANGELOG.md updated with Android thumbnail fix v2 details
+5. ✅ Release ZIP: `backups/releases/v3.8.5.1.user.js.zip` (SHA256: 4598330CC04968CA5C3A59D1ED8367F67F1DBACC88F1DA5E1D25EFCB174BFA72)
+6. ✅ Git bundle: `backups/git-bundles/v3.8.5.1.bundle` created and verified
+7. ✅ BACKUP_MANIFEST.md updated
+8. ✅ PROJECT_STATUS.md updated
+9. ✅ `git commit -am "v3.8.5.1: Android thumbnail fix v2..." && git tag v3.8.5.1` (commit bdd3fc6)
+10. ✅ Push to GitHub (completed 2026-12-08)
+
+**v3.8.5.1 PUSHED TO GITHUB** — Awaiting manual test on Android Firefox + Tampermonkey for final approval.
+
+**Key v3.8.5.1 fixes (Android):**
+- HEAD 403 fix improved: `gmHead` uses GET with `Range: bytes=0-0` instead of HEAD
+- Key-frame element fallback: `taViaElement` reads first key frame from moov index
+- Lock card thumbnail retry: `cardThumbLookup` removed `_thumbAsked` blocking
+- Download tab immediate cache hydrate: `rowAutoWatch` checks IndexedDB on render
+- `cardAutoWatch`: immediate cache check when in view
+- IndexedDB persistence fix: improved error handling and localStorage fallback
