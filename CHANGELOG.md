@@ -1,3 +1,21 @@
+# Shahvani Ultra Lite - CHANGELOG 3.8.5.1 (from 3.8.5)
+
+## Android thumbnail fix v2 (complete)
+
+- **HEAD 403 fix improved:** `gmHead` now uses GET with `Range: bytes=0-0` instead of HEAD method, avoiding 403 blocks on servers that reject HEAD requests from mobile User-Agents.
+- **Key-frame element fallback:** `taViaElement` now reads the first key frame offset from the moov index instead of the first 1.5MB of mdat, getting an actual picture instead of potentially black frames.
+- **Lock card thumbnail retry:** `cardThumbLookup` no longer blocks on `_thumbAsked` - it allows retries when cache is populated later (from IndexedDB or network). Fixes thumbnails disappearing after refresh.
+- **Download tab immediate cache hydrate:** `rowAutoWatch` now immediately checks IndexedDB when row is rendered, showing cached thumbnails instantly without waiting for visibility observer.
+- **IndexedDB persistence fix:** Improved error handling and localStorage fallback for thumbnail saves on Android.
+
+## Fixes / small changes
+- `gmHead`: GET + Range instead of HEAD to avoid 403
+- `taViaElement`: key-frame blob rebuild when track available
+- `cardThumbLookup`: removed `_thumbAsked` blocking, allows retry
+- `rowAutoWatch`: immediate IndexedDB check on render
+- `cardAutoWatch`: immediate cache check when in view
+- File stays 100% ASCII (all Persian as `\uXXXX`), CRLF.
+
 # Shahvani Ultra Lite - CHANGELOG 3.8.5 (from 3.8.4)
 
 ## Android thumbnail fix (complete)

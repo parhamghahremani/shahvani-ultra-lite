@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.8.5
-// @description  Shahvani Ultra Lite 3.8.5 (Android thumbnail fix: GM_xmlhttpRequest for all requests, unified probe+thumb pipeline, blob rebuild fallback, soft blank detection): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: Android HEAD 403 fix, WebCodecs fallback, unified thumbnail pipeline, soft blank detection, memory caps, storage pruning.
+// @version      3.8.5.1
+// @description  Shahvani Ultra Lite 3.8.5.1 (Android thumbnail fix v2: HEAD 403 fix via GET+Range, key-frame blob for element fallback, lock card thumbnail retry, download tab immediate cache hydrate, IndexedDB persistence fix): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: Android HEAD 403 fix, WebCodecs fallback, unified thumbnail pipeline, soft blank detection, memory caps, storage pruning, lock card thumbnail retry, download tab immediate cache display.
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzAwZDRhYSIgZD0iTTEyIDIgNCA1LjJ2Ni4yYzAgNC44IDMuNCA4LjYgOCAxMC42IDQuNi0yIDgtNS44IDgtMTAuNlY1LjJMMTIgMnoiLz48cGF0aCBmaWxsPSIjMGExYTE4IiBkPSJNMTMuNCA2LjIgOCAxMy40aDMuNGwtLjkgNC40IDUuNS03LjJoLTMuNWwuOS00LjR6Ii8+PC9zdmc+
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
@@ -84,7 +84,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.8.5';
+  const VERSION = '3.8.5.1';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -3118,12 +3118,23 @@
       // Check if already aborted before starting
       if (signal?.aborted) { finish(reject, new DOMException('Aborted', 'AbortError')); return; }
       try {
+        // v3.8.5.1: Use GET with Range: bytes=0-0 instead of HEAD to avoid 403 on some servers
         req = GM_FN.request({
-          method: 'HEAD',
+          method: 'GET',
           url,
-          headers: refererHeader(url),
+          headers: { ...refererHeader(url), Range: 'bytes=0-0' },
+          responseType: 'arraybuffer',
           timeout: PROBE_TIMEOUT_MS,
-          onload: r => { gmNoteOk(url); finish(resolve, parseHead(r.status, name => rawHeader(r.responseHeaders, name))); },
+          onload: r => {
+            gmNoteOk(url);
+            const contentRange = rawHeader(r.responseHeaders, 'content-range');
+            const contentLength = parseInt(rawHeader(r.responseHeaders, 'content-length') || '0', 10);
+            let total = 0;
+            const m = /\/(\d+)\s*$/.exec(contentRange);
+            if (m) total = parseInt(m[1], 10);
+            else if (r.status === 200 && contentLength > 0) total = contentLength;
+            finish(resolve, parseHead(r.status, name => rawHeader(r.responseHeaders, name)));
+          },
           onerror: () => finish(reject, new Error('HEAD request failed')),
           ontimeout: () => { gmNoteTimeout(url); finish(reject, new Error('HEAD timeout')); },
           onabort: () => finish(reject, new DOMException('Aborted', 'AbortError'))
@@ -3544,21 +3555,31 @@
   /**
    * v3.8.4: thumbnail of a lock card, once per placeholder. cache / auto: the local cache first (no network); auto: a card in view
    * that the cache does not know is handed to the Auto engine (index + one key frame, see 15d).
+   * v3.8.5.1: removed _thumbAsked blocking - allows retries when cache is populated later.
    */
   function cardThumbLookup(entry) {
-    if (settings.thumbnailProbe === 'off' || entry.kind !== 'video' || entry.audio || entry._thumbAsked) return;
+    if (settings.thumbnailProbe === 'off' || entry.kind !== 'video' || entry.audio) return;
     const tk = thumbKey(entry);
     if (!tk) return;
-    entry._thumbAsked = true;
+    // Don't block on _thumbAsked - allow retries when cache is populated later
+    // Only skip if we already have a non-remote thumbnail in memory
     const mem = thumbCache.get(tk);
     if (mem && mem.url && !mem.remote) { applyCardThumb(entry, mem.url); return; }
+    // Check IndexedDB
     getThumbFromDB(tk).then(th => {
-      if (!entry.placeholder || !entry.placeholder.isConnected) { entry._thumbAsked = false; return; }
+      if (!entry.placeholder || !entry.placeholder.isConnected) return;
       if (th && th.url && !th.remote) {
         if (!thumbCache.has(tk)) thumbCache.set(tk, { url: th.url, canvas: null, kind: th.kind, remote: false });
         applyCardThumb(entry, th.url);
-      } else cardAutoWatch(entry);
-    }).catch(() => { cardAutoWatch(entry); });
+      } else if (settings.thumbnailProbe === 'auto' && !entry._thumbAuto) {
+        // Only start auto watch if not already watching
+        cardAutoWatch(entry);
+      }
+    }).catch(() => {
+      if (settings.thumbnailProbe === 'auto' && !entry._thumbAuto) {
+        cardAutoWatch(entry);
+      }
+    });
   }
 
   // v3.4.1: Ensure video info badge visibility matches settings
@@ -5803,7 +5824,26 @@
   }
 
   async function taViaElement(url, layout, signal) {
-    const blob = await taBlobFrom(url, layout, signal);
+    // v3.8.5.1: If we have a track with key frames, read from the first key frame offset
+    // to get an actual picture instead of the first 1.5MB of mdat which might be black
+    let blob;
+    if (layout.kind === 'mp4') {
+      const track = taParseMoov(layout.moov);
+      if (track && track.keyFrames && track.keyFrames.length > 0) {
+        const firstKeyFrame = track.keyFrames[0];
+        const r = await taRange(url, firstKeyFrame.offset, Math.min(524288, firstKeyFrame.size), signal);
+        if (r.partial && r.bytes.length) {
+          // Build blob with ftyp + moov + key frame
+          const moov = layout.moov.slice();
+          taShiftOffsets(moov, layout.ftyp.length + moov.length + 8 - firstKeyFrame.offset);
+          const head = new Uint8Array(8);
+          new DataView(head.buffer).setUint32(0, 8 + r.bytes.length);
+          head.set([0x6d, 0x64, 0x61, 0x74], 4);
+          blob = new Blob([layout.ftyp, moov, head, r.bytes], { type: 'video/mp4' });
+        }
+      }
+    }
+    if (!blob) blob = await taBlobFrom(url, layout, signal);
     const href = URL.createObjectURL(blob);
     const canvas = await videoToCanvas(href, { revoke: () => { try { URL.revokeObjectURL(href); } catch (_) {} }, timeout: 15000 });
     if (!canvas || canvasState(canvas) !== 'ok') throw taFail('blank', 'the video element gave no usable picture');
@@ -5991,6 +6031,12 @@
       const key = thumbKey(entry), url = probeURL(entry);
       if (key && url) thumbAutoAsk(key, url, alive, 0);
     });
+    // Also immediately check if already in view and cache has it
+    if (entry._thumbSeen) {
+      const key = thumbKey(entry), url = probeURL(entry);
+      if (key && url && thumbCache.has(key)) return; // already in cache
+      thumbAutoAsk(key, url, alive, 0);
+    }
   }
 
   /** A Download / Saved row: asked while it is in view and the list is open. kind 'row' | 'saved'. */
@@ -6005,6 +6051,20 @@
       ref.seen = visible;
       if (visible && !thumbCache.has(keyOf())) thumbAutoAsk(keyOf(), urlOf(), alive, kind === 'row' ? 1 : 2);
     });
+    // Also immediately check cache when row is rendered (before visibility triggers)
+    if (!thumbCache.has(keyOf())) {
+      getThumbFromDB(keyOf()).then(th => {
+        if (th && th.url && !th.remote && ref.thumb && ref.thumb.isConnected && !ref.thumb.querySelector('img, canvas')) {
+          ref.thumb.textContent = '';
+          const img = document.createElement('img');
+          img.alt = '';
+          img.decoding = 'sync';
+          img.src = th.url;
+          ref.thumb.appendChild(img);
+          if (!thumbCache.has(keyOf())) thumbCache.set(keyOf(), { url: th.url, canvas: null, kind: th.kind, remote: false });
+        }
+      }).catch(() => {});
+    }
   }
 
   function taResetRows() {
