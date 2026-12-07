@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.8.5.1
-// @description  Shahvani Ultra Lite 3.8.5.1 (Android thumbnail fix v2: HEAD 403 fix via GET+Range, key-frame blob for element fallback, lock card thumbnail retry, download tab immediate cache hydrate, IndexedDB persistence fix): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: Android HEAD 403 fix, WebCodecs fallback, unified thumbnail pipeline, soft blank detection, memory caps, storage pruning, lock card thumbnail retry, download tab immediate cache display.
+// @version      3.8.5.2
+// @description  Shahvani Ultra Lite 3.8.5.2 (Android thumbnail fix v3: taFailMem cleared on success so retries work after HEAD 403 fix, lock card thumbnails retry, download tab immediate cache hydrate, IndexedDB persistence fix): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: Android HEAD 403 fix, WebCodecs fallback, unified thumbnail pipeline, soft blank detection, memory caps, storage pruning, lock card thumbnail retry, download tab immediate cache display.
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzAwZDRhYSIgZD0iTTEyIDIgNCA1LjJ2Ni4yYzAgNC44IDMuNCA4LjYgOCAxMC42IDQuNi0yIDgtNS44IDgtMTAuNlY1LjJMMTIgMnoiLz48cGF0aCBmaWxsPSIjMGExYTE4IiBkPSJNMTMuNCA2LjIgOCAxMy40aDMuNGwtLjkgNC40IDUuNS03LjJoLTMuNWwuOS00LjR6Ii8+PC9zdmc+
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
@@ -84,7 +84,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.8.5.1';
+  const VERSION = '3.8.5.2';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -5959,6 +5959,7 @@
       ta.ok++;
       if (res.route === 'codec') ta.viaCodec++; else ta.viaElement++;
       thumbStats.rescued++;
+      if (taFailMem.has(key)) { taFailMem.delete(key); taFailSave(); }   // clear old failure so retries work after fixes
     } catch (err) {
       const stopped = err && err.taCode === 'abort' && !timedOut;
       if (stopped) { item.state = ''; ta.items.delete(key); return; }

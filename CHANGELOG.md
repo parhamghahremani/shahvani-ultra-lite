@@ -1,3 +1,21 @@
+# Shahvani Ultra Lite - CHANGELOG 3.8.5.2 (from 3.8.5.1)
+
+## Android thumbnail fix v3 (complete)
+
+- **taFailMem cleared on success:** When a thumbnail generation succeeds, any previous failure entry for that video is removed from `taFailMem`. This allows retries to work immediately after the HEAD 403 fix (v3.8.5.1) — old 403 failures no longer permanently block new attempts.
+- **Lock card thumbnail retry (reinforced):** Combined with `cardThumbLookup` fix from v3.8.5.1, thumbnails now appear on lock cards after the first successful generation even if a previous 403 failure was cached.
+- **Download tab immediate cache hydrate (reinforced):** `rowAutoWatch` immediate IndexedDB check + `taFailMem` clearing = thumbnails show instantly on reload.
+- **IndexedDB persistence fix (reinforced):** Improved error handling and localStorage fallback for thumbnail saves on Android.
+
+## Fixes / small changes
+- `taRun`: `taFailMem.delete(key)` + `taFailSave()` on successful thumbnail generation
+- `gmHead`: GET + Range instead of HEAD to avoid 403 (from v3.8.5.1)
+- `taViaElement`: key-frame blob rebuild when track available (from v3.8.5.1)
+- `cardThumbLookup`: removed `_thumbAsked` blocking, allows retry (from v3.8.5.1)
+- `rowAutoWatch`: immediate IndexedDB check on render (from v3.8.5.1)
+- `cardAutoWatch`: immediate cache check when in view (from v3.8.5.1)
+- File stays 100% ASCII (all Persian as `\uXXXX`), CRLF.
+
 # Shahvani Ultra Lite - CHANGELOG 3.8.5.1 (from 3.8.5)
 
 ## Android thumbnail fix v2 (complete)

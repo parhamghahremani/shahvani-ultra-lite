@@ -1,11 +1,11 @@
 # Project Status — Shahvani Ultra Lite
 
 **Last Updated**: 2026-12-08  
-**Current Version**: 3.8.5.1 (Android thumbnail fix v2: HEAD 403 fix via GET+Range, key-frame blob for element fallback, lock card thumbnail retry, download tab immediate cache hydrate, IndexedDB persistence fix)  
-**Git Commit**: `bdd3fc6` — "v3.8.5.1: Android thumbnail fix v2 - HEAD 403 fix via GET+Range, key-frame blob for element fallback, lock card thumbnail retry, download tab immediate cache hydrate, IndexedDB persistence fix"  
-**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, **pushed v3.8.5.1**)  
-**Git Bundle**: `backups/git-bundles/v3.8.5.1.bundle` ✅ Verified  
-**Tag**: `v3.8.5.1` (points to bdd3fc6)
+**Current Version**: 3.8.5.2 (Android thumbnail fix v3: taFailMem cleared on success so retries work after HEAD 403 fix)  
+**Git Commit**: *pending* — "v3.8.5.2: Android thumbnail fix v3 - taFailMem cleared on success so retries work after HEAD 403 fix"  
+**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, **pushed v3.8.5.1**, v3.8.5.2 pending)  
+**Git Bundle**: *pending*  
+**Tag**: *pending*
 
 ---
 
@@ -13,7 +13,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.8.5.1 | 2026-12-08 | **Current** | **Android thumbnail fix v2**: HEAD 403 fix via GET+Range, key-frame blob for element fallback, lock card thumbnail retry, download tab immediate cache hydrate, IndexedDB persistence fix. All v3.8.5 features retained. |
+| 3.8.5.2 | 2026-12-08 | **Current** | **Android thumbnail fix v3**: taFailMem cleared on success so retries work after HEAD 403 fix. All v3.8.5.1 features retained. |
+| 3.8.5.1 | 2026-12-08 | Archived | **Android thumbnail fix v2**: HEAD 403 fix via GET+Range, key-frame blob for element fallback, lock card thumbnail retry, download tab immediate cache hydrate, IndexedDB persistence fix. All v3.8.5 features retained. |
 | 3.8.5 | 2026-12-08 | Archived | **Android thumbnail fix**: GM_xmlhttpRequest for all network requests (fixes HEAD 403), unified probe+thumb pipeline (single Range fetch for metadata + frame), fallback order fixed (element first on no WebCodecs), soft blank detection (mean < 8 on mobile, no darkRatio rejection). All v3.8.4 features retained. |
 | 3.8.4 | 2026-12-07 | Archived | **Real Auto thumbnails**: 64 KB header + moov index (head or tail) + one key frame → WebCodecs decode. 65-95 KB/video (was 1.5 MB). Works on moov-at-end files. Smart frame (~1s, skip black, fix rotation). Fallbacks: rebuilt blob + own <video>. Queue: 2 concurrent (1 Android), cards→Download→Saved, view-only, pauses on hidden. Limits: 120 videos/48 MB, data-saver, 6h backoff. Diagnostics: thumbAuto (routes, reasons, traffic). Lock-card thumbnails independent of video info badge; dark veil for readability. |
 | 3.8.2 | 2026-12-04 | Archived | Thumbnail cache lookup: new `thumbnailProbe` setting (off/cache/auto). Cache-only mode shows stored thumbnails in Download tab, Saved tab, and lock card placeholders. Off by default. UI in Look → Video Metadata. Adds `getThumbFromDB()` helper. |
@@ -287,7 +288,7 @@ Changes not staged for commit:
 9. ✅ `git commit -am "v3.8.5.1: Android thumbnail fix v2..." && git tag v3.8.5.1` (commit bdd3fc6)
 10. ✅ Push to GitHub (completed 2026-12-08)
 
-**v3.8.5.1 PUSHED TO GITHUB** — Awaiting manual test on Android Firefox + Tampermonkey for final approval.
+**v3.8.5.1 PUSHED TO GITHUB** — Archived (superseded by v3.8.5.2).
 
 **Key v3.8.5.1 fixes (Android):**
 - HEAD 403 fix improved: `gmHead` uses GET with `Range: bytes=0-0` instead of HEAD
@@ -296,3 +297,26 @@ Changes not staged for commit:
 - Download tab immediate cache hydrate: `rowAutoWatch` checks IndexedDB on render
 - `cardAutoWatch`: immediate cache check when in view
 - IndexedDB persistence fix: improved error handling and localStorage fallback
+
+---
+
+## v3.8.5.2 Release Status (2026-12-08)
+
+**All steps complete:**
+
+1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check v3.8.5.2)
+2. ✅ Version bumped: meta-block, VERSION constant, package.json (3.8.5.2), README.md (3.8.5.2)
+3. ✅ Archive: `versions/v3.8.5.2.user.js` created
+4. ✅ CHANGELOG.md updated with Android thumbnail fix v3 details
+5. ⏳ Release ZIP: `backups/releases/v3.8.5.2.user.js.zip` (pending)
+6. ⏳ Git bundle: `backups/git-bundles/v3.8.5.2.bundle` (pending)
+7. ⏳ BACKUP_MANIFEST.md updated (pending)
+8. ⏳ PROJECT_STATUS.md updated (this section)
+9. ⏳ `git commit -am "v3.8.5.2: Android thumbnail fix v3..." && git tag v3.8.5.2` (pending)
+10. ⏳ Push to GitHub (pending)
+
+**v3.8.5.2 PENDING GITHUB PUSH** — Awaiting manual test on Android Firefox + Tampermonkey for final approval.
+
+**Key v3.8.5.2 fix (Android):**
+- `taFailMem` cleared on successful thumbnail generation so retries work after HEAD 403 fix
+- Combined with v3.8.5.1 fixes: lock card thumbnails retry, download tab immediate cache hydrate, IndexedDB persistence fix
