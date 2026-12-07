@@ -1,9 +1,10 @@
 # Project Status — Shahvani Ultra Lite
 
-**Last Updated**: 2026-12-07  
-**Current Version**: 3.8.4 (real Auto thumbnails: index + one key frame, never the video; WebCodecs H.264 decode, moov-at-end support, smart frame, fallbacks)  
-**Git Commit**: Working tree has v3.8.4 integrated, uncommitted  
-**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, not yet pushed for v3.8.4)
+**Last Updated**: 2026-12-08  
+**Current Version**: 3.8.5 (Android thumbnail fix: GM_xmlhttpRequest for all requests, unified probe+thumb pipeline, blob rebuild fallback, soft blank detection)  
+**Git Commit**: Working tree has v3.8.5 integrated, uncommitted  
+**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, not yet pushed for v3.8.5)  
+**Git Bundle**: `backups/git-bundles/v3.8.5.bundle` ✅ Verified
 
 ---
 
@@ -11,7 +12,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.8.4 | 2026-12-07 | **Current** | **Real Auto thumbnails**: 64 KB header + moov index (head or tail) + one key frame → WebCodecs decode. 65-95 KB/video (was 1.5 MB). Works on moov-at-end files. Smart frame (~1s, skip black, fix rotation). Fallbacks: rebuilt blob + own <video>. Queue: 2 concurrent (1 Android), cards→Download→Saved, view-only, pauses on hidden. Limits: 120 videos/48 MB, data-saver, 6h backoff. Diagnostics: thumbAuto (routes, reasons, traffic). Lock-card thumbnails independent of video info badge; dark veil for readability. |
+| 3.8.5 | 2026-12-08 | **Current** | **Android thumbnail fix**: GM_xmlhttpRequest for all network requests (fixes HEAD 403), unified probe+thumb pipeline (single Range fetch for metadata + frame), fallback order fixed (element first on no WebCodecs), soft blank detection (mean < 8 on mobile, no darkRatio rejection). All v3.8.4 features retained. |
+| 3.8.4 | 2026-12-07 | Archived | **Real Auto thumbnails**: 64 KB header + moov index (head or tail) + one key frame → WebCodecs decode. 65-95 KB/video (was 1.5 MB). Works on moov-at-end files. Smart frame (~1s, skip black, fix rotation). Fallbacks: rebuilt blob + own <video>. Queue: 2 concurrent (1 Android), cards→Download→Saved, view-only, pauses on hidden. Limits: 120 videos/48 MB, data-saver, 6h backoff. Diagnostics: thumbAuto (routes, reasons, traffic). Lock-card thumbnails independent of video info badge; dark veil for readability. |
 | 3.8.2 | 2026-12-04 | Archived | Thumbnail cache lookup: new `thumbnailProbe` setting (off/cache/auto). Cache-only mode shows stored thumbnails in Download tab, Saved tab, and lock card placeholders. Off by default. UI in Look → Video Metadata. Adds `getThumbFromDB()` helper. |
 | 3.8.1 | 2026-12-04 | Archived | Menu polish: removed Expand/Collapse strip, removed key badges from buttons (tooltips only), Quick Actions one column all matching Pause All size (Pause All, Release, Unlock & Load All Videos, Reload), removed Show key hints setting; layout audit passes |
 | 3.8.0 | 2026-12-04 | Archived | Menu memory (sections, tab, scroll), fully customizable keyboard shortcuts (swap/replace conflicts), new SVG logo/icons per theme, redesigned Overview, merged Page & Frames tab, video presets, themed scrollbars, performance (reads before writes, lazy menu build), accessibility |

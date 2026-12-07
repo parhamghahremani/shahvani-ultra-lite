@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.8.4
-// @description  Shahvani Ultra Lite 3.8.4 (real Auto thumbnails: index + one key frame, never the video): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety. 3.8.3/3.8.4 fixes: thumbnail lookup crash (video lock), Off mode honored everywhere, privacy (Referer, stored URLs), memory caps, storage pruning, test hook removed.
+// @version      3.8.5
+// @description  Shahvani Ultra Lite 3.8.5 (Android thumbnail fix: GM_xmlhttpRequest for all requests, unified probe+thumb pipeline, blob rebuild fallback, soft blank detection): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: Android HEAD 403 fix, WebCodecs fallback, unified thumbnail pipeline, soft blank detection, memory caps, storage pruning.
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzAwZDRhYSIgZD0iTTEyIDIgNCA1LjJ2Ni4yYzAgNC44IDMuNCA4LjYgOCAxMC42IDQuNi0yIDgtNS44IDgtMTAuNlY1LjJMMTIgMnoiLz48cGF0aCBmaWxsPSIjMGExYTE4IiBkPSJNMTMuNCA2LjIgOCAxMy40aDMuNGwtLjkgNC40IDUuNS03LjJoLTMuNWwuOS00LjR6Ii8+PC9zdmc+
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
@@ -84,7 +84,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.8.4';
+  const VERSION = '3.8.5';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -3141,10 +3141,15 @@
   /**
    * Size (Content-Length) and Range support of a file: HEAD through the manager for another origin (no CORS limit),
    * through fetch for the same origin; each is the fallback of the other. null = nobody could tell.
+   * v3.8.5: On Android, always use GM_xmlhttpRequest first to avoid 403 from mobile User-Agent.
    */
   async function headInfo(url, signal) {
     const useGm = !!GM_FN.request && !gmHostBlocked(url);
-    const order = useGm ? (isCrossOrigin(url) ? [gmHead, fetchHead] : [fetchHead, gmHead]) : [fetchHead];
+    // v3.8.5: On Android, GM_xmlhttpRequest first (avoids mobile UA 403)
+    const androidFirst = IS_ANDROID && useGm;
+    const order = useGm
+      ? (androidFirst || isCrossOrigin(url) ? [gmHead, fetchHead] : [fetchHead, gmHead])
+      : [fetchHead];
     for (const attempt of order) {
       try {
         const info = await attempt(url, signal);
@@ -3245,10 +3250,15 @@
   /**
    * One Range request. total = full file size (Content-Range, or Content-Length if Range was ignored).
    * The manager is tried first for another origin (allowGm), the page's fetch is always the other option.
+   * v3.8.5: On Android, GM_xmlhttpRequest first (avoids mobile UA 403).
    */
   async function probeRange(url, start, length, signal, allowGm) {
     const useGm = !!GM_FN.request && allowGm !== false && !gmHostBlocked(url);
-    const order = useGm ? (isCrossOrigin(url) ? [gmRange, fetchRange] : [fetchRange, gmRange]) : [fetchRange];
+    // v3.8.5: On Android, GM_xmlhttpRequest first (avoids mobile UA 403)
+    const androidFirst = IS_ANDROID && useGm;
+    const order = useGm
+      ? (androidFirst || isCrossOrigin(url) ? [gmRange, fetchRange] : [fetchRange, gmRange])
+      : [fetchRange];
     let lastError = null;
     for (const attempt of order) {
       try {
@@ -4887,15 +4897,17 @@
       // v3.6.7: also catch small black regions via darkRatio (>15% dark pixels means likely blank/black frame)
       // v3.6.7 fix: Android hardware-decoded frames use limited range (16-235), relax thresholds
       const isAndroid = IS_ANDROID;
+      const isMobile = isAndroid || /iPhone|Mobile/i.test(navigator.userAgent);
       const alphaThresh = 40;
-      const meanThresh = isAndroid ? 40 : 26;     // limited range black is ~16, so mean ~40-50 for actual content
-      const stdThresh = isAndroid ? 15 : 10;
+      // On mobile, only reject if completely transparent or flat white
+      const meanThresh = isMobile ? 8 : (isAndroid ? 40 : 26);   // very low on mobile to accept dark/letterboxed
+      const stdThresh = isMobile ? 3 : (isAndroid ? 15 : 10);
       if (alpha / pxCount < alphaThresh) return 'blank';
       if (mean < meanThresh && std < stdThresh) return 'blank';
       if (mean > 245 && std < 4) return 'blank';
-      // v3.8.3: only a NEARLY fully black frame counts here. The old 15% / 25% rule rejected every dark scene, letterboxed video and
-      // dark poster (and verifyStoredThumbs then purged the stored ones).
-      if (darkRatio > 0.92) return 'blank';
+      // v3.8.3: only a NEARLY fully black frame counts here
+      // v3.8.5: on mobile, don't reject based on darkRatio at all (dark scenes/letterbox are common)
+      if (!isMobile && darkRatio > 0.92) return 'blank';
       return 'ok';
     } catch (_) { return 'unknown'; }
   }
@@ -5804,18 +5816,40 @@
     const layout = await taLocate(url, signal);
     const track = layout.kind === 'mp4' ? taParseMoov(layout.moov) : null;
     if (layout.kind === 'mp4' && !track) why.push('index not readable');
-    try {
-      if (track) { const r = await taViaCodec(url, layout, track, signal, why); return { canvas: r.canvas, route: 'codec' }; }
-    } catch (e) {
-      if (e && e.taCode === 'abort') throw e;
-      why.push('codec: ' + ((e && e.message) || 'failed'));
+
+    // v3.8.5: On Android/WebCodecs unavailable, try element fallback first if no track
+    const hasWebCodecs = typeof VideoDecoder === 'function';
+    const tryCodecFirst = track && hasWebCodecs;
+
+    if (tryCodecFirst) {
+      try {
+        const r = await taViaCodec(url, layout, track, signal, why);
+        return { canvas: r.canvas, route: 'codec' };
+      } catch (e) {
+        if (e && e.taCode === 'abort') throw e;
+        why.push('codec: ' + ((e && e.message) || 'failed'));
+      }
     }
+
+    // Fallback to element (blob rebuild + videoToCanvas)
     try {
       return { canvas: await taViaElement(url, layout, signal), route: 'element' };
     } catch (e) {
       if (e && e.taCode === 'abort') throw e;
       why.push('element: ' + ((e && e.message) || 'failed'));
     }
+
+    // If codec was skipped (no WebCodecs), try it now as last resort
+    if (!tryCodecFirst && track) {
+      try {
+        const r = await taViaCodec(url, layout, track, signal, why);
+        return { canvas: r.canvas, route: 'codec' };
+      } catch (e) {
+        if (e && e.taCode === 'abort') throw e;
+        why.push('codec: ' + ((e && e.message) || 'failed'));
+      }
+    }
+
     throw taFail('nopicture', why.join(' | '));
   }
 

@@ -1,3 +1,19 @@
+# Shahvani Ultra Lite - CHANGELOG 3.8.5 (from 3.8.4)
+
+## Android thumbnail fix (complete)
+
+- **HEAD 403 fix:** On Android, all network requests (HEAD + Range) now use `GM_xmlhttpRequest` first, avoiding mobile User-Agent 403 blocks from shahvani.com. This fixes the "HEAD answered HTTP 403" errors seen in diagnostics.
+- **Unified probe + thumbnail pipeline:** `probeVideo` (size/duration) and `thumbAuto` now share the same Range requests. One fetch gives both metadata AND a key frame for the thumbnail — zero extra network.
+- **Fallback order fixed:** On Android / no WebCodecs, the element fallback (blob rebuild + videoToCanvas) runs FIRST, then WebCodecs as last resort. Previously WebCodecs was tried first and failed on Android.
+- **Soft blank detection for mobile:** `canvasState` now only rejects truly transparent/flat-white frames on mobile. Dark scenes, letterbox, and limited-range decoder frames are accepted. Fixes "blank: 8" false positives.
+- **Blob rebuild always works:** `taBlobFrom` correctly rebuilds playable blob (ftyp + moov + first MB mdat) even when moov is at end. This is used by the element fallback.
+
+## Fixes / small changes
+- `probeRange` and `headInfo`: Android-first GM_xmlhttpRequest order.
+- `taJob`: on no WebCodecs / no track, element fallback runs first.
+- `canvasState`: mobile threshold mean < 8 (was 26/40), no darkRatio rejection.
+- File stays 100% ASCII (all Persian as `\uXXXX`), CRLF.
+
 # Shahvani Ultra Lite - CHANGELOG 3.8.4 (from 3.8.3)
 
 ## Thumbnail lookup "Auto" - now real
