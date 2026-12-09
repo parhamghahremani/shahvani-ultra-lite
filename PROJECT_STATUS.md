@@ -1,9 +1,11 @@
 # Project Status — Shahvani Ultra Lite
 
-**Last Updated**: 2026-12-07  
-**Current Version**: 3.8.4 (real Auto thumbnails: index + one key frame, never the video; WebCodecs H.264 decode, moov-at-end support, smart frame, fallbacks)  
-**Git Commit**: Working tree has v3.8.4 integrated, uncommitted  
-**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, not yet pushed for v3.8.4)
+**Last Updated**: 2026-12-10  
+**Current Version**: 3.8.5 (Auto thumbnails on Android: JS H.264 decoder, 9 special themes, opened videos use same engine)  
+**Git Commit**: `6d27f70` — "v3.8.5: Android thumbnail fix (temp push for Android update)"  
+**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, **pushed v3.8.5**)  
+**Git Bundle**: `backups/git-bundles/v3.8.5.bundle` ✅ Verified  
+**Tag**: `v3.8.5` (points to 6d27f70)
 
 ---
 
@@ -11,7 +13,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.8.4 | 2026-12-07 | **Current** | **Real Auto thumbnails**: 64 KB header + moov index (head or tail) + one key frame → WebCodecs decode. 65-95 KB/video (was 1.5 MB). Works on moov-at-end files. Smart frame (~1s, skip black, fix rotation). Fallbacks: rebuilt blob + own <video>. Queue: 2 concurrent (1 Android), cards→Download→Saved, view-only, pauses on hidden. Limits: 120 videos/48 MB, data-saver, 6h backoff. Diagnostics: thumbAuto (routes, reasons, traffic). Lock-card thumbnails independent of video info badge; dark veil for readability. |
+| 3.8.5 | 2026-12-10 | **Current** | **Auto thumbnails on Android**: JS H.264 decoder (no WebCodecs needed), route order: WebCodecs → JS decoder → element (skipped on Android). 65-95 KB/video. 3 new themes: Blueprint, Paper & Ink, Sakura (9 special themes total). Opened videos use same engine. Theme previews get all theme variables. |
+| 3.8.4 | 2026-12-07 | Archived | **Real Auto thumbnails**: 64 KB header + moov index (head or tail) + one key frame → WebCodecs decode. 65-95 KB/video (was 1.5 MB). Works on moov-at-end files. Smart frame (~1s, skip black, fix rotation). Fallbacks: rebuilt blob + own <video>. Queue: 2 concurrent (1 Android), cards→Download→Saved, view-only, pauses on hidden. Limits: 120 videos/48 MB, data-saver, 6h backoff. Diagnostics: thumbAuto (routes, reasons, traffic). Lock-card thumbnails independent of video info badge; dark veil for readability. |
 | 3.8.2 | 2026-12-04 | Archived | Thumbnail cache lookup: new `thumbnailProbe` setting (off/cache/auto). Cache-only mode shows stored thumbnails in Download tab, Saved tab, and lock card placeholders. Off by default. UI in Look → Video Metadata. Adds `getThumbFromDB()` helper. |
 | 3.8.1 | 2026-12-04 | Archived | Menu polish: removed Expand/Collapse strip, removed key badges from buttons (tooltips only), Quick Actions one column all matching Pause All size (Pause All, Release, Unlock & Load All Videos, Reload), removed Show key hints setting; layout audit passes |
 | 3.8.0 | 2026-12-04 | Archived | Menu memory (sections, tab, scroll), fully customizable keyboard shortcuts (swap/replace conflicts), new SVG logo/icons per theme, redesigned Overview, merged Page & Frames tab, video presets, themed scrollbars, performance (reads before writes, lazy menu build), accessibility |
@@ -195,6 +198,7 @@ Changes not staged for commit:
 - **v3.7.3 pushed to GitHub: 2026-12-01**
 - **v3.8.0 pushed to GitHub: 2026-12-04**
 - **v3.8.1 pushed to GitHub: 2026-12-04**
+- **v3.8.5 pushed to GitHub: 2026-12-10** (JS H.264 decoder for Android thumbnails, 3 new themes)
 
 ---
 
@@ -237,3 +241,30 @@ Changes not staged for commit:
 ---
 
 **v3.7.3 RELEASED** — All steps complete: syntax check ✅, pre-change backup ✅, release ZIP (SHA256: C7DFCF07CFAF79E35DAFCEBDE33BDFF1DDA319E2C7DF8960714833B1696236F0) ✅, git bundle ✅, BACKUP_MANIFEST.md ✅, PROJECT_STATUS.md ✅, package.json ✅, versions/v3.7.3.user.js ✅, manual test ✅, commit 945ff19 ✅, tag v3.7.3 ✅, GitHub push ✅ (2026-12-01).
+
+---
+
+## v3.8.5 Release Status (2026-12-10)
+
+**All steps complete:**
+
+1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check v3.8.5)
+2. ✅ Version bumped: meta-block, VERSION constant, package.json (3.8.5), README.md (3.8.5)
+3. ✅ Archive: `versions/v3.8.5.user.js` created
+4. ✅ CHANGELOG.md updated with Android thumbnail fix details (JS H.264 decoder, 3 new themes)
+5. ✅ Release ZIP: `backups/releases/v3.8.5.user.js.zip` (SHA256: CEDC6035AF5DFE4A355C2BF9B538C02009F42F320023C7BB1E45E272D3E127D5)
+6. ✅ Git bundle: `backups/git-bundles/v3.8.5.bundle` created and verified
+7. ✅ BACKUP_MANIFEST.md updated
+8. ✅ PROJECT_STATUS.md updated (this section)
+9. ✅ `git commit -am "v3.8.5: Android thumbnail fix..." && git tag v3.8.5` (commit 6d27f70)
+10. ✅ Push to GitHub (completed 2026-12-10)
+
+**v3.8.5 PUSHED TO GITHUB** — Awaiting manual test on Android Firefox + Tampermonkey for final approval.
+
+**Key v3.8.5 fixes (Android):**
+- JS H.264 decoder for thumbnails (no WebCodecs needed on Android)
+- Route order: WebCodecs → JS decoder → `<video>` element (skipped on Android)
+- 3 new themes: Blueprint, Paper & Ink, Sakura (9 special themes total)
+- Theme previews receive all theme variables
+- Opened videos use same JS decoder engine
+- `thumbAuto.viaSoft` diagnostics for JS decoder pictures

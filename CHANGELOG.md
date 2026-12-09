@@ -1,22 +1,30 @@
-# Shahvani Ultra Lite - CHANGELOG 3.8.4 (from 3.8.3)
+# Shahvani Ultra Lite - CHANGELOG 3.8.5 (from 3.8.4)
 
-## Thumbnail lookup "Auto" - now real
-- **Where:** lock cards, the Download list and the Saved list (3.8.3 only had a 1.5 MB attempt for lock cards and it failed on many files).
-- **How (the video is never downloaded):**
-  1. first 64 KB (ftyp + box headers)
-  2. the `moov` index - at the start, or exactly where it sits behind the `mdat` (files with the index at the END now work)
-  3. ONE key frame at the offset/size the index gives (usually 30-300 KB)
-  4. decoded with WebCodecs (H.264) and drawn small - no `<video>` element, so no blank hardware frames on Android
-- **Measured in tests:** 65-95 KB per video (3.8.3: 1.5 MB). Reload: 0 requests (cache).
-- **Smart frame:** first key frame after ~1 s (openings are often black); black pictures are skipped; rotated phone videos are turned up-right.
-- **Fallbacks:** other codec / no WebCodecs -> small rebuilt blob (index moved in front of the first MB) painted by our own `<video>`; if no canvas route works, a Download/Saved row shows the video itself from that tiny blob.
-- **Queue:** 2 at a time (1 on Android); cards first, then Download rows, then Saved rows; only what is in view; dropped when it leaves the view / menu closes; paused while the page is hidden; stops at once when the mode leaves Auto.
-- **Limits per page load:** 120 videos / 48 MB; data-saver respected; a video that cannot work (no Range, unknown file, only black frames, HTTP 4xx) is remembered for 6 h (cleared by Data -> Thumbnail cache -> Clear); network errors get one retry.
-- **Visibility:** Overview -> details: "Auto thumbnails (done/tried) - data"; Diagnostics -> `thumbAuto` (WebCodecs yes/no, route used, reasons, traffic).
+## Fixed: thumbnails on Firefox for Android
+**Cause (from your diagnostics):** `webcodecs: false` and `the video element gave no usable picture`. Firefox for Android has no WebCodecs, and a `<video>` frame drawn on a canvas is blank there. 3.8.4 had only these two ways to get pixels. It also wasted ~3 MB (two 1.5 MB reads).
 
-## Fixes / small changes
-- The lock-card thumbnail was only looked up when a size/duration badge existed ("Show video info" on); now independent.
-- A lock card with a picture gets a dark veil + light text (play icon and label stay readable).
-- Thumbnail traffic is no longer counted as "probe" traffic; bigger Range reads get a longer timeout.
-- Old 1.5 MB `blobOnly` rescue route removed; setting text and Download-tab note updated (EN/FA).
-- File stays 100% ASCII (all Persian as `\uXXXX`), CRLF.
+**Fix:** a software H.264 decoder for ONE key frame, written in plain JavaScript. It does not use the browser's video stack at all.
+- Supports baseline / main / high, CAVLC and CABAC, intra 4x4 / 8x8 / 16x16, I_PCM, several slices, cropping, 8-bit 4:2:0.
+- Checked bit-exact against ffmpeg on 12 test streams (all profiles, CAVLC/CABAC, 8x8 transform, slices, odd sizes, noise at qp 1). I_PCM is implemented but no test stream contained one.
+- The loop filter is skipped on purpose (invisible at 240 px; 40-54 dB PSNR against the filtered picture).
+- 720p: ~70 ms in Node; the page gets a breath every few macroblock rows.
+
+## Changes
+- **Route order:** WebCodecs -> JavaScript decoder -> `<video>` element (skipped on Android: blank frames, saves the 1.5 MB read).
+- **Opened videos** (old "rescue" route) try the same engine first, so they work on Android too.
+- **Diagnostics:** `thumbAuto.viaSoft` counts pictures made by the JavaScript decoder; `thumbAuto.recent` lists why each route failed.
+- **Not supported by the decoder** (falls to the next route): interlaced, 4:2:2/4:4:4, >8 bit, scaling matrices, slice groups, lossless, HEVC/AV1.
+- **Theme previews** (squares in the Theme tab) now receive every variable of a theme, not only the common ones (needed by the grid, petal and paper-rule backgrounds).
+- **Registry:** the `logo` field of a theme now also accepts `bp`, `ink` and `petal`.
+- **What is new** (Data > About) lists the three themes (English and Persian).
+
+## Added: three more special themes
+**Blueprint**, **Paper & Ink** and **Sakura** join the Theme tab (now 9 special themes + the classic colors). Each one has a dark and a light version, its own logo, scrollbar, preview square and lock-card colors on the page, and works with the accent color picker.
+- **Blueprint** (dark: blueprint blue with a grid; light: "draft" paper): dashed technical frames, mono labels, `//` section marks, outlined buttons; logo = dashed frame with corner marks and a bolt; scrollbar = dashed rail with a framed thumb.
+- **Paper & Ink** (light: cream paper with ruled lines and a margin line; dark: charcoal paper): serif type, ink-black buttons and stamp-like card edges, vermilion accent with a hand-drawn tab underline; logo = ink drop with a bolt; scrollbar = pen line with a pen-nib thumb.
+- **Sakura** (light: blossom pink; dark: "Sakura Night"): soft petal dots, rounded cards, gradient tabs / switches / primary buttons, round check boxes; logo = five-petal blossom with a bolt; scrollbar = pink pill.
+- Works with everything added in 3.8.3 - 3.8.5 (Download rows, Saved rows, lock cards with thumbnails): no change to the decoder, the thumbnail routes or any setting.
+
+## Tested (Chromium, Android user agent, WebCodecs removed)
+Lock cards, Download rows and Saved rows get thumbnails; 65-95 KB read per video; reload = 0 requests.
+Themes (Chromium): the Theme tab lists 9 special themes; Blueprint, Paper & Ink and Sakura were opened in dark and light on Overview, Download (rows) and Theme tab with no script error; the theme CSS is correctly scoped and balanced; the rest of the script is unchanged (only the description line, one doc comment, the theme / logo blocks, one preview line and the What-is-new item differ from the 3.8.5 you sent). The file is still 100% ASCII and lint gives the same result as before.

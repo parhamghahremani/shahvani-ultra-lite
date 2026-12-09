@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.8.4
-// @description  Shahvani Ultra Lite 3.8.4 (real Auto thumbnails: index + one key frame, never the video): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (6 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety. 3.8.3/3.8.4 fixes: thumbnail lookup crash (video lock), Off mode honored everywhere, privacy (Referer, stored URLs), memory caps, storage pruning, test hook removed.
+// @version      3.8.5
+// @description  Shahvani Ultra Lite 3.8.5 (Auto thumbnails also on Firefox for Android: index + one key frame decoded in JavaScript, never the video): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (9 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety. 3.8.3/3.8.4 fixes: thumbnail lookup crash (video lock), Off mode honored everywhere, privacy (Referer, stored URLs), memory caps, storage pruning, test hook removed.
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzAwZDRhYSIgZD0iTTEyIDIgNCA1LjJ2Ni4yYzAgNC44IDMuNCA4LjYgOCAxMC42IDQuNi0yIDgtNS44IDgtMTAuNlY1LjJMMTIgMnoiLz48cGF0aCBmaWxsPSIjMGExYTE4IiBkPSJNMTMuNCA2LjIgOCAxMy40aDMuNGwtLjkgNC40IDUuNS03LjJoLTMuNWwuOS00LjR6Ii8+PC9zdmc+
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
@@ -25,6 +25,23 @@
  * from the phone's language, so a file with raw UTF-8 text can show up as garbled letters on some phones (seen on a Persian-locale
  * Firefox for Android). Escapes survive any decoding. When editing, keep it that way: write new non-ASCII text as \uXXXX
  * (or run the escape step of the build) and never paste raw Persian or emoji into this file.
+ */
+
+/*
+ * CHANGELOG 3.8.5 (from 3.8.4)
+ *  FIXED  Thumbnails on Firefox for Android (rv:161): no thumbnail on lock cards, none in the Download list, even after opening a video.
+ *         Cause (from the diagnostics): Firefox for Android has no WebCodecs, and a <video> frame drawn on a canvas is blank there
+ *         ("blank: 8", "no usable picture"). 3.8.4 had only these two ways to get pixels, so it failed. The attempt also cost 2 x 1.5 MB.
+ *  NEW    Software H.264 decoder for ONE key frame, written in plain JavaScript (section 15e): it does not use the browser's video stack at all.
+ *         baseline / main / high profile, CAVLC and CABAC, intra 4x4 / 8x8 / 16x16, I_PCM, several slices, cropping, 8 bit 4:2:0.
+ *         Checked bit-exact against ffmpeg on 12 test streams (every profile, CAVLC / CABAC, 8x8 transform, slices, odd sizes, noise at qp 1).
+ *         The loop filter is skipped on purpose (a 240 px thumbnail cannot show it; ~40-54 dB PSNR against the filtered picture).
+ *         720p takes ~70 ms in Node; the page is given a breath every few macroblock rows.
+ *  NEW    Order of routes: WebCodecs -> JavaScript decoder -> <video> element (not on Android: its frames are blank, saves the 1.5 MB read).
+ *         Diagnostics thumbAuto.viaSoft counts the pictures made this way; the reason of every failed route is listed in thumbAuto.recent.
+ *  NEW    Opened videos (the old "rescue" route that makes a thumbnail after you opened a video) try the same engine first, so they work on Android too.
+ *  Not supported by the JavaScript decoder (the video then falls back to the next route): interlaced, 4:2:2 / 4:4:4, > 8 bit, scaling matrices,
+ *         slice groups, lossless, HEVC / AV1.
  */
 
 /*
@@ -84,7 +101,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.8.4';
+  const VERSION = '3.8.5';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -298,7 +315,7 @@
    *            '.tab{...}' = inside this theme's menu, '&{...}' = the menu root, '&.calm .sheet{...}' = root + modifier,
    *            @media / @keyframes work. No comments inside, no nesting.
    *   pv       optional extra CSS for the small preview square (.pv .pvl .pvbar .pvsw .pvtab .pvcard .pvsb)
-   *   logo     optional logo variant of the floating button / header: shield (default), glass, term, brut, tile, sun, clay
+   *   logo     optional logo variant of the floating button / header: shield (default), glass, term, brut, tile, sun, clay, bp, ink, petal
    *   sb       optional CSS of the menu scrollbar (v3.7.1): style .vsb-rail (track) and .vsb-thumb (handle), e.g.
    *            '.vsb-rail,.vsb-thumb{width:8px}' - without it a theme gets a round thumb in its accent gradient
    * ==================================================================== */
@@ -706,6 +723,151 @@
       &[data-mode="dark"] .pv{box-shadow:3px 3px 7px rgba(0,0,0,.5),-2px -2px 6px rgba(255,255,255,.05)}
       .pvcard{border:0;box-shadow:inset 1px 1px 3px rgba(0,0,0,.18)}
       .pvl,.pvtab.on,.pvsw,.pvsb{background:linear-gradient(145deg,var(--ac),var(--ac2))}`
+  });
+
+  /* ---- three more special themes: Blueprint, Paper & Ink, Sakura (each with a dark and a light version) ---- */
+
+  registerSkin({
+    id: 'blueprint', group: 'special', logo: 'bp', name: { en: 'Blueprint', fa: '\u0646\u0642\u0634\u0647\u0654 \u0641\u0646\u06cc' },
+    accent: '#2b8cff', accent2: '#ffd166',
+    tokens: {
+      dark: { '--on': '#031a33', '--bg': '#0a2540', '--bg2': '#0d3158', '--fg': '#e8f3ff', '--mut': '#8fb4d8', '--bd': 'rgba(160,210,255,.35)', '--card': 'rgba(255,255,255,.05)', '--act': '#5cc8ff', '--grid': 'rgba(120,190,255,.10)', '--note': '#ffd166' },
+      light: { '--on': '#031a33', '--bg': '#f3f8ff', '--bg2': '#ffffff', '--fg': '#0c2d57', '--mut': '#4f6f94', '--bd': 'rgba(12,45,87,.30)', '--card': 'rgba(43,140,255,.07)', '--act': '#0b63c9', '--grid': 'rgba(43,140,255,.12)', '--note': '#b45309' }
+    },
+    page: {
+      dark: { '--shv-bg': '#0a2540', '--shv-surface': '#0d3158', '--shv-surface-2': '#0b2a4a', '--shv-surface-3': '#124072', '--shv-text': '#e8f3ff', '--shv-muted': '#8fb4d8', '--shv-border': '#2d5f94', '--shv-accent-text': '#031a33', '--shv-shadow-dark': '#061a30', '--shv-shadow-light': '#123e6e' },
+      light: { '--shv-bg': '#f3f8ff', '--shv-surface': '#ffffff', '--shv-surface-2': '#e9f1fc', '--shv-surface-3': '#dbe8f8', '--shv-text': '#0c2d57', '--shv-muted': '#4f6f94', '--shv-border': '#b9cfe9', '--shv-accent-text': '#031a33', '--shv-shadow-dark': '#c5d6ec', '--shv-shadow-light': '#ffffff' }
+    },
+    css: `
+      .sheet{background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/20px 20px,linear-gradient(180deg,var(--bg2),var(--bg));border:1px solid var(--bd);border-bottom:0;border-radius:12px 12px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.35)}
+      @media (min-width:700px){.sheet{border-bottom:1px solid var(--bd);border-radius:12px}}
+      &[data-theme="light"] .sheet{box-shadow:0 -10px 30px rgba(12,45,87,.18)}
+      .sheet::before{content:"";position:absolute;inset:6px 6px 0;border:1px dashed var(--bd);border-bottom:0;border-radius:8px 8px 0 0;pointer-events:none;z-index:5}
+      .fab{background:var(--bg2);color:var(--act);border:1.5px solid var(--ac);border-radius:14px;box-shadow:0 0 0 3px ${mixA('--ac', 22)},0 8px 22px rgba(0,0,0,.3)}
+      .fab,.logo{--lg1:var(--act);--lg2:var(--act);--lg3:var(--ac)}
+      .logo{background:transparent;border:1.5px solid var(--ac);border-radius:10px}
+      .x{border:1px dashed var(--bd);border-radius:8px;background:transparent}
+      .tab{background:transparent;border:1px dashed var(--bd);border-radius:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:max(11px,.84em);text-transform:uppercase;letter-spacing:.5px}
+      .tab[aria-selected="true"]{background:${mixA('--ac', 22)};border:1px solid var(--ac);color:var(--act)}
+      .master,.st,details.sec,.dlbar,.dlbox,details.dlnote,.nrow{border-radius:6px;border-style:dashed}
+      .master{background:linear-gradient(135deg,${mixA('--ac', 16)},transparent)}
+      details.sec>summary{font-family:ui-monospace,Menlo,Consolas,monospace}
+      details.sec>summary::before{content:"//";color:var(--note);margin-inline-end:2px;font-weight:800}
+      .st b{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--act)}
+      .btn{background:transparent;border:1px solid var(--ac);color:var(--act);border-radius:6px}
+      .btn.p{background:var(--ac);color:var(--on)}
+      .btn.d{border-color:#ef4444}
+      .seg{border:1px dashed var(--bd);border-radius:8px;background:transparent}
+      .seg button{border-radius:5px}
+      .seg button[aria-pressed="true"],.chipbtn[aria-pressed="true"]{background:var(--ac);color:var(--on)}
+      .cb{border-radius:3px;border-color:var(--act)}
+      .cb[data-on="1"]{background:var(--ac);border-color:var(--ac);color:var(--on)}
+      .sw{border-radius:7px;background:transparent;border:1.5px solid var(--act)}
+      .sw::after{border-radius:4px;background:var(--act);box-shadow:none;width:22px;height:22px;top:4px}
+      .sw[data-on="1"]{background:${mixA('--ac', 30)}}
+      .sw[data-on="1"]::after{background:var(--ac)}
+      .sw.sm::after{width:18px;height:18px;top:4px}
+      .foot{border-top:1px dashed var(--bd);font-family:ui-monospace,Menlo,Consolas,monospace}
+      .toast{background:var(--bg2);color:var(--act);border:1px solid var(--ac);border-radius:6px}
+      .dlth,.dlchip,.sckey,.chipbtn,.scsel,.codein,.errs,.ib{border-radius:6px}
+      .sckey{border:1px solid var(--ac);color:var(--act)}`,
+    sb: `
+      .vsb-rail,.vsb-thumb{width:8px;border-radius:2px;inset-inline-end:3px}
+      .vsb-rail{background:repeating-linear-gradient(180deg,var(--bd) 0 4px,transparent 4px 8px)}
+      .vsb-thumb{background:${mixA('--ac', 40)};border:1px solid var(--ac);box-sizing:border-box}`,
+    pv: `
+      .pv{border:1px dashed var(--bd);--pr:6px;background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/8px 8px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/8px 8px,linear-gradient(180deg,var(--bg2),var(--bg))}
+      .pvl,.pvtab,.pvcard,.pvsw,.pvsb{border-radius:2px}`
+  });
+
+  registerSkin({
+    id: 'ink', group: 'special', logo: 'ink', name: { en: 'Paper & Ink', fa: '\u06a9\u0627\u063a\u0630 \u0648 \u0645\u0631\u06a9\u0628' },
+    accent: '#c63d22', accent2: '#2b4a8b',
+    tokens: {
+      light: { '--on': '#fffaf0', '--bg': '#faf6ec', '--bg2': '#fffdf7', '--fg': '#1d1b16', '--mut': '#6b6455', '--bd': 'rgba(29,27,22,.22)', '--card': 'rgba(29,27,22,.045)', '--act': '#b3361d', '--rule': 'rgba(43,74,139,.12)', '--edge': 'rgba(29,27,22,.55)' },
+      dark: { '--on': '#fffaf0', '--bg': '#1b1a17', '--bg2': '#24221e', '--fg': '#f1ead9', '--mut': '#b0a68f', '--bd': 'rgba(241,234,217,.2)', '--card': 'rgba(241,234,217,.05)', '--act': '#ff8a6b', '--rule': 'rgba(241,234,217,.05)', '--edge': 'rgba(241,234,217,.55)' }
+    },
+    page: {
+      light: { '--shv-bg': '#faf6ec', '--shv-surface': '#fffdf7', '--shv-surface-2': '#f3eee0', '--shv-surface-3': '#ebe4d0', '--shv-text': '#1d1b16', '--shv-muted': '#6b6455', '--shv-border': '#cfc6ae', '--shv-accent-text': '#fffaf0', '--shv-shadow-dark': '#d8d0ba', '--shv-shadow-light': '#ffffff' },
+      dark: { '--shv-bg': '#1b1a17', '--shv-surface': '#24221e', '--shv-surface-2': '#1f1e1a', '--shv-surface-3': '#2d2a25', '--shv-text': '#f1ead9', '--shv-muted': '#b0a68f', '--shv-border': '#443f36', '--shv-accent-text': '#fffaf0', '--shv-shadow-dark': '#0f0e0c', '--shv-shadow-light': '#2f2c26' }
+    },
+    css: `
+      &{font-family:Georgia,"Noto Naskh Arabic","Times New Roman",serif}
+      .sheet{background:repeating-linear-gradient(180deg,transparent 0 27px,var(--rule) 27px 28px),linear-gradient(180deg,var(--bg2),var(--bg));border:1px solid var(--edge);border-bottom:0;border-radius:6px 6px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.28)}
+      @media (min-width:700px){.sheet{border-bottom:1px solid var(--edge);border-radius:6px}}
+      .sheet::before{content:"";position:absolute;top:0;bottom:0;inset-inline-start:34px;width:1px;background:${mixA('--ac', 35)};pointer-events:none;z-index:5}
+      .fab{background:var(--bg2);color:var(--fg);border:1.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge)}
+      .fab,.logo{--lg1:var(--fg);--lg2:var(--fg);--lg3:var(--ac)}
+      .logo{background:transparent;border:1.5px solid var(--edge);border-radius:8px}
+      .x{border:1px solid var(--edge);background:transparent;border-radius:6px}
+      .tab{background:transparent;border-radius:3px;color:var(--mut)}
+      .tab[aria-selected="true"]{color:var(--fg);box-shadow:inset 0 -3px 0 var(--ac)}
+      .master,.st,details.sec,.dlbar,.dlbox,details.dlnote,.nrow{border:1px solid var(--edge);border-radius:4px;box-shadow:2px 2px 0 var(--bd);background:color-mix(in srgb,var(--fg) 3%,var(--bg2))}
+      .master{background:color-mix(in srgb,var(--ac) 10%,var(--bg2))}
+      .st b{color:var(--act)}
+      details.sec>summary{text-transform:none;letter-spacing:0;font-size:max(12px,.92em);font-style:italic}
+      .btn{background:transparent;border:1px solid var(--edge);color:var(--fg);border-radius:4px;box-shadow:2px 2px 0 var(--bd)}
+      .btn:active{transform:translate(1px,1px);box-shadow:none}
+      .btn.p{background:var(--fg);color:var(--bg2);border-color:var(--fg)}
+      .seg{background:transparent;border:1px solid var(--edge);border-radius:6px}
+      .seg button{border-radius:3px}
+      .seg button[aria-pressed="true"],.chipbtn[aria-pressed="true"]{background:var(--fg);color:var(--bg2)}
+      .cb{border-color:var(--edge);border-radius:3px}
+      .cb[data-on="1"]{background:var(--ac);border-color:var(--ac);color:var(--on)}
+      .sw{background:transparent;border:1.5px solid var(--edge)}
+      .sw::after{background:var(--edge);box-shadow:none;width:22px;height:22px}
+      .sw[data-on="1"]{background:${mixA('--ac', 22)};border-color:var(--ac)}
+      .sw[data-on="1"]::after{background:var(--ac)}
+      .sw.sm::after{width:18px;height:18px;top:4px}
+      .foot{border-top:1px solid var(--edge)}
+      .toast{background:var(--fg);color:var(--bg2);border-radius:4px}
+      .sckey,.chipbtn,.scsel,.codein,.errs,.dlchip{border-radius:3px;border-color:var(--edge)}`,
+    sb: `
+      .vsb-rail,.vsb-thumb{width:6px;inset-inline-end:3px;border-radius:3px}
+      .vsb-rail{background:var(--bd)}
+      .vsb-thumb{background:var(--fg);box-shadow:inset 0 7px 0 var(--ac)}`,
+    pv: `
+      .pv{border:1px solid var(--fg);--pr:4px;box-shadow:2px 2px 0 var(--bd);background:repeating-linear-gradient(180deg,transparent 0 5px,var(--rule) 5px 6px),var(--bg2)}
+      .pvl,.pvtab,.pvcard,.pvsw,.pvsb{border-radius:2px}`
+  });
+
+  registerSkin({
+    id: 'sakura', group: 'special', logo: 'petal', name: { en: 'Sakura', fa: '\u0634\u06a9\u0648\u0641\u0647\u0654 \u06af\u06cc\u0644\u0627\u0633' },
+    accent: '#d63a73', accent2: '#ff9fbd',
+    tokens: {
+      light: { '--on': '#fffafc', '--bg': '#fff1f5', '--bg2': '#ffffff', '--fg': '#4a2335', '--mut': '#855569', '--bd': 'rgba(214,58,115,.26)', '--card': 'rgba(255,255,255,.78)', '--act': '#b8285e', '--petal': 'rgba(255,159,189,.35)' },
+      dark: { '--on': '#fffafc', '--bg': '#1e1420', '--bg2': '#291b2c', '--fg': '#ffe8f0', '--mut': '#d9aebf', '--bd': 'rgba(255,159,189,.28)', '--card': 'rgba(255,255,255,.06)', '--act': '#ff8fb8', '--petal': 'rgba(255,159,189,.16)' }
+    },
+    page: {
+      light: { '--shv-bg': '#fff1f5', '--shv-surface': '#ffffff', '--shv-surface-2': '#ffe7ee', '--shv-surface-3': '#ffd9e5', '--shv-text': '#4a2335', '--shv-muted': '#855569', '--shv-border': '#f3bfd1', '--shv-accent-text': '#fffafc', '--shv-shadow-dark': '#f0c9d6', '--shv-shadow-light': '#ffffff' },
+      dark: { '--shv-bg': '#1e1420', '--shv-surface': '#291b2c', '--shv-surface-2': '#241829', '--shv-surface-3': '#332237', '--shv-text': '#ffe8f0', '--shv-muted': '#d9aebf', '--shv-border': '#4d3350', '--shv-accent-text': '#fffafc', '--shv-shadow-dark': '#120a14', '--shv-shadow-light': '#33233a' }
+    },
+    css: `
+      .sheet{background:radial-gradient(12px 12px at 12% 8%,var(--petal),transparent 70%),radial-gradient(18px 18px at 86% 14%,var(--petal),transparent 70%),radial-gradient(10px 10px at 70% 62%,var(--petal),transparent 70%),radial-gradient(60% 30% at 50% 0,${mixA('--ac2', 40)},transparent),linear-gradient(180deg,var(--bg2),var(--bg));border:0;border-radius:30px 30px 0 0;box-shadow:0 -12px 40px ${mixA('--ac', 22)}}
+      @media (min-width:700px){.sheet{border-radius:30px}}
+      .fab{background:linear-gradient(135deg,var(--ac2),var(--ac));box-shadow:0 8px 22px ${mixA('--ac', 45)},0 0 0 3px rgba(255,255,255,.35)}
+      .fab,.logo{--lg1:var(--on);--lg2:color-mix(in srgb,var(--on) 70%,transparent);--lg3:var(--ac)}
+      .logo{background:linear-gradient(135deg,var(--ac2),var(--ac));border-radius:14px}
+      .x{background:var(--card);box-shadow:0 2px 8px ${mixA('--ac', 20)}}
+      .tab{background:var(--card);border:1px solid var(--bd)}
+      .tab[aria-selected="true"],.btn.p,.seg button[aria-pressed="true"],.cb[data-on="1"],.chipbtn[aria-pressed="true"]{background:linear-gradient(135deg,var(--ac2),var(--ac));color:var(--on);border-color:transparent}
+      .master,.st,details.sec,.dlbar,.dlbox,details.dlnote,.nrow{border:1px solid var(--bd);border-radius:20px;box-shadow:0 6px 18px ${mixA('--ac', 12)}}
+      .master{background:linear-gradient(135deg,${mixA('--ac2', 34)},var(--card))}
+      .st b{color:var(--act)}
+      .btn{border-radius:16px;border:1px solid var(--bd);background:var(--card)}
+      .sw{background:${mixA('--ac', 14)}}
+      .sw[data-on="1"]{background:linear-gradient(90deg,var(--ac2),var(--ac))}
+      .cb{border-color:var(--act);border-radius:50%}
+      .toast{background:var(--fg);color:var(--bg2);border-radius:18px}
+      .sckey,.chipbtn,.dlchip{border-radius:999px;border-color:var(--bd)}
+      .scsel,.codein,.errs{border-radius:14px}`,
+    sb: `
+      .vsb-rail,.vsb-thumb{width:8px;inset-inline-end:3px}
+      .vsb-rail{background:${mixA('--ac', 14)}}
+      .vsb-thumb{background:linear-gradient(180deg,var(--ac2),var(--ac));box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),0 2px 6px ${mixA('--ac', 40)}}`,
+    pv: `
+      .pv{--pr:16px;border:1px solid var(--bd);background:radial-gradient(8px 8px at 20% 18%,var(--petal),transparent 70%),linear-gradient(180deg,var(--bg2),var(--bg))}
+      .pvl,.pvtab.on,.pvsw,.pvsb{background:linear-gradient(135deg,var(--ac2),var(--ac))}`
   });
 
   /* ---- classic colors: the stock look with another accent (+ optional surface tint for the site cards). Token-only themes. ---- */
@@ -1627,6 +1789,7 @@
       wn4: 'A new Overview with the estimated data you save and the videos that are loaded.',
       wn5: 'Frames moved into the Page tab, video presets, Backup first in Data with file backup.',
       wn6: 'Faster on pages that add many videos; the menu is built only when it is opened.',
+      wn7: 'Three more themes: Blueprint, Paper & Ink and Sakura (each with a dark and a light version).',
       recentErrors: 'Recent errors',
       noErrors: 'No errors recorded.',
       scNotSet: 'Not set',
@@ -1992,6 +2155,7 @@
       wn4: '\u0646\u0645\u0627\u06cc \u06a9\u0644\u06cc \u062a\u0627\u0632\u0647 \u0628\u0627 \u062f\u0627\u062f\u0647\u200c\u0627\u06cc \u06a9\u0647 \u0635\u0631\u0641\u0647\u200c\u062c\u0648\u06cc\u06cc \u0645\u06cc\u200c\u0634\u0648\u062f \u0648 \u0648\u06cc\u062f\u06cc\u0648\u0647\u0627\u06cc \u0628\u0627\u0631\u06af\u0630\u0627\u0631\u06cc\u200c\u0634\u062f\u0647.',
       wn5: '\u0641\u0631\u06cc\u0645\u200c\u0647\u0627 \u0628\u0647 \u062a\u0628 \u0635\u0641\u062d\u0647 \u0631\u0641\u062a\u0646\u062f\u060c \u067e\u06cc\u0634\u200c\u062a\u0646\u0638\u06cc\u0645\u200c\u0647\u0627\u06cc \u0648\u06cc\u062f\u06cc\u0648\u060c \u0648 \u067e\u0634\u062a\u06cc\u0628\u0627\u0646\u200c\u06af\u06cc\u0631\u06cc \u0628\u0627 \u0641\u0627\u06cc\u0644 \u062f\u0631 \u0627\u0628\u062a\u062f\u0627\u06cc \u062a\u0628 \u062f\u0627\u062f\u0647.',
       wn6: '\u0633\u0631\u06cc\u0639\u200c\u062a\u0631 \u0631\u0648\u06cc \u0635\u0641\u062d\u0647\u200c\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0648\u06cc\u062f\u06cc\u0648\u06cc \u0632\u06cc\u0627\u062f \u0627\u0636\u0627\u0641\u0647 \u0645\u06cc\u200c\u06a9\u0646\u0646\u062f\u061b \u0645\u0646\u0648 \u0641\u0642\u0637 \u0647\u0646\u06af\u0627\u0645 \u0628\u0627\u0632\u0634\u062f\u0646 \u0633\u0627\u062e\u062a\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f.',
+      wn7: '\u0633\u0647 \u062a\u0645 \u062a\u0627\u0632\u0647: \u0646\u0642\u0634\u0647\u0654 \u0641\u0646\u06cc\u060c \u06a9\u0627\u063a\u0630 \u0648 \u0645\u0631\u06a9\u0628 \u0648 \u0634\u06a9\u0648\u0641\u0647\u0654 \u06af\u06cc\u0644\u0627\u0633 (\u0647\u0631 \u06a9\u062f\u0627\u0645 \u0628\u0627 \u0646\u0633\u062e\u0647\u0654 \u062a\u06cc\u0631\u0647 \u0648 \u0631\u0648\u0634\u0646).',
       recentErrors: '\u0622\u062e\u0631\u06cc\u0646 \u062e\u0637\u0627\u0647\u0627',
       noErrors: '\u062e\u0637\u0627\u06cc\u06cc \u062b\u0628\u062a \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.',
       scNotSet: '\u062a\u0639\u06cc\u06cc\u0646 \u0646\u0634\u062f\u0647',
@@ -5356,9 +5520,15 @@
       if (!canvas && !isCrossOrigin(job.origin)) { try { canvas = await blobImageToCanvas(await fetchBlobSimple(job.origin)); } catch (e) { why.push('fetch: ' + errCode(e)); } }
       if (!canvas && GM_FN.request && !gmHostBlocked(job.origin)) { try { canvas = await blobImageToCanvas(await gmGetBlob(job.origin, 0)); } catch (e) { why.push('manager: ' + errCode(e)); } }
     } else {
+      // v3.8.5: the Auto engine first (index + one key frame, decoded without the <video> element): works where video frames come out blank
+      if (!thumbsBlocked() && /^https?:/i.test(job.origin)) {
+        const ctl = new AbortController();
+        const timer = window.setTimeout(() => ctl.abort(), TA_TOTAL_MS);
+        try { canvas = (await taJob(job.origin, ctl.signal)).canvas; } catch (e) { why.push('engine: ' + errCode(e)); } finally { window.clearTimeout(timer); }
+      }
       // v3.6.7 fix: three-stage fallback for frame rescue (matching live preview: cors -> blob -> plain)
       // 1. CORS video (crossOrigin=anonymous) - works when host allows it
-      try { canvas = await videoToCanvas(job.origin, { cors: true, timeout: 10000 }); } catch (e) { why.push('cors: ' + errCode(e)); }
+      if (!canvas) { try { canvas = await videoToCanvas(job.origin, { cors: true, timeout: 10000 }); } catch (e) { why.push('cors: ' + errCode(e)); } }
       // 2. GM blob video - works cross-origin via Tampermonkey
       if (!canvas && GM_FN.request && !gmHostBlocked(job.origin)) {
         try { canvas = await blobVideoToCanvas(await gmGetBlob(job.origin, THUMB_VIDEO_BYTES), job.origin); } catch (e) { why.push('manager: ' + errCode(e)); }
@@ -5412,6 +5582,907 @@
     pumpRescue();
   }
 
+  const H264_CT = {
+    ctl: [1,0,0,0,6,2,0,0,8,6,3,0,9,8,7,5,10,9,8,6,11,10,9,7,13,11,10,8,13,13,11,9,13,13,13,10,14,14,13,11,14,14,14,13,15,15,14,14,15,15,15,14,16,15,15,15,16,16,16,15,16,16,16,16,16,16,16,16,2,0,0,0,6,2,0,0,6,5,3,0,7,6,6,4,8,6,6,4,8,7,7,5,9,8,8,6,11,9,9,6,11,11,11,7,12,11,11,9,12,12,12,11,12,12,12,11,13,13,13,12,13,13,13,13,13,14,13,13,14,14,14,13,14,14,14,14,4,0,0,0,6,4,0,0,6,5,4,0,6,5,5,4,7,5,5,4,7,5,5,4,7,6,6,4,7,6,6,4,8,7,7,5,8,8,7,6,9,8,8,7,9,9,8,8,9,9,9,8,10,9,9,9,10,10,10,10,10,10,10,10,10,10,10,10,6,0,0,0,6,6,0,0,6,6,6,0,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6,6], ctb: [1,0,0,0,5,1,0,0,7,4,1,0,7,6,5,3,7,6,5,3,7,6,5,4,15,6,5,4,11,14,5,4,8,10,13,4,15,14,9,4,11,10,13,12,15,14,9,12,11,10,13,8,15,1,9,12,11,14,13,8,7,10,9,12,4,6,5,8,3,0,0,0,11,2,0,0,7,7,3,0,7,10,9,5,7,6,5,4,4,6,5,6,7,6,5,8,15,6,5,4,11,14,13,4,15,10,9,4,11,14,13,12,8,10,9,8,15,14,13,12,11,10,9,12,7,11,6,8,9,8,10,1,7,6,5,4,15,0,0,0,15,14,0,0,11,15,13,0,8,12,14,12,15,10,11,11,11,8,9,10,9,14,13,9,8,10,9,8,15,14,13,13,11,14,10,12,15,10,13,12,11,14,9,12,8,10,13,8,13,7,9,12,9,12,11,10,5,8,7,6,1,4,3,2,3,0,0,0,0,1,0,0,4,5,6,0,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63], cdl: [2,0,0,0,6,1,0,0,6,6,3,0,6,7,7,6,6,8,8,7], cdb: [1,0,0,0,7,1,0,0,4,6,1,0,3,3,2,5,2,3,2,0],
+    tzl: [1,3,3,4,4,5,5,6,6,7,7,8,8,9,9,9,3,3,3,3,3,4,4,4,4,5,5,6,6,6,6,4,3,3,3,4,4,3,3,4,5,5,6,5,6,5,3,4,4,3,3,3,4,3,4,5,5,5,4,4,4,3,3,3,3,3,4,5,4,5,6,5,3,3,3,3,3,3,4,3,6,6,5,3,3,3,2,3,4,3,6,6,4,5,3,2,2,3,3,6,6,6,4,2,2,3,2,5,5,5,3,2,2,2,4,4,4,3,3,1,3,4,4,2,1,3,3,3,1,2,2,2,1,1,1], tzb: [1,3,2,3,2,3,2,3,2,3,2,3,2,3,2,1,7,6,5,4,3,5,4,3,2,3,2,3,2,1,0,5,7,6,5,4,3,4,3,2,3,2,1,1,0,3,7,5,4,6,5,4,3,3,2,2,1,0,5,4,3,7,6,5,4,3,2,1,1,0,1,1,7,6,5,4,3,2,1,1,0,1,1,5,4,3,3,2,1,1,0,1,1,1,3,3,2,2,1,0,1,0,1,3,2,1,1,1,1,0,1,3,2,1,1,0,1,1,2,1,3,0,1,1,1,1,0,1,1,1,0,1,1,0,1], cdzl: [1,2,3,3,1,2,2,0,1,1,0,0], cdzb: [1,1,1,0,1,1,0,0,1,0,0,0], rl: [1,1,1,2,2,2,2,2,2,2,2,2,3,3,2,2,3,3,3,3,2,3,3,3,3,3,3,3,3,3,3,3,3,3,4,5,6,7,8,9,10,11], rb: [1,0,1,1,0,3,2,1,0,3,2,1,1,0,3,2,3,2,1,0,3,0,1,3,2,5,4,7,6,5,4,3,2,1,1,1,1,1,1,1,1,1],
+    lps: [128,176,208,240,128,167,197,227,128,158,187,216,123,150,178,205,116,142,169,195,111,135,160,185,105,128,152,175,100,122,144,166,95,116,137,158,90,110,130,150,85,104,123,142,81,99,117,135,77,94,111,128,73,89,105,122,69,85,100,116,66,80,95,110,62,76,90,104,59,72,86,99,56,69,81,94,53,65,77,89,51,62,73,85,48,59,69,80,46,56,66,76,43,53,63,72,41,50,59,69,39,48,56,65,37,45,54,62,35,43,51,59,33,41,48,56,32,39,46,53,30,37,43,50,29,35,41,48,27,33,39,45,26,31,37,43,24,30,35,41,23,28,33,39,22,27,32,37,21,26,30,35,20,24,29,33,19,23,27,31,18,22,26,30,17,21,25,28,16,20,23,27,15,19,22,25,14,18,21,24,14,17,20,23,13,16,19,22,12,15,18,21,12,14,17,20,11,14,16,19,11,13,15,18,10,12,15,17,10,12,14,16,9,11,13,15,9,11,12,14,8,10,12,14,8,9,11,13,7,9,11,12,7,9,10,12,7,8,10,11,6,8,9,11,6,7,9,10,6,7,8,9,2,2,2,2],
+    init: [20,-15,2,54,3,74,20,-15,2,54,3,74,-28,127,-23,104,-6,53,-1,54,7,51,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,41,0,63,0,63,0,63,-9,83,4,86,0,97,-7,72,13,41,3,62,0,11,1,55,0,69,-17,127,-13,102,0,82,-7,74,-21,107,-27,127,-31,127,-24,127,-18,95,-27,127,-21,114,-30,127,-17,123,-12,115,-16,122,-11,115,-12,63,-2,68,-15,84,-13,104,-3,70,-8,93,-10,90,-30,127,-1,74,-6,97,-7,91,-20,127,-4,56,-5,82,-7,76,-22,125,-7,93,-11,87,-3,77,-5,71,-4,63,-4,68,-12,84,-7,62,-7,65,8,61,5,56,-2,66,1,64,0,61,-2,78,1,50,7,52,10,35,0,44,11,38,1,45,0,46,5,44,31,17,1,51,7,50,28,19,16,33,14,62,-13,108,-15,100,-13,101,-13,91,-12,94,-10,88,-16,84,-10,86,-7,83,-13,87,-19,94,1,70,0,72,-5,74,18,59,-8,102,-15,100,0,95,-4,75,2,72,-11,75,-3,71,15,46,-13,69,0,62,0,65,21,37,-15,72,9,57,16,54,0,62,12,72,24,0,15,9,8,25,13,18,15,9,13,19,10,37,12,18,6,29,20,33,15,30,4,45,1,58,0,62,7,61,12,38,11,45,15,39,11,42,13,44,16,45,12,41,10,49,30,34,18,42,10,55,17,51,17,46,0,89,26,-19,22,-17,26,-17,30,-25,28,-20,33,-23,37,-27,33,-23,40,-28,38,-17,33,-11,40,-15,41,-6,38,1,41,17,30,-6,27,3,26,22,37,-16,35,-4,38,-8,38,-3,37,3,38,5,42,0,35,16,39,22,14,48,27,37,21,60,12,68,2,97,-3,71,-6,42,-5,50,-3,54,-2,62,0,58,1,63,-2,72,-1,74,-9,91,-5,67,-5,27,-3,39,-2,44,0,46,-16,64,-8,68,-10,78,-6,77,-10,86,-12,92,-15,55,-10,60,-6,62,-4,65,-12,73,-8,76,-7,80,-9,88,-17,110,-11,97,-20,84,-11,79,-6,73,-4,74,-13,86,-13,96,-11,97,-19,117,-8,78,-5,33,-4,48,-2,53,-3,62,-13,71,-10,79,-12,86,-13,90,-14,97,0,0,-6,93,-6,84,-8,79,0,66,-1,71,0,62,-2,60,-2,59,-5,75,-3,62,-4,58,-9,66,-1,79,0,71,3,68,10,44,-7,62,15,36,14,40,16,27,12,29,1,44,20,36,18,32,5,42,1,48,10,62,17,46,9,64,-12,104,-11,97,-16,96,-7,88,-8,85,-7,85,-9,85,-13,88,4,66,-3,77,-3,76,-6,76,10,58,-1,76,-1,83,-7,99,-14,95,2,95,0,76,-5,74,0,70,-11,75,1,68,0,65,-14,73,3,62,4,62,-1,68,-13,75,11,55,5,64,12,70,15,6,6,19,7,16,12,14,18,13,13,11,13,15,15,16,12,23,13,23,15,20,14,26,14,44,17,40,17,47,24,17,21,21,25,22,31,27,22,29,19,35,14,50,10,57,7,63,-2,77,-4,82,-3,94,9,69,-12,109,36,-35,36,-34,32,-26,37,-30,44,-32,34,-18,34,-15,40,-15,33,-7,35,-5,33,0,38,2,33,13,23,35,13,58,29,-3,26,0,22,30,31,-7,35,-15,34,-3,34,3,36,-1,34,5,32,11,35,5,34,12,39,11,30,29,34,26,29,39,19,66,31,21,31,31,25,50,-17,120,-20,112,-18,114,-11,85,-15,92,-14,89,-26,71,-15,81,-14,80,0,68,-14,70,-24,56,-23,68,-24,50,-11,74,23,-13,26,-13,40,-15,49,-14,44,3,45,6,44,34,33,54,19,82,-3,75,-1,23,1,34,1,43,0,54,-2,55,0,61,1,64,0,68,-9,92,-14,106,-13,97,-15,90,-12,90,-18,88,-10,73,-9,79,-14,86,-10,73,-10,70,-10,69,-5,66,-9,64,-5,58,2,59,21,-10,24,-11,28,-8,28,-1,29,3,29,9,35,20,29,36,14,67,-17,123,-12,115,-16,122,-11,115,-12,63,-2,68,-15,84,-13,104,-3,70,-8,93,-10,90,-30,127,-17,123,-12,115,-16,122,-11,115,-12,63,-2,68,-15,84,-13,104,-3,70,-8,93,-10,90,-30,127,-7,93,-11,87,-3,77,-5,71,-4,63,-4,68,-12,84,-7,62,-7,65,8,61,5,56,-2,66,1,64,0,61,-2,78,1,50,7,52,10,35,0,44,11,38,1,45,0,46,5,44,31,17,1,51,7,50,28,19,16,33,14,62,-13,108,-15,100,-13,101,-13,91,-12,94,-10,88,-16,84,-10,86,-7,83,-13,87,-19,94,1,70,0,72,-5,74,18,59,-7,93,-11,87,-3,77,-5,71,-4,63,-4,68,-12,84,-7,62,-7,65,8,61,5,56,-2,66,1,64,0,61,-2,78,1,50,7,52,10,35,0,44,11,38,1,45,0,46,5,44,31,17,1,51,7,50,28,19,16,33,14,62,-13,108,-15,100,-13,101,-13,91,-12,94,-10,88,-16,84,-10,86,-7,83,-13,87,-19,94,1,70,0,72,-5,74,18,59,24,0,15,9,8,25,13,18,15,9,13,19,10,37,12,18,6,29,20,33,15,30,4,45,1,58,0,62,7,61,12,38,11,45,15,39,11,42,13,44,16,45,12,41,10,49,30,34,18,42,10,55,17,51,17,46,0,89,26,-19,22,-17,26,-17,30,-25,28,-20,33,-23,37,-27,33,-23,40,-28,38,-17,33,-11,40,-15,41,-6,38,1,41,17,24,0,15,9,8,25,13,18,15,9,13,19,10,37,12,18,6,29,20,33,15,30,4,45,1,58,0,62,7,61,12,38,11,45,15,39,11,42,13,44,16,45,12,41,10,49,30,34,18,42,10,55,17,51,17,46,0,89,26,-19,22,-17,26,-17,30,-25,28,-20,33,-23,37,-27,33,-23,40,-28,38,-17,33,-11,40,-15,41,-6,38,1,41,17,-17,120,-20,112,-18,114,-11,85,-15,92,-14,89,-26,71,-15,81,-14,80,0,68,-14,70,-24,56,-23,68,-24,50,-11,74,-14,106,-13,97,-15,90,-12,90,-18,88,-10,73,-9,79,-14,86,-10,73,-10,70,-10,69,-5,66,-9,64,-5,58,2,59,23,-13,26,-13,40,-15,49,-14,44,3,45,6,44,34,33,54,19,82,21,-10,24,-11,28,-8,28,-1,29,3,29,9,35,20,29,36,14,67,-3,75,-1,23,1,34,1,43,0,54,-2,55,0,61,1,64,0,68,-9,92,-17,120,-20,112,-18,114,-11,85,-15,92,-14,89,-26,71,-15,81,-14,80,0,68,-14,70,-24,56,-23,68,-24,50,-11,74,-14,106,-13,97,-15,90,-12,90,-18,88,-10,73,-9,79,-14,86,-10,73,-10,70,-10,69,-5,66,-9,64,-5,58,2,59,23,-13,26,-13,40,-15,49,-14,44,3,45,6,44,34,33,54,19,82,21,-10,24,-11,28,-8,28,-1,29,3,29,9,35,20,29,36,14,67,-3,75,-1,23,1,34,1,43,0,54,-2,55,0,61,1,64,0,68,-9,92,-6,93,-6,84,-8,79,0,66,-1,71,0,62,-2,60,-2,59,-5,75,-3,62,-4,58,-9,66,-1,79,0,71,3,68,10,44,-7,62,15,36,14,40,16,27,12,29,1,44,20,36,18,32,5,42,1,48,10,62,17,46,9,64,-12,104,-11,97,-16,96,-7,88,-8,85,-7,85,-9,85,-13,88,4,66,-3,77,-3,76,-6,76,10,58,-1,76,-1,83,-6,93,-6,84,-8,79,0,66,-1,71,0,62,-2,60,-2,59,-5,75,-3,62,-4,58,-9,66,-1,79,0,71,3,68,10,44,-7,62,15,36,14,40,16,27,12,29,1,44,20,36,18,32,5,42,1,48,10,62,17,46,9,64,-12,104,-11,97,-16,96,-7,88,-8,85,-7,85,-9,85,-13,88,4,66,-3,77,-3,76,-6,76,10,58,-1,76,-1,83,15,6,6,19,7,16,12,14,18,13,13,11,13,15,15,16,12,23,13,23,15,20,14,26,14,44,17,40,17,47,24,17,21,21,25,22,31,27,22,29,19,35,14,50,10,57,7,63,-2,77,-4,82,-3,94,9,69,-12,109,36,-35,36,-34,32,-26,37,-30,44,-32,34,-18,34,-15,40,-15,33,-7,35,-5,33,0,38,2,33,13,23,35,13,58,15,6,6,19,7,16,12,14,18,13,13,11,13,15,15,16,12,23,13,23,15,20,14,26,14,44,17,40,17,47,24,17,21,21,25,22,31,27,22,29,19,35,14,50,10,57,7,63,-2,77,-4,82,-3,94,9,69,-12,109,36,-35,36,-34,32,-26,37,-30,44,-32,34,-18,34,-15,40,-15,33,-7,35,-5,33,0,38,2,33,13,23,35,13,58,-3,71,-6,42,-5,50,-3,54,-2,62,0,58,1,63,-2,72,-1,74,-9,91,-5,67,-5,27,-3,39,-2,44,0,46,-16,64,-8,68,-10,78,-6,77,-10,86,-12,92,-15,55,-10,60,-6,62,-4,65,-12,73,-8,76,-7,80,-9,88,-17,110,-3,71,-6,42,-5,50,-3,54,-2,62,0,58,1,63,-2,72,-1,74,-9,91,-5,67,-5,27,-3,39,-2,44,0,46,-16,64,-8,68,-10,78,-6,77,-10,86,-12,92,-15,55,-10,60,-6,62,-4,65,-12,73,-8,76,-7,80,-9,88,-17,110,-3,70,-8,93,-10,90,-30,127,-3,70,-8,93,-10,90,-30,127,-3,70,-8,93,-10,90,-30,127],
+    last8: [0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,8,8,8], sig8: [0,1,2,3,4,5,5,4,4,3,3,4,4,4,5,5,4,4,4,4,3,3,6,7,7,7,8,9,10,9,8,7,7,6,11,12,13,11,6,7,8,9,14,10,9,8,6,11,12,13,11,6,9,14,10,9,11,12,13,11,14,10,12]
+  };
+
+  /* ======================================================================
+   * 15e. Software H.264 decoder for ONE intra picture (v3.8.5)
+   *   For browsers that can neither decode a key frame with WebCodecs nor hand a video frame to a canvas (Firefox for Android:
+   *   no WebCodecs, hardware-decoded <video> frames come out blank). The key frame is decoded in plain JavaScript, so it does not
+   *   depend on the browser's video stack at all.
+   *   Supported: baseline / main / high, CAVLC and CABAC, I slices (I4x4, I8x8, I16x16, I_PCM), 8 bit 4:2:0, progressive, several slices.
+   *   Not supported (-> next route): interlaced, 4:2:2 / 4:4:4, > 8 bit, scaling matrices, slice groups, lossless.
+   *   The in-loop deblocking filter is skipped on purpose: the picture ends up as a ~240 px thumbnail where it cannot be seen.
+   * ==================================================================== */
+
+  function h264Vlc(lens, bits, from, count) {
+    const m = new Map();
+    for (let i = 0; i < count; i++) if (lens[from + i] > 0) m.set(lens[from + i] * 65536 + bits[from + i], i);
+    return m;
+  }
+  const h264Tab = (() => {
+    const C = H264_CT, t = {};
+    t.coeff = [0, 1, 2, 3].map(k => h264Vlc(C.ctl, C.ctb, k * 68, 68));       // value = totalCoeff * 4 + trailingOnes
+    t.cdc = h264Vlc(C.cdl, C.cdb, 0, 20);
+    t.tz = []; let off = 0;
+    for (let r = 0; r < 15; r++) { t.tz.push(h264Vlc(C.tzl, C.tzb, off, 16 - r)); off += 16 - r; }
+    t.cdtz = [0, 1, 2].map(r => h264Vlc(C.cdzl, C.cdzb, r * 4, 4));
+    t.run = []; off = 0;
+    for (let r = 0; r < 7; r++) { const n = r < 6 ? r + 2 : 15; t.run.push(h264Vlc(C.rl, C.rb, off, n)); off += n; }
+    return t;
+  })();
+
+  const H264_ZZ4 = [0, 1, 4, 8, 5, 2, 3, 6, 9, 12, 13, 10, 7, 11, 14, 15];
+  const H264_ZZ8 = (() => {
+    const out = [];
+    for (let s = 0; s < 15; s++) {
+      if (s % 2) for (let y = Math.max(0, s - 7); y <= Math.min(s, 7); y++) out.push(y * 8 + (s - y));
+      else for (let x = Math.max(0, s - 7); x <= Math.min(s, 7); x++) out.push((s - x) * 8 + x);
+    }
+    return out;
+  })();
+  const H264_V4 = [[10, 16, 13], [11, 18, 14], [13, 20, 16], [14, 23, 18], [16, 25, 20], [18, 29, 23]];
+  const H264_V8 = [[20, 18, 32, 19, 25, 24], [22, 19, 35, 21, 28, 26], [26, 23, 42, 24, 33, 31], [28, 25, 45, 26, 35, 33], [32, 28, 51, 30, 40, 38], [36, 32, 58, 34, 46, 43]];
+  const H264_QPC = [29, 30, 31, 32, 32, 33, 34, 34, 35, 35, 36, 36, 37, 37, 37, 38, 38, 38, 39, 39, 39, 39];
+  const H264_CBP_INTRA = [47, 31, 15, 0, 23, 27, 29, 30, 7, 11, 13, 14, 39, 43, 45, 46, 16, 3, 5, 10, 12, 19, 21, 26, 28, 35, 37, 42, 44, 1, 2, 4, 8, 17, 18, 20, 24, 6, 9, 22, 25, 32, 33, 34, 36, 40, 38, 41];
+  const H264_TLPS = [0, 0, 1, 2, 2, 4, 4, 5, 6, 7, 8, 9, 9, 11, 11, 12, 13, 13, 15, 15, 16, 16, 18, 18, 19, 19, 21, 21, 22, 22, 23, 24, 24, 25, 26, 26, 27, 27, 28, 29, 29, 30, 30, 30, 31, 32, 32, 33, 33, 33, 34, 34, 35, 35, 35, 36, 36, 36, 37, 37, 37, 38, 38, 63];
+  const H264_BLK_X = [0, 1, 0, 1, 2, 3, 2, 3, 0, 1, 0, 1, 2, 3, 2, 3];       // 4x4 block index -> column / row (in 4x4 units)
+  const H264_BLK_Y = [0, 0, 1, 1, 0, 0, 1, 1, 2, 2, 3, 3, 2, 2, 3, 3];
+  const H264_BLK_AT = (() => { const a = new Array(16); for (let i = 0; i < 16; i++) a[H264_BLK_Y[i] * 4 + H264_BLK_X[i]] = i; return a; })();
+
+  function h264Fail(text) { const e = new Error(text); e.h264 = true; return e; }
+
+  /** NAL payload without the emulation prevention bytes (00 00 03 -> 00 00). */
+  function h264Unescape(src, start, end) {
+    const out = new Uint8Array(end - start);
+    let n = 0, zeros = 0;
+    for (let i = start; i < end; i++) {
+      const b = src[i];
+      if (zeros >= 2 && b === 3) { zeros = 0; continue; }
+      out[n++] = b;
+      zeros = b === 0 ? zeros + 1 : 0;
+    }
+    return out.subarray(0, n);
+  }
+
+  class H264Bits {
+    constructor(data) { this.d = data; this.p = 0; this.n = data.length * 8; }
+    bit() { const p = this.p++; return p < this.n ? (this.d[p >> 3] >> (7 - (p & 7))) & 1 : 0; }
+    bits(k) { let v = 0; for (let i = 0; i < k; i++) v = v * 2 + this.bit(); return v; }
+    ue() { let z = 0; while (!this.bit()) { if (++z > 32 || this.p >= this.n) throw h264Fail('bad exp-golomb'); } return z ? (Math.pow(2, z) - 1 + this.bits(z)) : 0; }
+    se() { const k = this.ue(); return k & 1 ? (k + 1) / 2 : -(k / 2); }
+    more() {                                                    // more_rbsp_data()
+      let last = this.n - 1;
+      while (last >= 0 && !((this.d[last >> 3] >> (7 - (last & 7))) & 1)) last--;
+      return this.p < last;
+    }
+    align() { this.p = (this.p + 7) & ~7; }
+  }
+
+  function h264ParseSps(rbsp) {
+    const r = new H264Bits(rbsp);
+    const s = {};
+    s.profile = r.bits(8); r.bits(8); s.level = r.bits(8);
+    r.ue();                                                  // sps id
+    s.chroma = 1;
+    if ([100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134, 135].includes(s.profile)) {
+      s.chroma = r.ue();
+      if (s.chroma === 3) { if (r.bit()) throw h264Fail('separate colour planes'); }
+      if (r.ue() !== 0 || r.ue() !== 0) throw h264Fail('bit depth > 8');
+      if (r.bit()) throw h264Fail('lossless transform bypass');
+      if (r.bit()) throw h264Fail('scaling matrices');
+    }
+    if (s.chroma !== 1) throw h264Fail('chroma format ' + s.chroma);
+    s.log2MaxFrameNum = r.ue() + 4;
+    s.pocType = r.ue();
+    if (s.pocType === 0) s.log2MaxPocLsb = r.ue() + 4;
+    else if (s.pocType === 1) {
+      s.deltaPicOrderAlwaysZero = r.bit(); r.se(); r.se();
+      const n = r.ue(); for (let i = 0; i < n; i++) r.se();
+    }
+    r.ue(); r.bit();                                         // max ref frames, gaps
+    s.mbW = r.ue() + 1;
+    s.mbH = r.ue() + 1;
+    s.frameMbsOnly = r.bit();
+    if (!s.frameMbsOnly) throw h264Fail('interlaced');
+    r.bit();                                                 // direct_8x8_inference
+    s.crop = [0, 0, 0, 0];
+    if (r.bit()) s.crop = [r.ue(), r.ue(), r.ue(), r.ue()];  // left right top bottom (units of 2 samples)
+    return s;
+  }
+
+  function h264ParsePps(rbsp) {
+    const r = new H264Bits(rbsp);
+    const p = {};
+    p.id = r.ue(); p.spsId = r.ue();
+    p.cabac = r.bit();
+    p.bottomFieldPicOrder = r.bit();
+    if (r.ue() > 0) throw h264Fail('slice groups');
+    r.ue(); r.ue(); r.bit(); r.bits(2);
+    p.initQp = 26 + r.se();
+    r.se();
+    p.chromaQpOffset = r.se();
+    p.deblockCtl = r.bit();
+    p.constrainedIntra = r.bit();
+    p.redundantPic = r.bit();
+    p.t8x8 = 0;
+    p.chromaQpOffset2 = p.chromaQpOffset;
+    if (r.more()) {
+      p.t8x8 = r.bit();
+      if (r.bit()) throw h264Fail('picture scaling matrices');
+      p.chromaQpOffset2 = r.se();
+    }
+    return p;
+  }
+
+  /** The decoder. `nals` = [{ type, ref, data(rbsp) }] of ONE picture, sps / pps parsed. Returns { w, h, y, u, v, strideY, strideC, crop }. */
+  async function h264DecodeIntra(sps, ppsMap, slices, onProgress) {
+    const mbW = sps.mbW, mbH = sps.mbH, nMb = mbW * mbH;
+    if (mbW * mbH > 9000) throw h264Fail('picture too large for the software decoder');
+    const sY = mbW * 16, sC = mbW * 8;
+    const Y = new Uint8Array(sY * mbH * 16).fill(128), U = new Uint8Array(sC * mbH * 8).fill(128), V = new Uint8Array(sC * mbH * 8).fill(128);
+
+    // per macroblock state
+    const sliceOf = new Int32Array(nMb).fill(-1);
+    const mbCls = new Uint8Array(nMb);            // 0 I_NxN, 1 I16x16, 2 I_PCM
+    const t8 = new Uint8Array(nMb);
+    const cpm = new Uint8Array(nMb);              // intra chroma pred mode
+    const cbpA = new Uint8Array(nMb);             // luma bits 0-3, chroma bits 4-5
+    const dcf = new Uint8Array(nMb);              // cabac DC flags: bit0 luma DC, bit1 Cb DC, bit2 Cr DC
+    const modes = new Int8Array(nMb * 16);        // intra 4x4 / 8x8 pred modes (per 4x4 block)
+    const nzY = new Uint8Array(nMb * 16);         // coefficients per luma 4x4 block (raster inside the MB: y*4+x)
+    const nzC = new Uint8Array(nMb * 8);          // chroma AC: [cb 4][cr 4], raster 2x2
+
+    const coef = new Int32Array(64), dcY = new Int32Array(16), tmp = new Int32Array(64);
+    const top = new Int32Array(17), left = new Int32Array(9);
+    let sliceNo = 0;
+
+    for (const sl of slices) {
+      const pps = ppsMap.get(sl.ppsId);
+      if (!pps) throw h264Fail('slice without pps');
+      const r = sl.r;
+      const cabacOn = !!pps.cabac;
+      const qpOffC = [pps.chromaQpOffset, pps.chromaQpOffset2];
+      let mbAddr = sl.firstMb;
+      let qp = sl.qp, lastDqp = 0;
+      sliceNo++;
+
+      // ---- CABAC engine (bit exact, 9 bit offset register) ----
+      let cr = 0, co = 0;
+      const cst = new Uint8Array(1024), cmp = new Uint8Array(1024);
+      const rb = () => r.bit();
+      const cabacInit = () => {
+        cr = 510; co = 0;
+        for (let i = 0; i < 9; i++) co = (co << 1) | r.bit();
+      };
+      const decide = ctx => {
+        const st = cst[ctx];
+        const rlps = H264_CT.lps[st * 4 + ((cr >> 6) & 3)];
+        cr -= rlps;
+        let b;
+        if (co >= cr) {
+          b = cmp[ctx] ^ 1; co -= cr; cr = rlps;
+          if (st === 0) cmp[ctx] ^= 1;
+          cst[ctx] = H264_TLPS[st];
+        } else {
+          b = cmp[ctx];
+          if (st < 62) cst[ctx] = st + 1;
+        }
+        while (cr < 256) { cr <<= 1; co = (co << 1) | rb(); }
+        return b;
+      };
+      const bypass = () => { co = (co << 1) | rb(); if (co >= cr) { co -= cr; return 1; } return 0; };
+      const terminate = () => {
+        cr -= 2;
+        if (co >= cr) return 1;
+        while (cr < 256) { cr <<= 1; co = (co << 1) | rb(); }
+        return 0;
+      };
+      if (cabacOn) {
+        r.align();                                    // cabac_alignment_one_bit
+        const q = Math.max(0, Math.min(51, sl.qp));
+        for (let i = 0; i < 1024; i++) {
+          const m = H264_CT.init[2 * i], n = H264_CT.init[2 * i + 1];
+          const pre = Math.max(1, Math.min(126, ((m * q) >> 4) + n));
+          if (pre <= 63) { cst[i] = 63 - pre; cmp[i] = 0; } else { cst[i] = pre - 64; cmp[i] = 1; }
+        }
+        cabacInit();
+      }
+
+      // ---- helpers bound to this slice ----
+      const avail = a => a >= 0 && a < nMb && sliceOf[a] === sliceNo;
+
+      for (;;) {
+        if (mbAddr >= nMb) break;
+        const mbX = mbAddr % mbW, mbY = (mbAddr / mbW) | 0;
+        const addrA = mbX > 0 ? mbAddr - 1 : -1, addrB = mbY > 0 ? mbAddr - mbW : -1;
+        const addrC = mbY > 0 && mbX < mbW - 1 ? mbAddr - mbW + 1 : -1, addrD = mbY > 0 && mbX > 0 ? mbAddr - mbW - 1 : -1;
+        const aA = avail(addrA), aB = avail(addrB), aC = avail(addrC), aD = avail(addrD);
+        sliceOf[mbAddr] = sliceNo;
+
+        // ---- mb_type ----
+        let cls = 0, i16 = 0, cbpL = 0, cbpC = 0, pcm = false;
+        if (cabacOn) {
+          let ctx = 3 + (aA && mbCls[addrA] !== 0 ? 1 : 0) + (aB && mbCls[addrB] !== 0 ? 1 : 0);
+          if (decide(ctx) === 0) cls = 0;
+          else if (terminate()) { pcm = true; cls = 2; }
+          else {
+            let t = 1;
+            t += 12 * decide(6);
+            if (decide(7)) t += 4 + 4 * decide(8);
+            t += 2 * decide(9);
+            t += decide(10);
+            cls = 1; i16 = t;
+          }
+        } else {
+          const t = r.ue();
+          if (t === 0) cls = 0;
+          else if (t === 25) { pcm = true; cls = 2; }
+          else if (t >= 1 && t <= 24) { cls = 1; i16 = t; }
+          else throw h264Fail('mb_type ' + t + ' in an I slice');
+        }
+        mbCls[mbAddr] = cls;
+        if (cls === 1) { cbpL = i16 >= 13 ? 15 : 0; cbpC = ((i16 - 1) >> 2) % 3; }
+
+        const px = mbX * 16, py = mbY * 16;
+
+        if (pcm) {
+          r.align();
+          for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) Y[(py + y) * sY + px + x] = r.bits(8);
+          for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) U[(mbY * 8 + y) * sC + mbX * 8 + x] = r.bits(8);
+          for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) V[(mbY * 8 + y) * sC + mbX * 8 + x] = r.bits(8);
+          nzY.fill(16, mbAddr * 16, mbAddr * 16 + 16); nzC.fill(16, mbAddr * 8, mbAddr * 8 + 8);
+          cbpA[mbAddr] = 0x2f; dcf[mbAddr] = 7; cpm[mbAddr] = 0; t8[mbAddr] = 0;
+          modes.fill(2, mbAddr * 16, mbAddr * 16 + 16);
+          lastDqp = 0;
+          if (cabacOn) cabacInit();
+        } else {
+          // ---- transform size / prediction modes ----
+          let use8 = 0;
+          if (cls === 0 && pps.t8x8) {
+            if (cabacOn) use8 = decide(399 + (aA && t8[addrA] ? 1 : 0) + (aB && t8[addrB] ? 1 : 0));
+            else use8 = r.bit();
+          }
+          t8[mbAddr] = use8;
+          const mb4 = mbAddr * 16;
+          if (cls === 0) {
+            const nBlk = use8 ? 4 : 16;
+            for (let b = 0; b < nBlk; b++) {
+              const bx = use8 ? (b & 1) * 2 : H264_BLK_X[b], by = use8 ? (b >> 1) * 2 : H264_BLK_Y[b];
+              // neighbouring modes
+              let mA = 2, mB = 2, dcPred = false;
+              if (bx > 0) mA = modes[mb4 + by * 4 + bx - 1];
+              else if (aA) mA = mbCls[addrA] === 0 ? modes[addrA * 16 + by * 4 + 3] : 2; else dcPred = true;
+              if (by > 0) mB = modes[mb4 + (by - 1) * 4 + bx];
+              else if (aB) mB = mbCls[addrB] === 0 ? modes[addrB * 16 + 12 + bx] : 2; else dcPred = true;
+              const pred = dcPred ? 2 : Math.min(mA, mB);
+              let mode;
+              if (cabacOn) {
+                if (decide(68)) mode = pred;
+                else {
+                  let m = decide(69); m += 2 * decide(69); m += 4 * decide(69);
+                  mode = m + (m >= pred ? 1 : 0);
+                }
+              } else {
+                if (r.bit()) mode = pred;
+                else { const m = r.bits(3); mode = m + (m >= pred ? 1 : 0); }
+              }
+              if (use8) { modes[mb4 + by * 4 + bx] = mode; modes[mb4 + by * 4 + bx + 1] = mode; modes[mb4 + (by + 1) * 4 + bx] = mode; modes[mb4 + (by + 1) * 4 + bx + 1] = mode; }
+              else modes[mb4 + by * 4 + bx] = mode;
+            }
+          } else modes.fill(2, mb4, mb4 + 16);
+
+          // chroma pred mode
+          let cpmode;
+          if (cabacOn) {
+            const ctx = 64 + (aA && cpm[addrA] ? 1 : 0) + (aB && cpm[addrB] ? 1 : 0);
+            if (!decide(ctx)) cpmode = 0; else if (!decide(67)) cpmode = 1; else if (!decide(67)) cpmode = 2; else cpmode = 3;
+          } else cpmode = r.ue();
+          if (cpmode > 3) throw h264Fail('chroma pred mode');
+          cpm[mbAddr] = cpmode;
+
+          // coded block pattern
+          if (cls === 0) {
+            if (cabacOn) {
+              const la = aA ? cbpA[addrA] : 0x0f, lb = aB ? cbpA[addrB] : 0x0f;
+              let c = 0, ctx;
+              // b8 0: A = left MB bit 1, B = top MB bit 2
+              ctx = (((la >> 1) & 1) ? 0 : 1) + 2 * (((lb >> 2) & 1) ? 0 : 1); c += decide(73 + ctx);
+              ctx = ((c & 1) ? 0 : 1) + 2 * (((lb >> 3) & 1) ? 0 : 1); c += decide(73 + ctx) << 1;
+              ctx = (((la >> 3) & 1) ? 0 : 1) + 2 * ((c & 1) ? 0 : 1); c += decide(73 + ctx) << 2;
+              ctx = ((c & 4) ? 0 : 1) + 2 * ((c & 2) ? 0 : 1); c += decide(73 + ctx) << 3;
+              cbpL = c;
+              const ca = aA ? (cbpA[addrA] >> 4) & 3 : 0, cb = aB ? (cbpA[addrB] >> 4) & 3 : 0;
+              ctx = (ca > 0 ? 1 : 0) + (cb > 0 ? 2 : 0);
+              if (!decide(77 + ctx)) cbpC = 0;
+              else { ctx = 4 + (ca === 2 ? 1 : 0) + (cb === 2 ? 2 : 0); cbpC = 1 + decide(77 + ctx); }
+            } else {
+              const k = r.ue();
+              if (k > 47) throw h264Fail('cbp');
+              const c = H264_CBP_INTRA[k];
+              cbpL = c & 15; cbpC = c >> 4;
+            }
+          }
+          cbpA[mbAddr] = cbpL | (cbpC << 4);
+          dcf[mbAddr] = 0;
+          nzY.fill(0, mbAddr * 16, mbAddr * 16 + 16); nzC.fill(0, mbAddr * 8, mbAddr * 8 + 8);
+
+          // qp delta
+          if (cbpL > 0 || cbpC > 0 || cls === 1) {
+            let d = 0;
+            if (cabacOn) {
+              if (decide(60 + (lastDqp !== 0 ? 1 : 0))) {
+                let v = 1, ctx = 2;
+                while (decide(60 + ctx)) { ctx = 3; if (++v > 104) throw h264Fail('qp delta'); }
+                d = v & 1 ? (v + 1) >> 1 : -((v + 1) >> 1);
+              }
+            } else d = r.se();
+            lastDqp = d;
+            qp = (qp + d + 52) % 52;
+          } else lastDqp = 0;
+
+          // ---- residual + reconstruction ----
+          const qpc = [0, 1].map(i => { const q = Math.max(0, Math.min(51, qp + qpOffC[i])); return q < 30 ? q : H264_QPC[q - 30]; });
+          h264Mb({ r, cabacOn, decide, bypass, cst, cmp }, {
+            Y, U, V, sY, sC, mbAddr, mbX, mbY, cls, i16, cbpL, cbpC, use8, cpmode, qp, qpc, aA, aB, aC, aD, addrA, addrB,
+            modes, nzY, nzC, dcf, cbpA, mbCls, coef, dcY, tmp, top, left
+          });
+        }
+
+        mbAddr++;
+        if (mbAddr % mbW === 0 && onProgress) await onProgress(mbAddr / mbW);
+        if (cabacOn) { if (terminate()) break; }
+        else if (!r.more()) break;
+      }
+    }
+
+    const cx = sps.crop;
+    const w = mbW * 16 - 2 * (cx[0] + cx[1]), h = mbH * 16 - 2 * (cx[2] + cx[3]);
+    return { w, h, y: Y, u: U, v: V, sY, sC, x0: 2 * cx[0], y0: 2 * cx[2] };
+  }
+
+  /** CAVLC residual block (9.2): fills out[0..maxNum-1] in scan order, returns total_coeff. nC -1 = chroma DC. */
+  function h264Cavlc(r, out, maxNum, nC) {
+    for (let i = 0; i < maxNum; i++) out[i] = 0;
+    const find = (map, maxLen) => {
+      let code = 0;
+      for (let len = 1; len <= maxLen; len++) {
+        code = (code << 1) | r.bit();
+        const v = map.get(len * 65536 + code);
+        if (v !== undefined) return v;
+      }
+      throw h264Fail('bad vlc code');
+    };
+    const tok = nC === -1 ? find(h264Tab.cdc, 8) : find(h264Tab.coeff[nC >= 8 ? 3 : nC >= 4 ? 2 : nC >= 2 ? 1 : 0], 16);
+    const tc = tok >> 2, t1 = tok & 3;
+    if (tc === 0) return 0;
+    if (tc > maxNum) throw h264Fail('too many coefficients');
+    const level = new Array(tc);
+    let suffixLength = tc > 10 && t1 < 3 ? 1 : 0;
+    for (let i = 0; i < tc; i++) {
+      if (i < t1) { level[i] = 1 - 2 * r.bit(); continue; }
+      let prefix = 0;
+      while (!r.bit()) { if (++prefix > 31) throw h264Fail('bad level prefix'); }
+      let levelCode = Math.min(15, prefix) << suffixLength;
+      if (suffixLength > 0 || prefix >= 14) {
+        const size = prefix === 14 && suffixLength === 0 ? 4 : prefix >= 15 ? prefix - 3 : suffixLength;
+        if (size > 0) levelCode += r.bits(size);
+      }
+      if (prefix >= 15 && suffixLength === 0) levelCode += 15;
+      if (prefix >= 16) levelCode += (1 << (prefix - 3)) - 4096;
+      if (i === t1 && t1 < 3) levelCode += 2;
+      level[i] = levelCode % 2 === 0 ? (levelCode + 2) >> 1 : (-levelCode - 1) >> 1;
+      if (suffixLength === 0) suffixLength = 1;
+      if (Math.abs(level[i]) > (3 << (suffixLength - 1)) && suffixLength < 6) suffixLength++;
+    }
+    let zerosLeft = 0;
+    if (tc < maxNum) zerosLeft = find(maxNum === 4 ? h264Tab.cdtz[tc - 1] : h264Tab.tz[tc - 1], 9);
+    const run = new Array(tc).fill(0);
+    for (let i = 0; i < tc - 1; i++) {
+      if (zerosLeft > 0) { run[i] = find(h264Tab.run[Math.min(zerosLeft, 7) - 1], 11); zerosLeft -= run[i]; if (zerosLeft < 0) throw h264Fail('bad run'); }
+    }
+    run[tc - 1] = zerosLeft;
+    let pos = -1;
+    for (let i = tc - 1; i >= 0; i--) { pos += run[i] + 1; if (pos >= maxNum) throw h264Fail('coefficient out of range'); out[pos] = level[i]; }
+    return tc;
+  }
+
+  const H264_SIG = [105, 105 + 15, 105 + 29, 105 + 44, 105 + 47, 402];
+  const H264_LAST = [166, 166 + 15, 166 + 29, 166 + 44, 166 + 47, 417];
+  const H264_ABS = [227, 227 + 10, 227 + 20, 227 + 30, 227 + 39, 426];
+  const H264_CBF = [85, 89, 93, 97, 101, 1012];
+
+  /** CABAC residual block (9.3): cat 0..5. cbfInc < 0: no coded_block_flag (8x8). Returns the number of coefficients (0 = cbf was 0). */
+  function h264Cabac(E, out, cat, maxNum, cbfInc) {
+    const { decide, bypass } = E;
+    for (let i = 0; i < maxNum; i++) out[i] = 0;
+    if (cbfInc >= 0 && !decide(H264_CBF[cat] + cbfInc)) return 0;
+    const idx = [];
+    const is8 = cat === 5;
+    const sigB = H264_SIG[cat], lastB = H264_LAST[cat];
+    let i = 0;
+    for (; i < maxNum - 1; i++) {
+      const sc = is8 ? sigB + H264_CT.sig8[i] : sigB + (cat === 3 ? Math.min(i, 2) : i);
+      if (decide(sc)) {
+        idx.push(i);
+        const lc = is8 ? lastB + H264_CT.last8[i] : lastB + (cat === 3 ? Math.min(i, 2) : i);
+        if (decide(lc)) { i = maxNum; break; }
+      }
+    }
+    if (i === maxNum - 1) idx.push(maxNum - 1);
+    const absB = H264_ABS[cat];
+    let eq1 = 0, gt1 = 0;
+    for (let k = idx.length - 1; k >= 0; k--) {
+      let abs;
+      if (!decide(absB + (gt1 > 0 ? 0 : Math.min(4, 1 + eq1)))) { abs = 1; eq1++; }
+      else {
+        const ctx = absB + 5 + Math.min(4 - (cat === 3 ? 1 : 0), gt1);
+        abs = 2;
+        while (abs < 15 && decide(ctx)) abs++;
+        if (abs >= 15) {
+          let j = 0;
+          while (bypass() && j < 23) j++;
+          abs = 1;
+          while (j-- > 0) abs += abs + bypass();
+          abs += 14;
+        }
+        gt1++;
+      }
+      out[idx[k]] = bypass() ? -abs : abs;
+    }
+    return idx.length;
+  }
+
+  function h264Clip(v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
+
+  /** Inverse 4x4 transform of d (raster 16, already scaled) added onto the picture. */
+  function h264Idct4Add(P, stride, x0, y0, d, t) {
+    for (let i = 0; i < 4; i++) {
+      const a = d[i * 4], b = d[i * 4 + 1], c = d[i * 4 + 2], e = d[i * 4 + 3];
+      const e0 = a + c, e1 = a - c, e2 = (b >> 1) - e, e3 = b + (e >> 1);
+      t[i * 4] = e0 + e3; t[i * 4 + 1] = e1 + e2; t[i * 4 + 2] = e1 - e2; t[i * 4 + 3] = e0 - e3;
+    }
+    for (let j = 0; j < 4; j++) {
+      const a = t[j], b = t[4 + j], c = t[8 + j], e = t[12 + j];
+      const e0 = a + c, e1 = a - c, e2 = (b >> 1) - e, e3 = b + (e >> 1);
+      const o = (y0) * stride + x0 + j;
+      P[o] = h264Clip(P[o] + ((e0 + e3 + 32) >> 6));
+      P[o + stride] = h264Clip(P[o + stride] + ((e1 + e2 + 32) >> 6));
+      P[o + 2 * stride] = h264Clip(P[o + 2 * stride] + ((e1 - e2 + 32) >> 6));
+      P[o + 3 * stride] = h264Clip(P[o + 3 * stride] + ((e0 - e3 + 32) >> 6));
+    }
+  }
+
+  function h264Idct8Add(P, stride, x0, y0, d, t) {
+    const one = (s0, s1, s2, s3, s4, s5, s6, s7, o, so) => {
+      const a0 = s0 + s4, a4 = s0 - s4, a2 = (s2 >> 1) - s6, a6 = s2 + (s6 >> 1);
+      const b0 = a0 + a6, b2 = a4 + a2, b4 = a4 - a2, b6 = a0 - a6;
+      const a1 = -s3 + s5 - s7 - (s7 >> 1), a3 = s1 + s7 - s3 - (s3 >> 1), a5 = -s1 + s7 + s5 + (s5 >> 1), a7 = s3 + s5 + s1 + (s1 >> 1);
+      const b1 = a1 + (a7 >> 2), b7 = a7 - (a1 >> 2), b3 = a3 + (a5 >> 2), b5 = (a3 >> 2) - a5;
+      t[o] = b0 + b7; t[o + so] = b2 + b5; t[o + 2 * so] = b4 + b3; t[o + 3 * so] = b6 + b1;
+      t[o + 4 * so] = b6 - b1; t[o + 5 * so] = b4 - b3; t[o + 6 * so] = b2 - b5; t[o + 7 * so] = b0 - b7;
+    };
+    for (let i = 0; i < 8; i++) one(d[i * 8], d[i * 8 + 1], d[i * 8 + 2], d[i * 8 + 3], d[i * 8 + 4], d[i * 8 + 5], d[i * 8 + 6], d[i * 8 + 7], i * 8, 1);
+    for (let j = 0; j < 8; j++) {
+      one(t[j], t[8 + j], t[16 + j], t[24 + j], t[32 + j], t[40 + j], t[48 + j], t[56 + j], j, 8);
+    }
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const o = (y0 + y) * stride + x0 + x;
+      P[o] = h264Clip(P[o] + ((t[y * 8 + x] + 32) >> 6));
+    }
+  }
+
+  /** Intra N x N prediction (N 4 or 8) of one block into out[N*N]. T = 2N samples above, L = N samples left (already filtered for N 8). */
+  function h264PredNxN(N, mode, T, L, tl, hasT, hasL, out) {
+    const p = (x, y) => y < 0 ? (x < 0 ? tl : T[x]) : L[y];
+    const sh = N === 4 ? 2 : 3;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let v;
+      switch (mode) {
+        case 0: v = T[x]; break;
+        case 1: v = L[y]; break;
+        case 2: {
+          let st = 0, sl = 0;
+          if (hasT) for (let i = 0; i < N; i++) st += T[i];
+          if (hasL) for (let i = 0; i < N; i++) sl += L[i];
+          v = hasT && hasL ? (st + sl + N) >> (sh + 1) : hasT ? (st + (N >> 1)) >> sh : hasL ? (sl + (N >> 1)) >> sh : 128;
+          break;
+        }
+        case 3: v = x === N - 1 && y === N - 1 ? (T[2 * N - 2] + 3 * T[2 * N - 1] + 2) >> 2 : (T[x + y] + 2 * T[x + y + 1] + T[x + y + 2] + 2) >> 2; break;
+        case 4:
+          if (x > y) v = (p(x - y - 2, -1) + 2 * p(x - y - 1, -1) + p(x - y, -1) + 2) >> 2;
+          else if (x < y) v = (p(-1, y - x - 2) + 2 * p(-1, y - x - 1) + p(-1, y - x) + 2) >> 2;
+          else v = (p(0, -1) + 2 * tl + p(-1, 0) + 2) >> 2;
+          break;
+        case 5: {
+          const z = 2 * x - y;
+          if (z >= 0 && !(z & 1)) v = (p(x - (y >> 1) - 1, -1) + p(x - (y >> 1), -1) + 1) >> 1;
+          else if (z >= 0) v = (p(x - (y >> 1) - 2, -1) + 2 * p(x - (y >> 1) - 1, -1) + p(x - (y >> 1), -1) + 2) >> 2;
+          else if (z === -1) v = (p(-1, 0) + 2 * tl + p(0, -1) + 2) >> 2;
+          else v = (p(-1, y - 2 * x - 1) + 2 * p(-1, y - 2 * x - 2) + p(-1, y - 2 * x - 3) + 2) >> 2;
+          break;
+        }
+        case 6: {
+          const z = 2 * y - x;
+          if (z >= 0 && !(z & 1)) v = (p(-1, y - (x >> 1) - 1) + p(-1, y - (x >> 1)) + 1) >> 1;
+          else if (z >= 0) v = (p(-1, y - (x >> 1) - 2) + 2 * p(-1, y - (x >> 1) - 1) + p(-1, y - (x >> 1)) + 2) >> 2;
+          else if (z === -1) v = (p(-1, 0) + 2 * tl + p(0, -1) + 2) >> 2;
+          else v = (p(x - 2 * y - 1, -1) + 2 * p(x - 2 * y - 2, -1) + p(x - 2 * y - 3, -1) + 2) >> 2;
+          break;
+        }
+        case 7:
+          v = !(y & 1) ? (T[x + (y >> 1)] + T[x + (y >> 1) + 1] + 1) >> 1 : (T[x + (y >> 1)] + 2 * T[x + (y >> 1) + 1] + T[x + (y >> 1) + 2] + 2) >> 2;
+          break;
+        default: {
+          const z = x + 2 * y, lim = 2 * N - 3;
+          if (z > lim) v = L[N - 1];
+          else if (z === lim) v = (L[N - 2] + 3 * L[N - 1] + 2) >> 2;
+          else if (!(z & 1)) v = (L[y + (x >> 1)] + L[y + (x >> 1) + 1] + 1) >> 1;
+          else v = (L[y + (x >> 1)] + 2 * L[y + (x >> 1) + 1] + L[y + (x >> 1) + 2] + 2) >> 2;
+        }
+      }
+      out[y * N + x] = v;
+    }
+  }
+
+  /** Reconstructs one macroblock: parse its residual and predict. E = entropy engine, M = macroblock context. */
+  function h264Mb(E, M) {
+    const { r, cabacOn } = E;
+    const { Y, U, V, sY, sC, mbAddr, mbX, mbY, cls, cbpL, cbpC, use8, qp, qpc, aA, aB, aC, aD, addrA, addrB, modes, nzY, nzC, dcf, mbCls, coef, dcY, tmp } = M;
+    const px = mbX * 16, py = mbY * 16;
+    const lv = new Int32Array(64), pred = new Int32Array(64);
+    const nzL = (x, y) => {                                  // coefficient count of a luma 4x4 block; -1 = not available
+      if (x >= 0 && y >= 0) return nzY[mbAddr * 16 + y * 4 + x];
+      if (x < 0) return aA ? nzY[addrA * 16 + y * 4 + 3] : -1;
+      return aB ? nzY[addrB * 16 + 12 + x] : -1;
+    };
+    const nzCh = (pl, x, y) => {
+      if (x >= 0 && y >= 0) return nzC[mbAddr * 8 + pl * 4 + y * 2 + x];
+      if (x < 0) return aA ? nzC[addrA * 8 + pl * 4 + y * 2 + 1] : -1;
+      return aB ? nzC[addrB * 8 + pl * 4 + 2 + x] : -1;
+    };
+    const nCOf = (a, b) => a >= 0 && b >= 0 ? (a + b + 1) >> 1 : a >= 0 ? a : b >= 0 ? b : 0;
+    const cond = n => n < 0 ? 1 : n > 0 ? 1 : 0;           // cabac: unavailable neighbour of an intra MB counts as 1
+
+    const q6 = (q) => (q / 6) | 0;
+
+    // ---- luma ----
+    if (cls === 1) {
+      // DC
+      const dc = new Int32Array(16);
+      let n;
+      if (cabacOn) {
+        const ca = aA ? (dcf[addrA] & 1) : 1, cb = aB ? (dcf[addrB] & 1) : 1;
+        n = h264Cabac(E, dc, 0, 16, ca + 2 * cb);
+        if (n) dcf[mbAddr] |= 1;
+      } else n = h264Cavlc(r, dc, 16, nCOf(nzL(-1, 0), nzL(0, -1)));
+      // hadamard
+      const c = new Int32Array(16);
+      for (let k = 0; k < 16; k++) c[H264_ZZ4[k]] = dc[k];
+      const f = new Int32Array(16), g = new Int32Array(16);
+      for (let i = 0; i < 4; i++) {
+        const a = c[i * 4], b = c[i * 4 + 1], d2 = c[i * 4 + 2], e = c[i * 4 + 3];
+        g[i * 4] = a + b + d2 + e; g[i * 4 + 1] = a + b - d2 - e; g[i * 4 + 2] = a - b - d2 + e; g[i * 4 + 3] = a - b + d2 - e;
+      }
+      for (let j = 0; j < 4; j++) {
+        const a = g[j], b = g[4 + j], d2 = g[8 + j], e = g[12 + j];
+        f[j] = a + b + d2 + e; f[4 + j] = a + b - d2 - e; f[8 + j] = a - b - d2 + e; f[12 + j] = a - b + d2 - e;
+      }
+      const ls = 16 * H264_V4[qp % 6][0], s6 = q6(qp);
+      for (let k = 0; k < 16; k++) dcY[k] = qp >= 36 ? (f[k] * ls) << (s6 - 6) : (f[k] * ls + (1 << (5 - s6))) >> (6 - s6);
+      // AC
+      const accoef = new Int32Array(16 * 16);
+      for (let b = 0; b < 16; b++) {
+        const bx = H264_BLK_X[b], by = H264_BLK_Y[b];
+        if (!(cbpL & 15)) continue;
+        let cnt;
+        if (cabacOn) cnt = h264Cabac(E, lv, 1, 15, cond(nzL(bx - 1, by)) + 2 * cond(nzL(bx, by - 1)));
+        else cnt = h264Cavlc(r, lv, 15, nCOf(nzL(bx - 1, by), nzL(bx, by - 1)));
+        nzY[mbAddr * 16 + by * 4 + bx] = cnt;
+        if (cnt) h264Dq4(lv, qp, accoef.subarray(b * 16, b * 16 + 16), 15, 1);
+      }
+      // predict whole MB, then add the residual
+      h264Pred16(M, Y, sY, px, py, M.i16 - 1 & 3);
+      for (let b = 0; b < 16; b++) {
+        const bx = H264_BLK_X[b], by = H264_BLK_Y[b];
+        const d = coef;
+        for (let k = 0; k < 16; k++) d[k] = accoef[b * 16 + k];
+        d[0] = dcY[by * 4 + bx];
+        h264Idct4Add(Y, sY, px + bx * 4, py + by * 4, d, tmp);
+      }
+    } else {
+      for (let b8 = 0; b8 < 4; b8++) {
+        const coded = (cbpL >> b8) & 1;
+        const bx8 = (b8 & 1) * 2, by8 = (b8 >> 1) * 2;
+        if (use8) {
+          coef.fill(0, 0, 64);
+          if (coded) {
+            if (cabacOn) {
+              const n = h264Cabac(E, lv, 5, 64, -1);
+              for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) nzY[mbAddr * 16 + (by8 + y) * 4 + bx8 + x] = n;
+              h264Dq8(lv, qp, coef, 64);
+            } else {
+              const lv8 = new Int32Array(64);
+              for (let i4 = 0; i4 < 4; i4++) {
+                const bx = bx8 + (i4 & 1), by = by8 + (i4 >> 1);
+                const cnt = h264Cavlc(r, lv, 16, nCOf(nzL(bx - 1, by), nzL(bx, by - 1)));
+                nzY[mbAddr * 16 + by * 4 + bx] = cnt;
+                for (let k = 0; k < 16; k++) lv8[4 * k + i4] = lv[k];
+              }
+              h264Dq8(lv8, qp, coef, 64);
+            }
+          }
+          h264Intra8(M, Y, sY, px + bx8 * 4, py + by8 * 4, b8, modes[mbAddr * 16 + by8 * 4 + bx8], coded ? coef : null, tmp);
+        } else {
+          for (let i4 = 0; i4 < 4; i4++) {
+            const bx = bx8 + (i4 & 1), by = by8 + (i4 >> 1);
+            coef.fill(0, 0, 16);
+            if (coded) {
+              let cnt;
+              if (cabacOn) cnt = h264Cabac(E, lv, 2, 16, cond(nzL(bx - 1, by)) + 2 * cond(nzL(bx, by - 1)));
+              else cnt = h264Cavlc(r, lv, 16, nCOf(nzL(bx - 1, by), nzL(bx, by - 1)));
+              nzY[mbAddr * 16 + by * 4 + bx] = cnt;
+              if (cnt) h264Dq4(lv, qp, coef, 16, 0);
+            }
+            h264Intra4(M, Y, sY, px + bx * 4, py + by * 4, bx, by, modes[mbAddr * 16 + by * 4 + bx], coded ? coef : null, tmp);
+          }
+        }
+      }
+    }
+
+    // ---- chroma ----
+    const cdc = [new Int32Array(4), new Int32Array(4)];
+    if (cbpC > 0) {
+      for (let pl = 0; pl < 2; pl++) {
+        const dc = new Int32Array(4);
+        let n;
+        if (cabacOn) {
+          const bit = 1 << (pl + 1);
+          const ca = aA ? ((dcf[addrA] & bit) ? 1 : 0) : 1, cb = aB ? ((dcf[addrB] & bit) ? 1 : 0) : 1;
+          n = h264Cabac(E, dc, 3, 4, ca + 2 * cb);
+          if (n) dcf[mbAddr] |= bit;
+        } else n = h264Cavlc(r, dc, 4, -1);
+        const f0 = dc[0] + dc[1] + dc[2] + dc[3], f1 = dc[0] - dc[1] + dc[2] - dc[3], f2 = dc[0] + dc[1] - dc[2] - dc[3], f3 = dc[0] - dc[1] - dc[2] + dc[3];
+        const ls = 16 * H264_V4[qpc[pl] % 6][0], s6 = q6(qpc[pl]);
+        cdc[pl][0] = ((f0 * ls) << s6) >> 5; cdc[pl][1] = ((f1 * ls) << s6) >> 5; cdc[pl][2] = ((f2 * ls) << s6) >> 5; cdc[pl][3] = ((f3 * ls) << s6) >> 5;
+      }
+    }
+    for (let pl = 0; pl < 2; pl++) {
+      const P = pl ? V : U;
+      const cx = mbX * 8, cy = mbY * 8;
+      h264PredChroma(M, P, sC, cx, cy, M.cpmode);
+      for (let b = 0; b < 4; b++) {
+        const bx = b & 1, by = b >> 1;
+        coef.fill(0, 0, 16);
+        if (cbpC === 2) {
+          let cnt;
+          if (cabacOn) cnt = h264Cabac(E, lv, 4, 15, cond(nzCh(pl, bx - 1, by)) + 2 * cond(nzCh(pl, bx, by - 1)));
+          else cnt = h264Cavlc(r, lv, 15, nCOf(nzCh(pl, bx - 1, by), nzCh(pl, bx, by - 1)));
+          nzC[mbAddr * 8 + pl * 4 + by * 2 + bx] = cnt;
+          if (cnt) h264Dq4(lv, qpc[pl], coef, 15, 1);
+        }
+        coef[0] = cdc[pl][b];
+        h264Idct4Add(P, sC, cx + bx * 4, cy + by * 4, coef, tmp);
+      }
+    }
+  }
+  const H264_SCR = new Int32Array(64);
+
+  /** Dequantised coefficients of a 4x4 block: lvl[0..n-1] = levels from scan position `first`; out = raster 16. */
+  function h264Dq4(lvl, q, out, n, first) {
+    const s6 = (q / 6) | 0, m = q % 6;
+    for (let k = 0; k < n; k++) {
+      if (!lvl[k]) continue;
+      const pos = H264_ZZ4[k + first], x = pos & 3, y = pos >> 2;
+      const cls = !(x & 1) && !(y & 1) ? 0 : (x & 1) && (y & 1) ? 1 : 2;
+      out[pos] = (lvl[k] * H264_V4[m][cls]) << s6;
+    }
+  }
+
+  function h264Dq8(lvl, q, out, n) {
+    const s6 = (q / 6) | 0, m = q % 6;
+    for (let k = 0; k < n; k++) {
+      if (!lvl[k]) continue;
+      const pos = H264_ZZ8[k], x = pos & 7, y = pos >> 3;
+      let cls;
+      if (!(x & 3) && !(y & 3)) cls = 0;
+      else if ((x & 1) && (y & 1)) cls = 1;
+      else if ((x & 3) === 2 && (y & 3) === 2) cls = 2;
+      else if ((!(y & 3) && (x & 1)) || (!(x & 3) && (y & 1))) cls = 3;
+      else if ((!(y & 3) && (x & 3) === 2) || (!(x & 3) && (y & 3) === 2)) cls = 4;
+      else cls = 5;
+      const ls = 16 * H264_V8[m][cls];
+      out[pos] = q >= 36 ? (lvl[k] * ls) << (s6 - 6) : (lvl[k] * ls + (1 << (5 - s6))) >> (6 - s6);
+    }
+  }
+
+  function h264Intra4(M, P, stride, x0, y0, bx, by, mode, coef, tmp) {
+    const hasL = bx > 0 || M.aA, hasT = by > 0 || M.aB;
+    const hasTL = bx > 0 && by > 0 ? true : bx === 0 && by > 0 ? M.aA : by === 0 && bx > 0 ? M.aB : M.aD;
+    const hasTR = by === 0 ? (bx < 3 ? M.aB : M.aC) : bx === 3 ? false : H264_BLK_AT[(by - 1) * 4 + bx + 1] < H264_BLK_AT[by * 4 + bx];
+    const T = [0, 0, 0, 0, 0, 0, 0, 0], L = [0, 0, 0, 0];
+    if (hasT) { for (let i = 0; i < 4; i++) T[i] = P[(y0 - 1) * stride + x0 + i]; for (let i = 4; i < 8; i++) T[i] = hasTR ? P[(y0 - 1) * stride + x0 + i] : T[3]; }
+    if (hasL) for (let i = 0; i < 4; i++) L[i] = P[(y0 + i) * stride + x0 - 1];
+    const tl = hasTL ? P[(y0 - 1) * stride + x0 - 1] : 128;
+    h264PredNxN(4, mode, T, L, tl, hasT, hasL, H264_SCR);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) P[(y0 + y) * stride + x0 + x] = H264_SCR[y * 4 + x];
+    if (coef) h264Idct4Add(P, stride, x0, y0, coef, tmp);
+  }
+
+  function h264Intra8(M, P, stride, x0, y0, b8, mode, coef, tmp) {
+    const bx8 = b8 & 1, by8 = b8 >> 1;
+    const hasL = bx8 > 0 || M.aA, hasT = by8 > 0 || M.aB;
+    const hasTL = bx8 && by8 ? true : !bx8 && by8 ? M.aA : bx8 && !by8 ? M.aB : M.aD;
+    const hasTR = by8 === 0 ? (bx8 === 0 ? M.aB : M.aC) : bx8 === 0;
+    const T = new Int32Array(16), L = new Int32Array(8);
+    if (hasT) { for (let i = 0; i < 8; i++) T[i] = P[(y0 - 1) * stride + x0 + i]; for (let i = 8; i < 16; i++) T[i] = hasTR ? P[(y0 - 1) * stride + x0 + i] : T[7]; }
+    if (hasL) for (let i = 0; i < 8; i++) L[i] = P[(y0 + i) * stride + x0 - 1];
+    const tl = hasTL ? P[(y0 - 1) * stride + x0 - 1] : 128;
+    const Tf = new Int32Array(16), Lf = new Int32Array(8);
+    let tlf = tl;
+    if (hasT) {
+      Tf[0] = hasTL ? (tl + 2 * T[0] + T[1] + 2) >> 2 : (3 * T[0] + T[1] + 2) >> 2;
+      for (let x = 1; x < 15; x++) Tf[x] = (T[x - 1] + 2 * T[x] + T[x + 1] + 2) >> 2;
+      Tf[15] = (T[14] + 3 * T[15] + 2) >> 2;
+    }
+    if (hasTL) {
+      if (!hasT || !hasL) tlf = hasT ? (3 * tl + T[0] + 2) >> 2 : hasL ? (3 * tl + L[0] + 2) >> 2 : tl;
+      else tlf = (T[0] + 2 * tl + L[0] + 2) >> 2;
+    }
+    if (hasL) {
+      Lf[0] = hasTL ? (tl + 2 * L[0] + L[1] + 2) >> 2 : (3 * L[0] + L[1] + 2) >> 2;
+      for (let y = 1; y < 7; y++) Lf[y] = (L[y - 1] + 2 * L[y] + L[y + 1] + 2) >> 2;
+      Lf[7] = (L[6] + 3 * L[7] + 2) >> 2;
+    }
+    const out = new Int32Array(64);
+    h264PredNxN(8, mode, Tf, Lf, tlf, hasT, hasL, out);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) P[(y0 + y) * stride + x0 + x] = out[y * 8 + x];
+    if (coef) h264Idct8Add(P, stride, x0, y0, coef, tmp);
+  }
+
+  function h264Pred16(M, P, stride, px, py, mode) {
+    const hasL = M.aA, hasT = M.aB, hasTL = M.aD;
+    const T = new Int32Array(16), L = new Int32Array(16);
+    if (hasT) for (let i = 0; i < 16; i++) T[i] = P[(py - 1) * stride + px + i];
+    if (hasL) for (let i = 0; i < 16; i++) L[i] = P[(py + i) * stride + px - 1];
+    const tl = hasTL ? P[(py - 1) * stride + px - 1] : 128;
+    if (mode === 3) {
+      let H = 0, Vv = 0;
+      for (let k = 0; k < 8; k++) {
+        H += (k + 1) * (T[8 + k] - (6 - k >= 0 ? T[6 - k] : tl));
+        Vv += (k + 1) * (L[8 + k] - (6 - k >= 0 ? L[6 - k] : tl));
+      }
+      const a = 16 * (L[15] + T[15]), b = (5 * H + 32) >> 6, c = (5 * Vv + 32) >> 6;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) P[(py + y) * stride + px + x] = h264Clip((a + b * (x - 7) + c * (y - 7) + 16) >> 5);
+      return;
+    }
+    let dc = 128;
+    if (mode === 2) {
+      let st = 0, sl = 0;
+      for (let i = 0; i < 16; i++) { st += T[i]; sl += L[i]; }
+      dc = hasT && hasL ? (st + sl + 16) >> 5 : hasT ? (st + 8) >> 4 : hasL ? (sl + 8) >> 4 : 128;
+    }
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) P[(py + y) * stride + px + x] = mode === 0 ? T[x] : mode === 1 ? L[y] : dc;
+  }
+
+  function h264PredChroma(M, P, stride, cx, cy, mode) {
+    const hasL = M.aA, hasT = M.aB, hasTL = M.aD;
+    const T = new Int32Array(8), L = new Int32Array(8);
+    if (hasT) for (let i = 0; i < 8; i++) T[i] = P[(cy - 1) * stride + cx + i];
+    if (hasL) for (let i = 0; i < 8; i++) L[i] = P[(cy + i) * stride + cx - 1];
+    const tl = hasTL ? P[(cy - 1) * stride + cx - 1] : 128;
+    if (mode === 0) {
+      for (let blk = 0; blk < 4; blk++) {
+        const xo = (blk & 1) * 4, yo = (blk >> 1) * 4;
+        let st = 0, sl = 0;
+        for (let i = 0; i < 4; i++) { st += T[xo + i]; sl += L[yo + i]; }
+        let v;
+        if ((xo === 0 && yo === 0) || (xo > 0 && yo > 0)) v = hasT && hasL ? (st + sl + 4) >> 3 : hasL ? (sl + 2) >> 2 : hasT ? (st + 2) >> 2 : 128;
+        else if (xo > 0 && yo === 0) v = hasT ? (st + 2) >> 2 : hasL ? (sl + 2) >> 2 : 128;
+        else v = hasL ? (sl + 2) >> 2 : hasT ? (st + 2) >> 2 : 128;
+        for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) P[(cy + yo + y) * stride + cx + xo + x] = v;
+      }
+      return;
+    }
+    if (mode === 3) {
+      let H = 0, Vv = 0;
+      for (let k = 0; k < 4; k++) {
+        H += (k + 1) * (T[4 + k] - (2 - k >= 0 ? T[2 - k] : tl));
+        Vv += (k + 1) * (L[4 + k] - (2 - k >= 0 ? L[2 - k] : tl));
+      }
+      const a = 16 * (L[7] + T[7]), b = (34 * H + 32) >> 6, c = (34 * Vv + 32) >> 6;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) P[(cy + y) * stride + cx + x] = h264Clip((a + b * (x - 3) + c * (y - 3) + 16) >> 5);
+      return;
+    }
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) P[(cy + y) * stride + cx + x] = mode === 2 ? T[x] : L[y];
+  }
+
+  function h264ParseSlice(nal, nalType, nalRef, spsMap, ppsMap) {
+    const r = new H264Bits(h264Unescape(nal, 1, nal.length));
+    const firstMb = r.ue();
+    const st = r.ue();
+    if (st % 5 !== 2) throw h264Fail('slice type ' + st + ' is not I');
+    const ppsId = r.ue();
+    const pps = ppsMap.get(ppsId);
+    const sps = pps && spsMap.get(pps.spsId);
+    if (!pps || !sps) throw h264Fail('missing parameter set');
+    r.bits(sps.log2MaxFrameNum);
+    if (nalType === 5) r.ue();
+    if (sps.pocType === 0) { r.bits(sps.log2MaxPocLsb); if (pps.bottomFieldPicOrder) r.se(); }
+    else if (sps.pocType === 1 && !sps.deltaPicOrderAlwaysZero) { r.se(); if (pps.bottomFieldPicOrder) r.se(); }
+    if (pps.redundantPic && r.ue() > 0) return null;
+    if (nalRef !== 0) {
+      if (nalType === 5) { r.bit(); r.bit(); }
+      else if (r.bit()) {
+        for (let n = 0; n < 64; n++) {
+          const op = r.ue();
+          if (op === 0) break;
+          if (op === 1 || op === 3) r.ue();
+          if (op === 2) r.ue();
+          if (op === 3 || op === 6) r.ue();
+          if (op === 4) r.ue();
+        }
+      }
+    }
+    const qp = pps.initQp + r.se();
+    if (pps.deblockCtl && r.ue() !== 1) { r.se(); r.se(); }
+    return { firstMb, ppsId, qp, r, sps };
+  }
+
+  /** @returns {Promise<{ w, h, rgba: Uint8ClampedArray }>} the key frame in `sample` (AVCC, length prefixed NAL units) decoded to RGBA. */
+  async function h264DecodeSample(avcC, sample, onProgress) {
+    const spsMap = new Map(), ppsMap = new Map();
+    const lenSize = (avcC[4] & 3) + 1;
+    let p = 5;
+    const nSps = avcC[p++] & 31;
+    const addSps = nal => { const s = h264ParseSps(h264Unescape(nal, 1, nal.length)); spsMap.set(0, s); spsMap.set('last', s); };
+    for (let i = 0; i < nSps; i++) { const n = (avcC[p] << 8) | avcC[p + 1]; p += 2; addSps(avcC.subarray(p, p + n)); p += n; }
+    const nPps = avcC[p++];
+    for (let i = 0; i < nPps; i++) { const n = (avcC[p] << 8) | avcC[p + 1]; p += 2; const pp = h264ParsePps(h264Unescape(avcC.subarray(p, p + n), 1, n)); ppsMap.set(pp.id, pp); p += n; }
+    const sps0 = spsMap.get('last');
+    if (!sps0) throw h264Fail('no sps');
+    // every pps points at sps 0 here (one sequence per file); keep the lookup simple
+    for (const pp of ppsMap.values()) pp.spsId = 0;
+    const slices = [];
+    let q = 0;
+    while (q + lenSize < sample.length) {
+      let n = 0;
+      for (let i = 0; i < lenSize; i++) n = n * 256 + sample[q + i];
+      q += lenSize;
+      if (n <= 0 || q + n > sample.length) break;
+      const nal = sample.subarray(q, q + n);
+      const type = nal[0] & 31, ref = (nal[0] >> 5) & 3;
+      if (type === 7) addSps(nal);
+      else if (type === 8) { const pp = h264ParsePps(h264Unescape(nal, 1, nal.length)); pp.spsId = 0; ppsMap.set(pp.id, pp); }
+      else if (type === 1 || type === 5) { const s = h264ParseSlice(nal, type, ref, spsMap, ppsMap); if (s) slices.push(s); }
+      q += n;
+    }
+    if (!slices.length) throw h264Fail('no slices');
+    const sps = spsMap.get('last');
+    const pic = await h264DecodeIntra(sps, ppsMap, slices, onProgress);
+    // YUV -> RGBA (BT.709 from 720 lines up, BT.601 below; limited range)
+    const { w, h } = pic;
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    const hd = h >= 720;
+    const kr = hd ? 1.793 : 1.596, kgu = hd ? 0.213 : 0.392, kgv = hd ? 0.533 : 0.813, kb = hd ? 2.112 : 2.017;
+    let o = 0;
+    for (let y = 0; y < h; y++) {
+      const yr = (pic.y0 + y) * pic.sY, cr = ((pic.y0 + y) >> 1) * pic.sC;
+      for (let x = 0; x < w; x++) {
+        const xx = pic.x0 + x;
+        const Yv = 1.164 * (pic.y[yr + xx] - 16), Cb = pic.u[cr + (xx >> 1)] - 128, Cr = pic.v[cr + (xx >> 1)] - 128;
+        rgba[o++] = Yv + kr * Cr; rgba[o++] = Yv - kgu * Cb - kgv * Cr; rgba[o++] = Yv + kb * Cb; rgba[o++] = 255;
+      }
+    }
+    return { w, h, rgba };
+  }
+
+
   /* ======================================================================
    * 15d. Thumbnail lookup "Auto" (v3.8.4)
    *   A lock card or a Download / Saved row that is in view and has no thumbnail gets ONE picture, without the video:
@@ -5453,7 +6524,7 @@
     } catch (_) {}
   }
 
-  const ta = { items: new Map(), queue: [], active: 0, started: 0, ok: 0, failed: 0, skipped: 0, viaCodec: 0, viaElement: 0, log: [], controllers: new Set(), budgetNoted: false };
+  const ta = { items: new Map(), queue: [], active: 0, started: 0, ok: 0, failed: 0, skipped: 0, viaCodec: 0, viaSoft: 0, viaElement: 0, log: [], controllers: new Set(), budgetNoted: false };
   const liveForce = new Set();      // keys whose canvas routes failed: a row shows the video itself (blob) instead
 
   function taFail(code, text, transient) {
@@ -5798,23 +6869,54 @@
     return canvas;
   }
 
-  /** @returns {Promise<{ canvas, route }>} */
+  /** v3.8.5: the key frame decoded in plain JavaScript (see 15e): the route for browsers without WebCodecs and with blank <video> frames. */
+  async function taViaSoftware(url, layout, track, signal, why) {
+    if (!track || track.codec !== 'avc' || !track.cfg) throw taFail('codec', 'not H.264: left to the video element');
+    if (track.width * track.height > 2048 * 1152) throw taFail('codec', 'picture too large for the software decoder');
+    let blanks = 0;
+    for (const c of taPickSamples(track)) {
+      const off = track.offsetOf(c.i), size = track.sizeOf(c.i);
+      if (!(off > 0)) continue;
+      const bytes = await taSample(url, layout, off, size, signal);
+      let pic;
+      try {
+        pic = await h264DecodeSample(track.cfg, bytes, async row => {
+          if (signal && signal.aborted) throw taFail('abort', 'stopped', true);
+          if (row % 6 === 0) await new Promise(res => window.setTimeout(res, 0));      // let the page breathe
+        });
+      } catch (e) {
+        if (e && e.taCode) throw e;
+        throw taFail('soft', 'software decoder: ' + ((e && e.message) || 'failed'));
+      }
+      const cv = document.createElement('canvas');
+      cv.width = pic.w; cv.height = pic.h;
+      cv.getContext('2d').putImageData(new ImageData(pic.rgba, pic.w, pic.h), 0, 0);
+      const canvas = taRotate(scaledCanvas(cv, pic.w, pic.h), track.rotation);
+      if (canvasState(canvas) === 'ok') return { canvas, at: c.t };
+      blanks++;
+      why.push('frame at ' + c.t.toFixed(1) + 's was black');
+    }
+    throw taFail(blanks ? 'blank' : 'sample', blanks ? 'only black pictures' : 'no key frame');
+  }
+
+  /** @returns {Promise<{ canvas, route }>} route: codec (WebCodecs) | soft (JavaScript decoder) | element (<video>) */
   async function taJob(url, signal) {
     const why = [];
     const layout = await taLocate(url, signal);
     const track = layout.kind === 'mp4' ? taParseMoov(layout.moov) : null;
     if (layout.kind === 'mp4' && !track) why.push('index not readable');
-    try {
-      if (track) { const r = await taViaCodec(url, layout, track, signal, why); return { canvas: r.canvas, route: 'codec' }; }
-    } catch (e) {
-      if (e && e.taCode === 'abort') throw e;
-      why.push('codec: ' + ((e && e.message) || 'failed'));
+    if (track && track.codec === 'avc' && typeof VideoDecoder === 'function') {
+      try { const r = await taViaCodec(url, layout, track, signal, why); return { canvas: r.canvas, route: 'codec' }; }
+      catch (e) { if (e && e.taCode === 'abort') throw e; why.push('codec: ' + ((e && e.message) || 'failed')); }
+    } else why.push('codec: WebCodecs not available');
+    if (track && track.codec === 'avc') {
+      try { const r = await taViaSoftware(url, layout, track, signal, why); return { canvas: r.canvas, route: 'soft' }; }
+      catch (e) { if (e && e.taCode === 'abort') throw e; why.push('soft: ' + ((e && e.message) || 'failed')); }
     }
-    try {
-      return { canvas: await taViaElement(url, layout, signal), route: 'element' };
-    } catch (e) {
-      if (e && e.taCode === 'abort') throw e;
-      why.push('element: ' + ((e && e.message) || 'failed'));
+    if (IS_ANDROID) why.push('element: skipped on Android (its video frames come out blank)');
+    else {
+      try { return { canvas: await taViaElement(url, layout, signal), route: 'element' }; }
+      catch (e) { if (e && e.taCode === 'abort') throw e; why.push('element: ' + ((e && e.message) || 'failed')); }
     }
     throw taFail('nopicture', why.join(' | '));
   }
@@ -5883,7 +6985,7 @@
       if (!(cur && cur.url && !cur.remote)) commitThumb(key, dataUrl, null, 'frame', false);
       item.state = 'done';
       ta.ok++;
-      if (res.route === 'codec') ta.viaCodec++; else ta.viaElement++;
+      if (res.route === 'codec') ta.viaCodec++; else if (res.route === 'soft') ta.viaSoft++; else ta.viaElement++;
       thumbStats.rescued++;
     } catch (err) {
       const stopped = err && err.taCode === 'abort' && !timedOut;
@@ -5991,7 +7093,7 @@
   function taDiag() {
     return {
       mode: settings.thumbnailProbe, webcodecs: typeof VideoDecoder === 'function', started: ta.started, ok: ta.ok, failed: ta.failed, skipped: ta.skipped,
-      viaCodec: ta.viaCodec, viaElement: ta.viaElement, queued: ta.queue.length, active: ta.active, requests: state.thumbRequests,
+      viaCodec: ta.viaCodec, viaSoft: ta.viaSoft, viaElement: ta.viaElement, queued: ta.queue.length, active: ta.active, requests: state.thumbRequests,
       bytes: state.thumbBytes, failMemory: taFailMem.size, liveForced: liveForce.size, recent: ta.log.slice()
     };
   }
@@ -7999,6 +9101,20 @@
       shape('rect', { x: '2.5', y: '2.5', width: '19', height: '19', rx: '8' }, 'var(--lg1)'),
       shape('ellipse', { cx: '9', cy: '7.2', rx: '4.2', ry: '2.2' }, 'var(--lg2)', { opacity: '.45' }),
       shape('path', { d: BOLT }, 'var(--lg3)')
+    ],
+    bp: () => [
+      shape('rect', { x: '3.5', y: '3.5', width: '17', height: '17', rx: '1.5' }, 'none', { stroke: 'var(--lg1)', 'stroke-width': '1.6', 'stroke-dasharray': '2.4 1.6' }),
+      shape('path', { d: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5' }, 'none', { stroke: 'var(--lg1)', 'stroke-width': '2', 'stroke-linecap': 'square' }),
+      shape('path', { d: BOLT }, 'var(--lg1)')
+    ],
+    ink: () => [
+      shape('path', { d: 'M12 2.4c3.6 4.7 6.4 7.9 6.4 11.5a6.4 6.4 0 0 1-12.8 0c0-3.6 2.8-6.8 6.4-11.5z' }, 'var(--lg1)'),
+      shape('path', { d: BOLT }, 'var(--lg3)')
+    ],
+    petal: () => [
+      ...[0, 72, 144, 216, 288].map(a => shape('ellipse', { cx: '12', cy: '6.4', rx: '3.5', ry: '4.5', transform: 'rotate(' + a + ' 12 12)' }, 'var(--lg1)')),
+      shape('circle', { cx: '12', cy: '12', r: '3.6' }, 'var(--lg2)'),
+      shape('path', { d: BOLT, transform: 'translate(3.6 3.6) scale(.7)' }, 'var(--lg3)')
     ]
   };
 
@@ -8527,7 +9643,7 @@
       h('b', { text: 'Shahvani Ultra Lite ' + VERSION }),
       h('div', { class: 'note', text: t('aboutText') }),
       h('div', { class: 'lbl', text: t('whatsNew') }),
-      h('ul', { class: 'wn' }, ...['wn1', 'wn2', 'wn3', 'wn4', 'wn5', 'wn6'].map(k => h('li', { text: t(k) }))),
+      h('ul', { class: 'wn' }, ...['wn7', 'wn1', 'wn2', 'wn3', 'wn4', 'wn5', 'wn6'].map(k => h('li', { text: t(k) }))),
       h('div', { class: 'lbl', text: t('recentErrors') }),
       h('pre', { class: 'errs', text: recentErrorsText() }))]));
     return f;
@@ -8574,7 +9690,7 @@
       h('span', { class: 'pvr' }, h('b', { class: 'pvl' }), h('i', { class: 'pvbar' }), h('u', { class: 'pvsw' })),
       h('span', { class: 'pvr' }, h('b', { class: 'pvtab on' }), h('b', { class: 'pvtab' }), h('b', { class: 'pvtab' })),
       h('i', { class: 'pvcard' }), h('i', { class: 'pvcard' }), h('i', { class: 'pvsb' }));
-    for (const k of ['--ac', '--ac2', '--bg', '--bg2', '--fg', '--bd', '--card']) pv.style.setProperty(k, tk[k]);
+    for (const k of Object.keys(tk)) pv.style.setProperty(k, tk[k]);
     return h('button', { class: 'tbox', type: 'button', 'data-skin': sk.id, 'data-mode': mode, 'aria-pressed': String(on), 'aria-label': name, title: name,
       onclick: () => { if (settings.skin !== sk.id) setOpt('skin', sk.id); } },
       h('span', { class: 'tsq' }, pv, on ? h('span', { class: 'tck', text: '\u2713' }) : null),
