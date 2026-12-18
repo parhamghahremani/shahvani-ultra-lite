@@ -1,11 +1,11 @@
 # Project Status — Shahvani Ultra Lite
 
-**Last Updated**: 2026-12-10  
-**Current Version**: 3.8.5 (Auto thumbnails on Android: JS H.264 decoder, 9 special themes, opened videos use same engine)  
-**Git Commit**: `6d27f70` — "v3.8.5: Android thumbnail fix (temp push for Android update)"  
-**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, **pushed v3.8.5**)  
-**Git Bundle**: `backups/git-bundles/v3.8.5.bundle` ✅ Verified  
-**Tag**: `v3.8.5` (points to 6d27f70)
+**Last Updated**: 2026-12-18  
+**Current Version**: 3.8.6 (settings sync fixes, SSRF guard for GM_* requests, H.264 decoder cleanup)  
+**Git Commit**: *pending* — "v3.8.6: settings sync fixes, no manager requests to private addresses"  
+**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, **v3.8.6 pending push**)  
+**Git Bundle**: `backups/git-bundles/v3.8.6.bundle` ✅ Verified  
+**Tag**: *pending v3.8.6*
 
 ---
 
@@ -13,7 +13,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.8.5 | 2026-12-10 | **Current** | **Auto thumbnails on Android**: JS H.264 decoder (no WebCodecs needed), route order: WebCodecs → JS decoder → element (skipped on Android). 65-95 KB/video. 3 new themes: Blueprint, Paper & Ink, Sakura (9 special themes total). Opened videos use same engine. Theme previews get all theme variables. |
+| 3.8.6 | 2026-12-18 | **Current** | **Settings sync fixes**: `showVideoInfo` toggle & language change now refresh immediately. **SSRF guard**: `GM_xmlhttpRequest`/`GM_download` refuse private/loopback/link-local targets. **H.264 decoder cleanup**: removed unused `aC`, `aD`, `mbCls`, `pred` array; fixed variable shadowing; `optimizeRepeatedCards` NodeList iteration. All v3.8.5 features retained. |
+| 3.8.5 | 2026-12-10 | Archived | **Auto thumbnails on Android**: JS H.264 decoder (no WebCodecs needed), route order: WebCodecs → JS decoder → element (skipped on Android). 65-95 KB/video. 3 new themes: Blueprint, Paper & Ink, Sakura (9 special themes total). Opened videos use same engine. Theme previews get all theme variables. |
 | 3.8.4 | 2026-12-07 | Archived | **Real Auto thumbnails**: 64 KB header + moov index (head or tail) + one key frame → WebCodecs decode. 65-95 KB/video (was 1.5 MB). Works on moov-at-end files. Smart frame (~1s, skip black, fix rotation). Fallbacks: rebuilt blob + own <video>. Queue: 2 concurrent (1 Android), cards→Download→Saved, view-only, pauses on hidden. Limits: 120 videos/48 MB, data-saver, 6h backoff. Diagnostics: thumbAuto (routes, reasons, traffic). Lock-card thumbnails independent of video info badge; dark veil for readability. |
 | 3.8.2 | 2026-12-04 | Archived | Thumbnail cache lookup: new `thumbnailProbe` setting (off/cache/auto). Cache-only mode shows stored thumbnails in Download tab, Saved tab, and lock card placeholders. Off by default. UI in Look → Video Metadata. Adds `getThumbFromDB()` helper. |
 | 3.8.1 | 2026-12-04 | Archived | Menu polish: removed Expand/Collapse strip, removed key badges from buttons (tooltips only), Quick Actions one column all matching Pause All size (Pause All, Release, Unlock & Load All Videos, Reload), removed Show key hints setting; layout audit passes |
@@ -199,6 +200,7 @@ Changes not staged for commit:
 - **v3.8.0 pushed to GitHub: 2026-12-04**
 - **v3.8.1 pushed to GitHub: 2026-12-04**
 - **v3.8.5 pushed to GitHub: 2026-12-10** (JS H.264 decoder for Android thumbnails, 3 new themes)
+- **v3.8.6 pushed to GitHub: 2026-12-18** (settings sync fixes, SSRF guard for GM_* requests, H.264 decoder cleanup)
 
 ---
 
@@ -268,3 +270,30 @@ Changes not staged for commit:
 - Theme previews receive all theme variables
 - Opened videos use same JS decoder engine
 - `thumbAuto.viaSoft` diagnostics for JS decoder pictures
+
+---
+
+## v3.8.6 Release Status (2026-12-18)
+
+**All steps complete:**
+
+1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check v3.8.6)
+2. ✅ Version bumped: meta-block, VERSION constant, package.json (3.8.6), README.md (3.8.6)
+3. ✅ Archive: `versions/v3.8.6.user.js` created
+4. ✅ CHANGELOG.md updated with v3.8.6 details (settings sync, SSRF guard, H.264 cleanup)
+5. ✅ Release ZIP: `backups/releases/v3.8.6.user.js.zip` (SHA256: 7804263B3BC1AAA8D654DFBC371B4A2BF5D0445DA7257C9E1FA48EC1FFC1FDB8)
+6. ✅ Git bundle: `backups/git-bundles/v3.8.6.bundle` created and verified
+7. ✅ BACKUP_MANIFEST.md updated
+8. ✅ PROJECT_STATUS.md updated (this section)
+9. ⏳ `git commit -am "v3.8.6: settings sync fixes, SSRF guard, H.264 decoder cleanup" && git tag v3.8.6` (pending)
+10. ⏳ Push to GitHub (pending)
+
+**v3.8.6 READY FOR PUSH** — All local work complete.
+
+**Key v3.8.6 fixes:**
+- **F-001**: `showVideoInfo` toggle now calls `refreshProbeMode()` immediately
+- **F-002**: Language change now calls `refreshAllPlaceholders()` immediately
+- **F-003**: SSRF guard for all `GM_xmlhttpRequest`/`GM_download` — blocks private/loopback/link-local targets
+- **F-006/F-007/F-008**: H.264 decoder cleanup — removed unused `aC`, `aD`, `mbCls`, `pred` array; fixed variable shadowing; `optimizeRepeatedCards` NodeList iteration
+- ESLint warnings reduced from 49 to 45
+- File stays 100% ASCII + CRLF

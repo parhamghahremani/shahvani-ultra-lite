@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Shahvani Ultra Lite
 // @namespace    local.shahvani.ultralite
-// @version      3.8.5
-// @description  Shahvani Ultra Lite 3.8.5 (Auto thumbnails also on Firefox for Android: index + one key frame decoded in JavaScript, never the video): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (9 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety. 3.8.3/3.8.4 fixes: thumbnail lookup crash (video lock), Off mode honored everywhere, privacy (Referer, stored URLs), memory caps, storage pruning, test hook removed.
+// @version      3.8.6
+// @description  Shahvani Ultra Lite 3.8.6 (settings sync fixes, no manager requests to private addresses; Auto thumbnails on Firefox for Android: index + one key frame decoded in JavaScript, never the video): custom keyboard shortcuts, remembered menu sections, new logo and icons, new Overview, tap-to-load media, bilingual EN/FA, IndexedDB storage, Theme tab (9 special themes + classic colors, new themes are one registerSkin block), themed menu scrollbars, light + dark version of every special theme, custom accent color, ASCII-only source (no garbled text on any phone), Download tab (select, copy links, browser download, shahvani.com + up.shahvani.com), saved videos list, thumbnails (cached, live preview for opened videos), keyboard shortcuts, video resume, video metadata cache, optional light size/duration probe. Locked videos download nothing unless the probe is set to Auto (then only the first few KB of a card in view). Fixes: savedFlush mutex, canvasState full-frame scan, probeVideo AbortController, videoToCanvas preload=metadata on Android, loadAllVideos error handling, applyAll granular updates, hashKey 128-bit, verifyStoredThumbs parallel, download serialization, mozPaintedFrames guard, CSS --idle NaN guard, diagnosticsText JSON safety. 3.8.3/3.8.4 fixes: thumbnail lookup crash (video lock), Off mode honored everywhere, privacy (Referer, stored URLs), memory caps, storage pruning, test hook removed.
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iIzAwZDRhYSIgZD0iTTEyIDIgNCA1LjJ2Ni4yYzAgNC44IDMuNCA4LjYgOCAxMC42IDQuNi0yIDgtNS44IDgtMTAuNlY1LjJMMTIgMnoiLz48cGF0aCBmaWxsPSIjMGExYTE4IiBkPSJNMTMuNCA2LjIgOCAxMy40aDMuNGwtLjkgNC40IDUuNS03LjJoLTMuNWwuOS00LjR6Ii8+PC9zdmc+
 // @author       parham
 // @homepageURL  https://github.com/parhamghahremani
@@ -25,6 +25,15 @@
  * from the phone's language, so a file with raw UTF-8 text can show up as garbled letters on some phones (seen on a Persian-locale
  * Firefox for Android). Escapes survive any decoding. When editing, keep it that way: write new non-ASCII text as \uXXXX
  * (or run the escape step of the build) and never paste raw Persian or emoji into this file.
+ */
+
+/*
+ * CHANGELOG 3.8.6 (from 3.8.5) - see changelog.md
+ *  FIXED  Turning "Show size & duration" on / off now starts / stops the size and duration lookup at once (it waited for a reload).
+ *  FIXED  Changing the language now also updates the lock cards that are already on the page (label and text direction).
+ *  SAFER  Requests made through the manager (HEAD / Range / blob / downloader) are refused for private, loopback and link-local addresses
+ *         (localhost, 10.x, 172.16-31.x, 192.168.x, 169.254.x, fc00::/7, fe80::/10 ...), unless the page itself is on that host.
+ *  CLEAN  Removed unused variables in the H.264 decoder, a loop instead of a spread over a NodeList, a clearer callback name, stale comment.
  */
 
 /*
@@ -101,7 +110,7 @@
 (() => {
   'use strict';
 
-  const VERSION = '3.8.5';
+  const VERSION = '3.8.6';
 
   // v3.6.1: a video / audio / image opened on its own (e.g. a direct up.shahvani.com link in a tab) is the browser's own
   // viewer, not a page: nothing to lock, nothing to patch.
@@ -2268,21 +2277,60 @@
    * context (@sandbox raw), so everything else is unchanged. Both are OPTIONAL: when the manager does not provide
    * them (other managers, grants refused) every path below falls back to something that needs no grant.
    */
+  /**
+   * v3.8.6: the manager ignores CORS (@connect *), and video / poster addresses come from the page. A request to a private,
+   * loopback or link-local address is therefore refused (a literal host name or IP only: DNS names that resolve to a private
+   * address cannot be seen from here). The page's own host is always allowed.
+   */
+  function isPrivateTarget(raw) {
+    let u;
+    try { u = new URL(raw, document.baseURI); } catch (_) { return true; }
+    if (!/^https?:$/.test(u.protocol)) return true;
+    const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase().replace(/\.$/, '');
+    if (host === location.hostname.toLowerCase()) return false;
+    if (host === 'localhost' || /\.(localhost|local|internal|lan|home\.arpa)$/.test(host)) return true;
+    const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+    if (v4) {
+      const a = +v4[1], b = +v4[2];
+      return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+    }
+    if (host.indexOf(':') >= 0) {
+      const mapped = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(host);
+      if (mapped) return isPrivateTarget('http://' + mapped[1] + '/');
+      const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);   // the URL parser writes ::ffff:a.b.c.d in this form
+      if (hex) { const hi = parseInt(hex[1], 16), lo = parseInt(hex[2], 16); return isPrivateTarget('http://' + (hi >> 8) + '.' + (hi & 255) + '.' + (lo >> 8) + '.' + (lo & 255) + '/'); }
+      return host === '::' || host === '::1' || /^f[cd][0-9a-f]{2}:/.test(host) || /^fe[89ab][0-9a-f]:/.test(host);
+    }
+    return false;
+  }
+
+  /** Wraps a manager function: a refused address ends in the request's own onerror (same path as a network error). */
+  function gmGuarded(fn) {
+    if (!fn) return null;
+    return d => {
+      if (d && isPrivateTarget(d.url)) {
+        window.setTimeout(() => { try { if (typeof d.onerror === 'function') d.onerror({ error: 'blocked: private address' }); } catch (_) {} }, 0);
+        return { abort() {} };
+      }
+      return fn(d);
+    };
+  }
+
   const GM_FN = {
-    download: (() => {
+    download: gmGuarded((() => {
       try {
         if (typeof GM_download === 'function') return GM_download;
         if (typeof GM !== 'undefined' && GM && typeof GM.download === 'function') return d => GM.download(d);
       } catch (_) {}
       return null;
-    })(),
-    request: (() => {
+    })()),
+    request: gmGuarded((() => {
       try {
         if (typeof GM_xmlhttpRequest === 'function') return GM_xmlhttpRequest;
         if (typeof GM !== 'undefined' && GM && typeof GM.xmlHttpRequest === 'function') return d => GM.xmlHttpRequest(d);
       } catch (_) {}
       return null;
-    })()
+    })())
   };
 
   /** v3.6.2: what the manager offers + the last problems of every lookup / download (shown in Diagnostics). */
@@ -2720,7 +2768,7 @@
     const selectors = 'main, section, article, ul, ol, [role="list"], [role="feed"]';
     const candidates = [];
     if (root instanceof Element && root.matches(selectors)) candidates.push(root);
-    candidates.push(...root.querySelectorAll(selectors));
+    for (const node of root.querySelectorAll(selectors)) candidates.push(node);
 
     for (const parent of candidates) {
       if (!parent.isConnected || parent.children.length < 10) continue;
@@ -4346,6 +4394,7 @@
             }
           }
         }
+        if (key === 'showVideoInfo') refreshProbeMode();   // v3.8.6: probeMode() depends on this option
       } else if (key === 'calmMotion' || key === 'flatEffects') {
         const rootEl = document.documentElement;   // v3.8.3: applied at once (was only applied by applyAll / after a reload)
         if (rootEl && settings.enabled) {
@@ -4364,6 +4413,7 @@
         if (value === 'auto') { queueRowUpdate(); paintSavedRows(); }   // open Download / Saved rows pick the new mode up now
       } else if (key === 'lang' || key === 'skin' || key === 'accentOverride' || key === 'theme' || key === 'scale') {
         if (key === 'skin' || key === 'accentOverride') updateDynamicStyle();
+        if (key === 'lang') refreshAllPlaceholders();   // v3.8.6: label and direction of the lock cards already on the page
         applyUITheme();
         renderAll();
       } else if (key === 'videoProbe') {
@@ -6133,9 +6183,9 @@
   /** Reconstructs one macroblock: parse its residual and predict. E = entropy engine, M = macroblock context. */
   function h264Mb(E, M) {
     const { r, cabacOn } = E;
-    const { Y, U, V, sY, sC, mbAddr, mbX, mbY, cls, cbpL, cbpC, use8, qp, qpc, aA, aB, aC, aD, addrA, addrB, modes, nzY, nzC, dcf, mbCls, coef, dcY, tmp } = M;
+    const { Y, U, V, sY, sC, mbAddr, mbX, mbY, cls, cbpL, cbpC, use8, qp, qpc, aA, aB, addrA, addrB, modes, nzY, nzC, dcf, coef, dcY, tmp } = M;
     const px = mbX * 16, py = mbY * 16;
-    const lv = new Int32Array(64), pred = new Int32Array(64);
+    const lv = new Int32Array(64);
     const nzL = (x, y) => {                                  // coefficient count of a luma 4x4 block; -1 = not available
       if (x >= 0 && y >= 0) return nzY[mbAddr * 16 + y * 4 + x];
       if (x < 0) return aA ? nzY[addrA * 16 + y * 4 + 3] : -1;
@@ -8034,18 +8084,18 @@
     // v3.8.2: show cached thumbnail from IndexedDB in Saved tab if thumbnailProbe is not 'off'
     if (settings.thumbnailProbe !== 'off' && !cached && !live && item.k && !ref.dbAsked) {
       ref.dbAsked = true;
-      getThumbFromDB(item.k).then(t => {
-        if (t && t.url && ref.thumb && ref.thumb.isConnected && !ref.thumb.querySelector('img, canvas')) {
+      getThumbFromDB(item.k).then(th => {
+        if (th && th.url && ref.thumb && ref.thumb.isConnected && !ref.thumb.querySelector('img, canvas')) {
           ref.thumb.textContent = '';
           const img = document.createElement('img');
           img.alt = '';
           img.decoding = 'sync';
           img.draggable = false;
-          img.src = t.url;
+          img.src = th.url;
           ref.thumb.append(img);
           ref.thumb.classList.add('has');
         }
-      });
+      }).catch(() => {});
     }
     if (!cached && !live) rowAutoWatch(ref, 'saved');   // v3.8.4: thumbnail lookup "Auto"
 
@@ -8470,18 +8520,18 @@
     // v3.8.2: show cached thumbnail from IndexedDB in Download tab if thumbnailProbe is not 'off'
     if (settings.thumbnailProbe !== 'off' && !cached && !live && rec.key && !ref.dbAsked) {
       ref.dbAsked = true;
-      getThumbFromDB(rec.key).then(t => {
-        if (t && t.url && ref.thumb && ref.thumb.isConnected && !ref.thumb.querySelector('img, canvas')) {
+      getThumbFromDB(rec.key).then(th => {
+        if (th && th.url && ref.thumb && ref.thumb.isConnected && !ref.thumb.querySelector('img, canvas')) {
           ref.thumb.textContent = '';
           const img = document.createElement('img');
           img.alt = '';
           img.decoding = 'sync';
           img.draggable = false;
-          img.src = t.url;
+          img.src = th.url;
           ref.thumb.append(img);
           ref.thumb.classList.add('has');
         }
-      });
+      }).catch(() => {});
     }
     if (rec.live && !cached && !live) rowAutoWatch(ref, 'row');   // v3.8.4: thumbnail lookup "Auto"
 
@@ -8563,8 +8613,8 @@
     const seen = new Set();
     for (const rec of rows) {
       seen.add(rec.key);
-      // v3.6.5: no picture is ever fetched for a row by itself. Thumbnails come only from pictures the page has already
-      // loaded (a poster) or from a video the person opened; they are then cached for good.
+      // v3.6.5 / v3.8.4: a row never fetches a picture by itself unless "Auto" thumbnail lookup is on (rowAutoWatch). Otherwise
+      // thumbnails come only from pictures the page has already loaded (a poster) or from a video the person opened; they are then cached for good.
       const ref = dlUI.rows.get(rec.key);
       if (!ref) { insertRow(rec); continue; }
       if (ref.rec.live !== rec.live || ref.rec.url !== rec.url) {      // left the page / source changed: rebuild this row only
@@ -10508,7 +10558,7 @@
       root.classList.add('shv-ultralite');
       root.classList.toggle('shv-lite-effects', settings.calmMotion);
       root.classList.toggle('shv-ultra-mode', settings.smartCards);
-        root.classList.toggle('shv-flat', settings.flatEffects);
+      root.classList.toggle('shv-flat', settings.flatEffects);
       scanMedia(document);
       if (settings.lazyImages || settings.asyncDecode) optimizeAllImages();
       if (settings.smartCards) optimizeRepeatedCards(document);
