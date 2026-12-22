@@ -2,10 +2,10 @@
 
 **Last Updated**: 2026-12-22  
 **Current Version**: 3.8.7 (Sequential Auto lookup, Saved list in backup, @connect * removed + redirect SSRF guard, memory downloads sequential + percentage + leave warning, failed downloads tappable links, import validation)  
-**Git Commit**: (pending)  
-**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, v3.8.6 pushed)  
+**Git Commit**: `164ceaa` — "v3.8.7: Sequential Auto lookup, backup Saved list, @connect * removed, SSRF redirect guard, memory downloads sequential, failed downloads tappable links, import validation"  
+**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, **pushed v3.8.7**)  
 **Git Bundle**: `backups/git-bundles/v3.8.7.bundle` ✅ Verified  
-**Tag**: (pending)
+**Tag**: `v3.8.7` (points to 164ceaa)
 
 ---
 
@@ -318,10 +318,10 @@ Changes not staged for commit:
 6. ✅ Git bundle: `backups/git-bundles/v3.8.7.bundle` created and verified
 7. ✅ BACKUP_MANIFEST.md updated
 8. ✅ PROJECT_STATUS.md updated (this section)
-9. ⏳ `git commit -am "v3.8.7: Sequential Auto lookup, backup Saved list, @connect * removed, SSRF redirect guard, memory downloads sequential, failed downloads tappable links, import validation" && git tag v3.8.7`
-10. ⏳ Push to GitHub
+9. ✅ `git commit -am "v3.8.7: Sequential Auto lookup, backup Saved list, @connect * removed, SSRF redirect guard, memory downloads sequential, failed downloads tappable links, import validation" && git tag v3.8.7` (commit 164ceaa)
+10. ✅ Push to GitHub (completed 2026-12-22)
 
-**v3.8.7 READY FOR COMMIT AND PUSH** — All local steps complete.
+**v3.8.7 PUSHED TO GITHUB** — All steps complete.
 
 **Key v3.8.7 features and fixes:**
 - **Sequential Auto lookup**: size/duration/thumbnails walked one-by-one in document order from first video to last, no scrolling needed
