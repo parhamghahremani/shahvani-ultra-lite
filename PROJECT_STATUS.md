@@ -1,11 +1,11 @@
 # Project Status — Shahvani Ultra Lite
 
-**Last Updated**: 2026-12-18  
-**Current Version**: 3.8.6 (settings sync fixes, SSRF guard for GM_* requests, H.264 decoder cleanup)  
-**Git Commit**: *pending* — "v3.8.6: settings sync fixes, no manager requests to private addresses"  
-**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, **v3.8.6 pending push**)  
-**Git Bundle**: `backups/git-bundles/v3.8.6.bundle` ✅ Verified  
-**Tag**: *pending v3.8.6*
+**Last Updated**: 2026-12-22  
+**Current Version**: 3.8.7 (Sequential Auto lookup, Saved list in backup, @connect * removed + redirect SSRF guard, memory downloads sequential + percentage + leave warning, failed downloads tappable links, import validation)  
+**Git Commit**: (pending)  
+**GitHub Repo**: `parhamghahremani/shahvani-ultra-lite` (Public ✅, v3.8.6 pushed)  
+**Git Bundle**: `backups/git-bundles/v3.8.7.bundle` ✅ Verified  
+**Tag**: (pending)
 
 ---
 
@@ -13,7 +13,8 @@
 
 | Version | Date | Status | Key Features |
 |---------|------|--------|--------------|
-| 3.8.6 | 2026-12-18 | **Current** | **Settings sync fixes**: `showVideoInfo` toggle & language change now refresh immediately. **SSRF guard**: `GM_xmlhttpRequest`/`GM_download` refuse private/loopback/link-local targets. **H.264 decoder cleanup**: removed unused `aC`, `aD`, `mbCls`, `pred` array; fixed variable shadowing; `optimizeRepeatedCards` NodeList iteration. All v3.8.5 features retained. |
+| 3.8.7 | 2026-12-22 | **Current** | **Sequential Auto lookup**: size/duration/thumbnails walked one-by-one in document order (no scrolling needed). Limits: lookups 120→1000, thumbnail data 48→200 MB. **Backup includes Saved list** with thumbnails; import merges (keeps existing). **@connect * removed**; redirect to private address refused. **Memory downloads**: one at a time, percentage shown, tab-close warning. **Failed downloads**: tappable "Open link N" links (no tab opened without tap). **Import validation**: refuses file with no known settings; partial file only changes contained keys. **Resume position kept** on early release (stale listeners removed). Cleanups: in-file changelog moved to CHANGELOG.md, unused probeObserver/probeQueue removed. |
+| 3.8.6 | 2026-12-18 | Archived | **Settings sync fixes**: `showVideoInfo` toggle & language change now refresh immediately. **SSRF guard**: `GM_xmlhttpRequest`/`GM_download` refuse private/loopback/link-local targets. **H.264 decoder cleanup**: removed unused `aC`, `aD`, `mbCls`, `pred` array; fixed variable shadowing; `optimizeRepeatedCards` NodeList iteration. All v3.8.5 features retained. |
 | 3.8.5 | 2026-12-10 | Archived | **Auto thumbnails on Android**: JS H.264 decoder (no WebCodecs needed), route order: WebCodecs → JS decoder → element (skipped on Android). 65-95 KB/video. 3 new themes: Blueprint, Paper & Ink, Sakura (9 special themes total). Opened videos use same engine. Theme previews get all theme variables. |
 | 3.8.4 | 2026-12-07 | Archived | **Real Auto thumbnails**: 64 KB header + moov index (head or tail) + one key frame → WebCodecs decode. 65-95 KB/video (was 1.5 MB). Works on moov-at-end files. Smart frame (~1s, skip black, fix rotation). Fallbacks: rebuilt blob + own <video>. Queue: 2 concurrent (1 Android), cards→Download→Saved, view-only, pauses on hidden. Limits: 120 videos/48 MB, data-saver, 6h backoff. Diagnostics: thumbAuto (routes, reasons, traffic). Lock-card thumbnails independent of video info badge; dark veil for readability. |
 | 3.8.2 | 2026-12-04 | Archived | Thumbnail cache lookup: new `thumbnailProbe` setting (off/cache/auto). Cache-only mode shows stored thumbnails in Download tab, Saved tab, and lock card placeholders. Off by default. UI in Look → Video Metadata. Adds `getThumbFromDB()` helper. |
@@ -56,7 +57,7 @@
 ## File Inventory
 
 ### Source
-- `src/shahvani-ultra-lite.user.js` — **v3.8.3** (~465KB)
+- `src/shahvani-ultra-lite.user.js` — **v3.8.7** (~575KB)
 
 ### Version Archives (`versions/`)
 | File | Size | Date |
@@ -88,6 +89,11 @@
 | v3.8.0.user.js | ~453KB | 2026-12-04 |
 | v3.8.1.user.js | ~453KB | 2026-12-04 |
 | v3.8.2.user.js | ~453KB | 2026-12-04 |
+| v3.8.3.user.js | 465.1K | 2026-12-07 |
+| v3.8.4.user.js | 499.4K | 2026-12-07 |
+| v3.8.5.user.js | 571.0K | 2026-12-10 |
+| v3.8.6.user.js | 574.2K | 2026-12-18 |
+| v3.8.7.user.js | 575.7K | 2026-12-22 |
 
 ### Backups (`backups/`)
 | Type | Files | Verified |
@@ -285,10 +291,10 @@ Changes not staged for commit:
 6. ✅ Git bundle: `backups/git-bundles/v3.8.6.bundle` created and verified
 7. ✅ BACKUP_MANIFEST.md updated
 8. ✅ PROJECT_STATUS.md updated (this section)
-9. ⏳ `git commit -am "v3.8.6: settings sync fixes, SSRF guard, H.264 decoder cleanup" && git tag v3.8.6` (pending)
-10. ⏳ Push to GitHub (pending)
+9. ✅ `git commit -am "v3.8.6: settings sync fixes, SSRF guard, H.264 decoder cleanup" && git tag v3.8.6` (commit 9d44b4a)
+10. ✅ Push to GitHub (completed 2026-12-18)
 
-**v3.8.6 READY FOR PUSH** — All local work complete.
+**v3.8.6 PUSHED TO GITHUB** — All steps complete.
 
 **Key v3.8.6 fixes:**
 - **F-001**: `showVideoInfo` toggle now calls `refreshProbeMode()` immediately
@@ -297,3 +303,47 @@ Changes not staged for commit:
 - **F-006/F-007/F-008**: H.264 decoder cleanup — removed unused `aC`, `aD`, `mbCls`, `pred` array; fixed variable shadowing; `optimizeRepeatedCards` NodeList iteration
 - ESLint warnings reduced from 49 to 45
 - File stays 100% ASCII + CRLF
+
+---
+
+## v3.8.7 Release Status (2026-12-22)
+
+**All steps complete:**
+
+1. ✅ Run `node --check src/shahvani-ultra-lite.user.js` (syntax check v3.8.7)
+2. ✅ Version bumped: meta-block, VERSION constant, package.json (3.8.7), README.md (3.8.7)
+3. ✅ Archive: `versions/v3.8.7.user.js` created
+4. ✅ CHANGELOG.md updated with v3.8.7 details (Sequential Auto lookup, backup Saved list, @connect * removed, SSRF redirect guard, memory downloads sequential, failed downloads tappable links, import validation)
+5. ✅ Release ZIP: `backups/releases/v3.8.7.user.js.zip` (SHA256: 923F3C7E0DC8057443D06EF5B7002E3AFFBA0EF5B93C9FDD513FBBB313E6FFA4)
+6. ✅ Git bundle: `backups/git-bundles/v3.8.7.bundle` created and verified
+7. ✅ BACKUP_MANIFEST.md updated
+8. ✅ PROJECT_STATUS.md updated (this section)
+9. ⏳ `git commit -am "v3.8.7: Sequential Auto lookup, backup Saved list, @connect * removed, SSRF redirect guard, memory downloads sequential, failed downloads tappable links, import validation" && git tag v3.8.7`
+10. ⏳ Push to GitHub
+
+**v3.8.7 READY FOR COMMIT AND PUSH** — All local steps complete.
+
+**Key v3.8.7 features and fixes:**
+- **Sequential Auto lookup**: size/duration/thumbnails walked one-by-one in document order from first video to last, no scrolling needed
+- **Limits raised**: lookups per page 120→1000, thumbnail data per page 48 MB→200 MB
+- **Backup includes Saved list** with thumbnails; import merges (keeps existing, nothing deleted)
+- **@connect * removed**; only shahvani.com and up.shahvani.com allowed
+- **Redirect SSRF guard**: request redirected to private/loopback/link-local address is refused
+- **Memory downloads**: one at a time (was up to 2×200 MB), percentage shown, tab-close warning via beforeunload
+- **Failed downloads**: tappable "Open link N in a new tab" links (no tab opened without user tap)
+- **Import validation**: refuses file without known settings (was: reset everything to defaults); partial file only changes its keys
+- **Resume position preserved** on early release (stale loadedmetadata listeners removed)
+- **Cleanups**: in-file changelog blocks moved to CHANGELOG.md, unused probeObserver/probeQueue removed
+- ESLint warnings: only 3 known false positives for WebCodecs names (guarded with typeof)
+- File is CRLF and 100% ASCII (all new Persian text as \uXXXX escapes)
+
+**Validation performed:**
+- `node --check`: syntax OK
+- ESLint `no-undef`/`no-dupe-keys`/`no-redeclare`/`no-unreachable`: 3 known false positives (WebCodecs types)
+- Node test of sequencer logic: visits in document order (a,b,c), each "size/duration then thumbnail", max concurrency 1, all flags set
+- Node test of import: 123, {}, [], broken JSON refused and change nothing; partial file changes only its keys; full backup merges Saved list, rejects javascript: link, adds thumbnail only for saved video
+- File is CRLF and 100% ASCII
+
+**Not performed:**
+- No run in browser or Tampermonkey; sequencer, memory-download percentage/leave warning, "open link" links, backup file download not exercised live; test on both Firefox for Android and desktop
+- H.264 decoding not touched
